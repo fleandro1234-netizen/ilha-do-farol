@@ -1,0 +1,321 @@
+{
+ "versao": "7e96057df354",
+ "arquivos": [
+  {
+   "caminho": "audio/falas.json",
+   "hash": "b6b12c531c34b3bf"
+  },
+  {
+   "caminho": "audio/v/0eb6307ae69630d7.mp3",
+   "hash": "5ac5e6e7d37ce97a"
+  },
+  {
+   "caminho": "audio/v/2148cd5b340abbac.mp3",
+   "hash": "99d8ee89f43a234a"
+  },
+  {
+   "caminho": "audio/v/287b3f9174d01b10.mp3",
+   "hash": "040e35ed826a139c"
+  },
+  {
+   "caminho": "audio/v/35c2a3f91d3bdf53.mp3",
+   "hash": "8797735e1f07fb10"
+  },
+  {
+   "caminho": "audio/v/4ca23c7728f97556.mp3",
+   "hash": "d3bbdff48a87f60e"
+  },
+  {
+   "caminho": "audio/v/516f5c3758b15b23.mp3",
+   "hash": "0b0cea395a002fa7"
+  },
+  {
+   "caminho": "audio/v/6430acb81ebe3846.mp3",
+   "hash": "46828f027c0d5103"
+  },
+  {
+   "caminho": "audio/v/64609a31c2302d31.mp3",
+   "hash": "99ee4bebbd694a81"
+  },
+  {
+   "caminho": "audio/v/6d731dd6e2193c13.mp3",
+   "hash": "2a94d43a0d858cbe"
+  },
+  {
+   "caminho": "audio/v/784874f355712a75.mp3",
+   "hash": "0d0660d5a877f7f3"
+  },
+  {
+   "caminho": "audio/v/7a36b31ba4acec0f.mp3",
+   "hash": "4567116e704ee4cc"
+  },
+  {
+   "caminho": "audio/v/8625752328a4c8be.mp3",
+   "hash": "cbc838b6032bbf73"
+  },
+  {
+   "caminho": "audio/v/963d5d2e7c6eb124.mp3",
+   "hash": "62f7d4eed9bf4096"
+  },
+  {
+   "caminho": "audio/v/9d2a979eaa5862d6.mp3",
+   "hash": "f147bb9692c3f7cb"
+  },
+  {
+   "caminho": "audio/v/a469e1385a7975df.mp3",
+   "hash": "6d13b8eb9e7111be"
+  },
+  {
+   "caminho": "audio/v/adb905a76efa38d7.mp3",
+   "hash": "9805908a02e2e84b"
+  },
+  {
+   "caminho": "audio/v/b829d561fb90acd2.mp3",
+   "hash": "4df51847c42c9ae3"
+  },
+  {
+   "caminho": "audio/v/dee754597b18da70.mp3",
+   "hash": "1336c31e66e149c0"
+  },
+  {
+   "caminho": "estilo.css",
+   "hash": "e0f21c433bd1673b"
+  },
+  {
+   "caminho": "icones/icone-180.png",
+   "hash": "25db82b8e268049f"
+  },
+  {
+   "caminho": "icones/icone-192.png",
+   "hash": "ef3e32a66e6c2962"
+  },
+  {
+   "caminho": "icones/icone-512.png",
+   "hash": "c4a524329cd2bb14"
+  },
+  {
+   "caminho": "icones/icone-maskable-512.png",
+   "hash": "5115faf3c8bcb306"
+  },
+  {
+   "caminho": "img/arte.json",
+   "hash": "1199fa17613d59f6"
+  },
+  {
+   "caminho": "img/atividade-banho.webp",
+   "hash": "758401d462383a77"
+  },
+  {
+   "caminho": "img/atividade-brincar.webp",
+   "hash": "50f3b37b8fdeaf7c"
+  },
+  {
+   "caminho": "img/atividade-dormir.webp",
+   "hash": "cad1c450ff33a147"
+  },
+  {
+   "caminho": "img/atividade-escola.webp",
+   "hash": "bafcf5c5a9879f18"
+  },
+  {
+   "caminho": "img/atividade-lanche.webp",
+   "hash": "9c664231d15418ec"
+  },
+  {
+   "caminho": "img/atividade-passear.webp",
+   "hash": "dd3bd718b2a166b8"
+  },
+  {
+   "caminho": "img/bau.webp",
+   "hash": "5bed308fe6db6d80"
+  },
+  {
+   "caminho": "img/bolota.webp",
+   "hash": "97d51f36946f305f"
+  },
+  {
+   "caminho": "img/caco.webp",
+   "hash": "e7ac67694088974c"
+  },
+  {
+   "caminho": "img/carta-ajuda.webp",
+   "hash": "63bdbea9bd1ee43a"
+  },
+  {
+   "caminho": "img/carta-naoobrigado.webp",
+   "hash": "958eddd9e045050e"
+  },
+  {
+   "caminho": "img/farol.webp",
+   "hash": "0dc929af69a975f1"
+  },
+  {
+   "caminho": "img/ferramenta-onda.webp",
+   "hash": "aa3e43868dcdb841"
+  },
+  {
+   "caminho": "img/fifi.webp",
+   "hash": "d1c56076a7441799"
+  },
+  {
+   "caminho": "img/fundo.webp",
+   "hash": "ec89883498141b17"
+  },
+  {
+   "caminho": "img/gigi.webp",
+   "hash": "f41bf9afcfb3d5d7"
+  },
+  {
+   "caminho": "img/logo.webp",
+   "hash": "fc31d99d259b53c8"
+  },
+  {
+   "caminho": "img/lume-calmo.webp",
+   "hash": "94912ade4a98fc5d"
+  },
+  {
+   "caminho": "img/lume-feliz.webp",
+   "hash": "0ae882c2e56f6b60"
+  },
+  {
+   "caminho": "img/passo-maos-1.webp",
+   "hash": "d440901ce0ea964d"
+  },
+  {
+   "caminho": "img/rotina-acordar.webp",
+   "hash": "71244a8977b3f7d5"
+  },
+  {
+   "caminho": "img/rotina-cafe.webp",
+   "hash": "5a171cd8f500e805"
+  },
+  {
+   "caminho": "img/rotina-escovar.webp",
+   "hash": "2844c83648deebb7"
+  },
+  {
+   "caminho": "img/rotina-vestir.webp",
+   "hash": "1767d57cccb76197"
+  },
+  {
+   "caminho": "img/tuca.webp",
+   "hash": "919d5babc1e0fdd3"
+  },
+  {
+   "caminho": "index.html",
+   "hash": "b50fdc8c364d0ffd"
+  },
+  {
+   "caminho": "js/adulto/area.js",
+   "hash": "2fdea44f9a6bb443"
+  },
+  {
+   "caminho": "js/adulto/pin-tela.js",
+   "hash": "9390dd2e09abac2c"
+  },
+  {
+   "caminho": "js/ferramentas/base.js",
+   "hash": "a95dd86c25aa9ef9"
+  },
+  {
+   "caminho": "js/ferramentas/indice.js",
+   "hash": "34d11cbb08c4e411"
+  },
+  {
+   "caminho": "js/nucleo/acesso.js",
+   "hash": "6e533f473893809a"
+  },
+  {
+   "caminho": "js/nucleo/arte.js",
+   "hash": "87b91fe545ed2ea6"
+  },
+  {
+   "caminho": "js/nucleo/cartao.js",
+   "hash": "15c11bc303abccab"
+  },
+  {
+   "caminho": "js/nucleo/dia.js",
+   "hash": "b851f01dc971f6ae"
+  },
+  {
+   "caminho": "js/nucleo/esquema.js",
+   "hash": "480f5b69046daca1"
+  },
+  {
+   "caminho": "js/nucleo/estado.js",
+   "hash": "73d471c81f109e61"
+  },
+  {
+   "caminho": "js/nucleo/faixa.js",
+   "hash": "76f5c7a3dd3c1647"
+  },
+  {
+   "caminho": "js/nucleo/falas.js",
+   "hash": "729fbc9b8e835b55"
+  },
+  {
+   "caminho": "js/nucleo/formato.js",
+   "hash": "0b97ebbaf4223896"
+  },
+  {
+   "caminho": "js/nucleo/loja.js",
+   "hash": "dfafa2aab2ab6919"
+  },
+  {
+   "caminho": "js/nucleo/midia-aparelho.js",
+   "hash": "59bc2c15f3a55e7a"
+  },
+  {
+   "caminho": "js/nucleo/midia.js",
+   "hash": "80c9e67c8b135da2"
+  },
+  {
+   "caminho": "js/nucleo/perfis.js",
+   "hash": "f42cf39071e9bc75"
+  },
+  {
+   "caminho": "js/nucleo/pin.js",
+   "hash": "c812e86e32f320f6"
+  },
+  {
+   "caminho": "js/nucleo/relogio.js",
+   "hash": "ddf01e037175e670"
+  },
+  {
+   "caminho": "js/nucleo/sanear.js",
+   "hash": "643f7b460e8799d7"
+  },
+  {
+   "caminho": "js/nucleo/servico.js",
+   "hash": "29ab365625a13ad5"
+  },
+  {
+   "caminho": "js/nucleo/telas.js",
+   "hash": "f1b091a6cab5c12b"
+  },
+  {
+   "caminho": "js/nucleo/ui.js",
+   "hash": "43c6be984e88b946"
+  },
+  {
+   "caminho": "js/nucleo/voz-chave.js",
+   "hash": "75c7a1b63b0833b7"
+  },
+  {
+   "caminho": "js/nucleo/voz.js",
+   "hash": "a3cf933a39572115"
+  },
+  {
+   "caminho": "js/principal.js",
+   "hash": "54da866b53828f75"
+  },
+  {
+   "caminho": "js/versao.js",
+   "hash": "4e38e5a8ae0fa8bb"
+  },
+  {
+   "caminho": "manifest.webmanifest",
+   "hash": "5fc47883fa7f4917"
+  }
+ ]
+}

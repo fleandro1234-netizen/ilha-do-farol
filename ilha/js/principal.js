@@ -11,6 +11,7 @@ import { adiantar, agora } from './nucleo/relogio.js';
 import { criarPin } from './nucleo/pin.js';
 import { registrarFerramenta } from './ferramentas/indice.js';
 import { criarArea } from './adulto/area.js';
+import { ligarServico } from './nucleo/servico.js';
 
 const params = new URLSearchParams(location.search);
 const LOCAL = ['localhost', '127.0.0.1'].includes(location.hostname);
@@ -51,8 +52,10 @@ async function abrir() {
   const raiz = document.getElementById('app');
   const avisos = [];
   if (TESTE) {
-    const falsa = await import('../../testes/ajuda/ferramenta-falsa.mjs');
-    registrarFerramenta(falsa.FERRAMENTA);
+    try {
+      const falsa = await import('../../testes/ajuda/ferramenta-falsa.mjs');
+      registrarFerramenta(falsa.FERRAMENTA);
+    } catch (e) { /* sem o servidor local (teste sem internet): segue sem a ferramenta falsa */ }
   }
   const [unica] = await Promise.all([pegarTrava(), carregarArte(), carregarFalasGravadas()]);
 
@@ -82,14 +85,16 @@ async function abrir() {
   const voltasPin = TESTE && /^\d{3,7}$/.test(params.get('iter') || '') ? Number(params.get('iter')) : undefined;
   let area = null;
   const telas = iniciarTelas(raiz, { loja, modo, avisos, emergencia: semBanco || defeito, abrirAdulto: m => area && area.abrir(m) });
-  area = criarArea({ telas, loja, voltasPin, primeiraTela: () => primeiraTela(telas, loja) });
+  // no computador de quem constrói, o service worker só liga com ?sw=1 (senão o cache esconde a mudança feita)
+  const servico = ligarServico({ telas, ativo: !LOCAL || params.get('sw') === '1' });
+  area = criarArea({ telas, loja, voltasPin, servico, primeiraTela: () => primeiraTela(telas, loja) });
 
   addEventListener('pagehide', () => { loja.descarregar(); });
   document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') loja.descarregar(); });
 
   if (TESTE) {
     Object.assign(window.__ilhaTeste, {
-      loja, espiao: adaptador, telas, area, unica,
+      loja, espiao: adaptador, telas, area, unica, servico,
       api: {
         criarPerfil: d => criarPerfil(loja, d), editarRascunho: (id, fn) => editarRascunho(loja, id, fn),
         publicar: (id, o = {}) => publicar(loja, id, { papel: 'profissional', ...o }), lerPerfil: id => lerPerfil(loja, id),

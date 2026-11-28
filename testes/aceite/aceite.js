@@ -423,6 +423,81 @@ caso('adulto', async v => {
   v.ok(true, '5 PINs errados: a tela mostra a espera em minutos e segundos (' + app.q('pin-erro').textContent + ')');
 });
 
+/* ---------- Tarefa 15: instalação, sem internet e versão nova ---------- */
+async function limparServico() {
+  for (const r of await navigator.serviceWorker.getRegistrations()) await r.unregister();
+  for (const k of await caches.keys()) if (k.startsWith('ilha-v2-')) await caches.delete(k);
+}
+window.__aceite.limparServico = limparServico;
+
+async function instalarNoQuadro(v, banco) {
+  await limparServico();
+  const app = await v.abrirApp({ banco, params: { sw: '1' } });
+  await esperar(() => app.w.navigator.serviceWorker.controller, 30000, 'service worker no controle');
+  return app;
+}
+
+caso('instalacao', async v => {
+  const app = await instalarNoQuadro(v, 'teste-instalacao');
+  const rec = await (await fetch('/ilha/recursos.json', { cache: 'no-store' })).json();
+  v.ok((await caches.keys()).includes('ilha-v2-' + rec.versao), 'cache da versão ' + rec.versao);
+  const guardados = await (await caches.open('ilha-v2-' + rec.versao)).keys();
+  v.igual(guardados.length, rec.arquivos.length, 'todos os ' + rec.arquivos.length + ' arquivos guardados');
+  await esperar(() => app.T.servico.estado.maxProgresso === 100, 5000, 'progresso');
+  v.ok(true, 'a página recebeu o progresso até 100%');
+  v.ok(app.T.servico.estado.persistente !== undefined, '"guardar para sempre" pedido (resposta: ' + app.T.servico.estado.persistente + ')');
+  await v.fecharApps();
+  await limparServico();
+});
+
+// Sem internet (à mão): 1) __aceite.prepararSemInternet()  2) parar o servidor local  3) __aceite.conferirSemInternet()
+window.__aceite.prepararSemInternet = async () => {
+  const v = new Verificador('sem-internet');
+  const app = await instalarNoQuadro(v, 'teste-sem-internet');
+  await app.semear({ modo: 'familia', perfis: [{ apelido: 'Teste A', ligadas: ['tesouro', 'preciso'] }] });
+  app.f.remove();
+  return 'pronto: pare o servidor e rode __aceite.conferirSemInternet()';
+};
+window.__aceite.conferirSemInternet = async () => {
+  const v = new Verificador('sem-internet');
+  const app = await v.abrirApp({ banco: 'teste-sem-internet', limpar: false, params: { sw: '1' } });
+  await app.achar('painel', 6000);
+  v.ok(app.existe('abrir-tesouro'), 'sem internet: o painel abre');
+  await app.tocar('comunicar');
+  await app.tocar('comunicar-cartao-ajuda');
+  await esperar(() => app.q('legenda').textContent === 'Me ajuda', 3000, 'legenda');
+  v.ok(true, 'sem internet: o Comunicar fala');
+  v.ok(app.violacoes() === 0, '0 violação de CSP');
+  return { falhas: v.falhas, provas: v.provas };
+};
+
+// Versão nova (à mão): 1) __aceite.prepararVersaoNova()  2) mudar um arquivo e rodar lista_recursos.mjs
+// 3) __aceite.conferirVersaoNova()
+let quadroDaVersao = null;
+window.__aceite.prepararVersaoNova = async () => {
+  const v = new Verificador('atualizar');
+  quadroDaVersao = await instalarNoQuadro(v, 'teste-atualizar');
+  return { versao: quadroDaVersao.T.versao };
+};
+window.__aceite.conferirVersaoNova = async () => {
+  const app = quadroDaVersao;
+  const antes = app.T.versao;
+  const provas = [];
+  await app.T.servico.procurarVersao();
+  await esperar(() => app.T.servico.estado.novaVersao, 30000, 'versão nova guardada');
+  provas.push('versão nova guardada em segundo plano; a página continua na ' + app.T.versao);
+  const rec = await (await fetch('/ilha/recursos.json', { cache: 'no-store' })).json();
+  provas.push('caches: ' + (await caches.keys()).join(', ') + ' (nova: ' + rec.versao + ')');
+  const antigo = app.w.__ilhaTeste;
+  app.T.servico.trocarAgora();
+  await esperar(() => app.w.__ilhaTeste && app.w.__ilhaTeste !== antigo, 15000, 'recarga');
+  await app.w.__ilhaTeste.pronto;
+  provas.push(`"Atualizar agora": ${antes} para ${app.w.__ilhaTeste.versao}`);
+  await dormir(500);
+  provas.push('caches depois da troca: ' + (await caches.keys()).join(', '));
+  return provas;
+};
+
 for (const c of CASOS) linha(c);
 document.getElementById('todos').addEventListener('click', () => rodar(CASOS));
 const pedido = new URLSearchParams(location.search).get('caso');

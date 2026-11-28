@@ -89,11 +89,14 @@ export function iniciarTelas(raiz, opcoes) {
   }
 
   /* ---------- Avisos ao adulto ---------- */
+  // avisos ao adulto, por chave (a mesma chave troca o texto)
+  const avisos = new Map(app.avisos.map(t => [t, t]));
   function desenharAvisos() {
-    avisoAdulto.textContent = app.avisos.join(' ');
-    avisoAdulto.hidden = !app.avisos.length;
+    avisoAdulto.textContent = [...avisos.values()].join(' ');
+    avisoAdulto.hidden = !avisos.size;
   }
-  function avisar(texto) { if (!app.avisos.includes(texto)) { app.avisos.push(texto); desenharAvisos(); } }
+  function avisar(texto, chave = texto) { avisos.set(chave, texto); desenharAvisos(); }
+  function tirarAviso(chave) { avisos.delete(chave); desenharAvisos(); }
   desenharAvisos();
 
   /* ---------- Contexto de cada ferramenta ---------- */
@@ -429,7 +432,7 @@ export function iniciarTelas(raiz, opcoes) {
   }
 
   const controle = {
-    app, irPara, trocarPerfil, abrirComunicar, fecharComunicar, mostrarEmergencia, avisar,
+    app, irPara, trocarPerfil, abrirComunicar, fecharComunicar, mostrarEmergencia, avisar, tirarAviso,
     abrirCamadaAdulto, fecharCamadaAdulto, faixa, desenharFaixa, atualizarFerramenta, desmontarTudo,
     mudar, montar, moldura, btComunicar, btAdulto, camadaAdulto, aoMudarRota: fn => app.ouvintes.rota.push(fn),
     definirModo(m) { app.modo = m; },
