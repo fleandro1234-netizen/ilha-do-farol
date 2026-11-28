@@ -169,3 +169,9 @@ textarea{font:inherit;border-radius:10px;border:1px solid var(--linha);padding:8
   .btn-inicio .rotulo{display:none}
   .grade-cartoes{grid-template-columns:repeat(2,minmax(0,1fr))}
 }
+
+/* ---------- Tarefa 11 ---------- */
+.perfil-linha{align-items:flex-start;cursor:default}
+.perfil-dados{display:grid;gap:3px;flex:1}.perfil-dados span{color:var(--tinta2);font-size:.9rem}
+.perfil-linha>.linha-botoes{margin-left:auto;justify-content:flex-end}
+.escolha-figuras{display:flex;flex-wrap:wrap;gap:8px}.escolha-figura{display:grid;justify-items:center;gap:4px;min-width:88px;min-height:76px;padding:7px;border:2px solid var(--linha);border-radius:12px;background:var(--superficie);font:inherit;font-weight:600;cursor:pointer}.escolha-figura[aria-checked=true]{border-color:var(--teal);background:var(--teal-claro)}.escolha-figura .figura{width:42px;height:42px}.escolha-figura .figura.reserva{height:auto}

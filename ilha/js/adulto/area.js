@@ -3,16 +3,22 @@
 // abre a área: perfis da profissional, ou o menu da família. Na primeira abertura, pergunta o modo do aparelho.
 import { el, botao, limpar, figura } from '../nucleo/ui.js';
 import { pedirPin, criarPinTela } from './pin-tela.js';
-import { listarPerfis } from '../nucleo/perfis.js';
-import { NOMES_DOS_PERSONAGENS } from '../nucleo/esquema.js';
+import { listarPerfis, criarPerfil, duplicarPerfil, apagarPerfil } from '../nucleo/perfis.js';
+import { PERSONAGENS, NOMES_DOS_PERSONAGENS } from '../nucleo/esquema.js';
+import { limparMidiasSemUso } from '../nucleo/midia.js';
+import { temPin } from '../nucleo/pin.js';
+import { campo, escolhaComFiguras } from './campos.js';
 
 const arteDoPersonagem = p => 'arte:' + (p === 'lume' ? 'lume-feliz' : p);
 
-export function criarArea({ telas, loja, voltasPin, primeiraTela }) {
+export function criarArea({ telas, loja, voltasPin, primeiraTela, abrirEditor, opcoes = {} }) {
   const pinOpcoes = voltasPin ? { iter: voltasPin } : {};
+  const editor = opcoes.abrirEditor || abrirEditor;
 
   async function abrir(motivo) {
     if (motivo === 'faixa') { const f = telas.faixa.ativa(); if (f) await mostrarArea(f.papel); return; }
+    const semPin = !(await temPin(loja, 'profissional')) && !(await temPin(loja, 'responsavel'));
+    if (semPin) { if (telas.app.modo === 'familia') await receberPerfil(); else await primeiraAbertura(); return; }
     if (!telas.app.modo) { await primeiraAbertura(); return; }
     const r = await pedirPin(telas, loja);
     if (!r) return;
@@ -29,6 +35,7 @@ export function criarArea({ telas, loja, voltasPin, primeiraTela }) {
   }
 
   async function mostrarArea(papel) {
+    if (papel === 'profissional') { await mostrarPerfisProfissional(); return; }
     const perfis = (await listarPerfis(loja)).filter(p => p.publicado);
     const usar = id => { telas.fecharCamadaAdulto(); telas.trocarPerfil(id); };
     const lista = el('div', { class: 'lista-perfis', 'data-teste': 'area-perfis' },
@@ -40,14 +47,67 @@ export function criarArea({ telas, loja, voltasPin, primeiraTela }) {
       el('section', { class: 'bloco' }, botao('Ir para a tela neutra', () => { telas.fecharCamadaAdulto(); telas.irPara('neutra'); }, { dataTeste: 'area-neutra' }))));
   }
 
+  async function mostrarPerfisProfissional() {
+    const perfis = await listarPerfis(loja);
+    const usar = id => { telas.fecharCamadaAdulto(); telas.trocarPerfil(id); };
+    const linhas = perfis.length ? perfis.map(p => el('div', { class: 'perfil-linha', 'data-teste': 'perfil-' + p.id },
+      figura(arteDoPersonagem(p.personagem), NOMES_DOS_PERSONAGENS[p.personagem]),
+      el('div', { class: 'perfil-dados' }, el('strong', {}, p.apelido), el('span', {}, p.publicado ? 'Publicado, versão ' + p.ultimaVersao : 'Ainda não publicado')),
+      el('div', { class: 'linha-botoes' },
+        p.publicado ? botao('Usar com a criança', () => usar(p.id), { dataTeste: 'usar-' + p.id }) : null,
+        editor ? botao('Editar', () => editor(p.id), { dataTeste: 'editar-' + p.id }) : null,
+        botao('Duplicar', () => formularioDuplicar(p), { dataTeste: 'duplicar-' + p.id }),
+        botao('Apagar', () => formularioApagar(p), { dataTeste: 'apagar-' + p.id, classe: 'botao-p perigo' }))
+    )) : el('p', { class: 'vazio' }, 'Nenhum perfil neste aparelho.');
+    telas.abrirCamadaAdulto(moldura('Perfis',
+      el('section', { class: 'bloco' }, el('div', { class: 'linha-botoes' }, botao('Novo perfil', formularioNovo, { classe: 'botao-p cheio', dataTeste: 'novo-perfil' })),
+        el('div', { class: 'lista-perfis', 'data-teste': 'area-perfis' }, linhas)),
+      el('section', { class: 'bloco' }, botao('Ir para a tela neutra', () => { telas.fecharCamadaAdulto(); telas.irPara('neutra'); }, { dataTeste: 'area-neutra' }))));
+  }
+
+  function formularioNovo() {
+    let apelido = '';
+    let personagem = 'lume';
+    let partida = 'comunicacao';
+    const erro = el('p', { class: 'erro', 'data-teste': 'novo-erro', hidden: true });
+    const desenhar = () => telas.abrirCamadaAdulto(moldura('Novo perfil',
+      el('section', { class: 'bloco', 'data-teste': 'form-novo' },
+        campo({ rotulo: 'Apelido', tipo: 'texto', valor: apelido, maximo: 24, dataTeste: 'novo-apelido', aoMudar: v => { apelido = v; } }),
+        escolhaComFiguras({ opcoes: PERSONAGENS.map(id => ({ valor: id, rotulo: NOMES_DOS_PERSONAGENS[id], figura: arteDoPersonagem(id) })), valor: personagem, nome: 'novo-personagem', dataTeste: 'novo-personagem', aoMudar: v => { personagem = v; desenhar(); } }),
+        campo({ rotulo: 'Ponto de partida', tipo: 'opcao', valor: partida, dataTeste: 'novo-partida', opcoes: [['comunicacao', 'Comunicação'], ['rotinaFichas', 'Rotina e fichas'], ['tudo', 'Tudo'], ['vazio', 'Vazio']], aoMudar: v => { partida = v; } }),
+        erro, el('div', { class: 'linha-botoes' },
+          botao('Criar', async () => { if (!apelido.trim()) { erro.hidden = false; erro.textContent = 'Escreva um apelido.'; return; } await criarPerfil(loja, { apelido: apelido.trim(), personagem, partida }); await mostrarPerfisProfissional(); }, { classe: 'botao-p cheio', dataTeste: 'novo-criar' }),
+          botao('Cancelar', mostrarPerfisProfissional, { dataTeste: 'novo-cancelar' })) )));
+    desenhar();
+  }
+
+  function formularioDuplicar(perfil) {
+    let apelido = '';
+    const erroDup = el('p', { class: 'erro', 'data-teste': 'duplicar-erro', hidden: true });
+    telas.abrirCamadaAdulto(moldura('Duplicar perfil', el('section', { class: 'bloco' }, el('p', {}, 'A cópia não leva as fotos deste perfil.'),
+      campo({ rotulo: 'Apelido da cópia', tipo: 'texto', valor: apelido, maximo: 24, dataTeste: 'duplicar-apelido', aoMudar: v => { apelido = v; } }), erroDup,
+      el('div', { class: 'linha-botoes' }, botao('Duplicar', async () => { if (!apelido.trim()) { erroDup.hidden = false; erroDup.textContent = 'Escreva um apelido.'; return; } await duplicarPerfil(loja, perfil.id, apelido.trim()); await mostrarPerfisProfissional(); }, { classe: 'botao-p cheio', dataTeste: 'duplicar-confirmar' }), botao('Cancelar', mostrarPerfisProfissional)))));
+  }
+
+  function formularioApagar(perfil) {
+    let confirmacao = '';
+    const erro = el('p', { class: 'erro', 'data-teste': 'apagar-erro', hidden: true });
+    telas.abrirCamadaAdulto(moldura('Apagar perfil', el('section', { class: 'bloco', 'data-teste': 'form-apagar' }, el('div', { class: 'confirmar' },
+      el('p', {}, 'Para apagar ' + perfil.apelido + ' e tudo dele neste aparelho, digite o apelido:'),
+      campo({ rotulo: 'Apelido', tipo: 'texto', valor: confirmacao, maximo: 24, dataTeste: 'apagar-apelido', aoMudar: v => { confirmacao = v; } }), erro,
+      el('div', { class: 'linha-botoes' }, botao('Apagar para sempre', async () => { if (confirmacao !== perfil.apelido) { erro.hidden = false; erro.textContent = 'O texto não bate com o apelido.'; return; } await apagarPerfil(loja, perfil.id); await limparMidiasSemUso(loja); await mostrarPerfisProfissional(); }, { classe: 'botao-p perigo', dataTeste: 'apagar-confirmar' }), botao('Cancelar', mostrarPerfisProfissional))))));
+  }
+
   async function primeiraAbertura() {
     const escolher = modo => async () => {
       const papel = modo === 'profissional' ? 'profissional' : 'responsavel';
-      const ok = await criarPinTela(telas, loja, papel, pinOpcoes);
-      if (!ok) return;
+      if (modo === 'profissional') {
+        const ok = await criarPinTela(telas, loja, papel, pinOpcoes);
+        if (!ok) return;
+      }
       await loja.gravar('aparelho', 'modo', modo);
       telas.definirModo(modo);
-      await primeiraTela();
+      if (modo === 'profissional') await mostrarArea('profissional'); else await receberPerfil();
     };
     telas.abrirCamadaAdulto(moldura('Primeira abertura',
       el('section', { class: 'bloco' },
@@ -56,6 +116,14 @@ export function criarArea({ telas, loja, voltasPin, primeiraTela }) {
         el('div', { class: 'linha-botoes' },
           botao('Da profissional', escolher('profissional'), { classe: 'botao-p cheio', dataTeste: 'modo-profissional' }),
           botao('Da família', escolher('familia'), { classe: 'botao-p cheio', dataTeste: 'modo-familia' })))));
+  }
+
+  async function receberPerfil() {
+    const aviso = el('p', { 'data-teste': 'aviso-em-breve', hidden: true }, 'Em breve: nesta versão de teste o perfil ainda não chega por arquivo.');
+    telas.abrirCamadaAdulto(moldura('Receber um perfil', el('section', { class: 'bloco' },
+      el('p', {}, 'Salve o arquivo recebido em Arquivos no iPad ou em Downloads no Android.'),
+      el('p', {}, 'Toque em Abrir arquivo, digite as 4 palavras e crie o PIN.'),
+      botao('Abrir arquivo', () => { aviso.hidden = false; }, { classe: 'botao-p cheio', dataTeste: 'abrir-arquivo' }), aviso)));
   }
 
   return { abrir, mostrarArea, primeiraAbertura };
