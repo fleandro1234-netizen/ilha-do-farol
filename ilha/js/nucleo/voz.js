@@ -1,0 +1,164 @@
+// Tocador de voz (portado da 0.4.2, app.js 307 a 446): gravação do catálogo quando existe, voz do aparelho em
+// português do Brasil quando não existe, e a legenda sempre. Um elemento de áudio só, liberado no primeiro toque
+// (o iPad só toca som depois de um toque); volume por ganho do Web Audio (o iPad ignora o volume do elemento);
+// velocidade sem mudar o tom; cada fala buscada inteira e tocada da memória (o Safari pede áudio aos pedaços e
+// não aceita o arquivo inteiro vindo do service worker).
+import { audioDaFala } from './voz-chave.js';
+
+const limitar = (v, a, b) => Math.min(b, Math.max(a, v));
+let GRAVADAS = {};
+let legendar = () => {};
+let ctxSom = null;
+const voz = { el: null, ganho: null, liberado: false };
+let audioAtual = null;
+let pendentes = [];
+let vozesPt = [];
+
+export async function carregarFalasGravadas(url = 'audio/falas.json') {
+  try { const r = await fetch(url); GRAVADAS = r.ok ? await r.json() : {}; } catch (e) { GRAVADAS = {}; }
+  return Object.keys(GRAVADAS).length;
+}
+export function gravadaDe(fala) { return audioDaFala(GRAVADAS, fala); }
+export function aoLegendar(fn) { legendar = typeof fn === 'function' ? fn : () => {}; }
+
+function lerVozes() {
+  try { vozesPt = globalThis.speechSynthesis ? speechSynthesis.getVoices().filter(v => /^pt/i.test(v.lang)) : []; } catch (e) { vozesPt = []; }
+}
+if (globalThis.speechSynthesis) { lerVozes(); try { speechSynthesis.addEventListener('voiceschanged', lerVozes); } catch (e) { /* antigo */ } }
+// [] quando o aparelho não tem voz em português: a tela mostra só a legenda e avisa o adulto.
+export function vozesDisponiveis() { lerVozes(); return vozesPt.map(v => ({ nome: v.name, lingua: v.lang, local: v.localService })); }
+function escolherVoz(nome) {
+  return vozesPt.find(v => v.name === nome) || vozesPt.find(v => /pt[-_]BR/i.test(v.lang)) || vozesPt[0] || null;
+}
+
+// 0,05 s de silêncio em WAV montado aqui: libera o som sem depender de arquivo nem de rede.
+function urlSilencio() {
+  const n = 1103, buf = new ArrayBuffer(44 + n * 2), v = new DataView(buf);
+  const txt = (o, s) => [...s].forEach((c, i) => v.setUint8(o + i, c.charCodeAt(0)));
+  txt(0, 'RIFF'); v.setUint32(4, 36 + n * 2, true); txt(8, 'WAVE'); txt(12, 'fmt '); v.setUint32(16, 16, true);
+  v.setUint16(20, 1, true); v.setUint16(22, 1, true); v.setUint32(24, 22050, true); v.setUint32(28, 44100, true);
+  v.setUint16(32, 2, true); v.setUint16(34, 16, true); txt(36, 'data'); v.setUint32(40, n * 2, true);
+  return URL.createObjectURL(new Blob([buf], { type: 'audio/wav' }));
+}
+
+// Chamar no primeiro toque da página.
+export function prepararVoz() {
+  try {
+    if (navigator.audioSession) navigator.audioSession.type = 'playback'; // Safari 16.4 em diante: toca no silencioso
+  } catch (e) { /* sem sessão de áudio */ }
+  try {
+    const C = globalThis.AudioContext || globalThis.webkitAudioContext;
+    if (C) { ctxSom = ctxSom || new C(); if (ctxSom.state !== 'running') ctxSom.resume().catch(() => {}); }
+  } catch (e) { /* sem Web Audio */ }
+  if (!voz.el) {
+    voz.el = new Audio();
+    voz.el.preload = 'auto';
+    try { voz.el.preservesPitch = true; voz.el.webkitPreservesPitch = true; } catch (e) { /* ok */ }
+  }
+  if (!voz.liberado) {
+    voz.liberado = true;
+    voz.el.muted = true; voz.el.src = urlSilencio();
+    voz.el.play().then(() => { voz.el.pause(); voz.el.muted = false; }).catch(() => { voz.el.muted = false; });
+  }
+}
+
+function ligarGanho() {
+  if (voz.ganho || !voz.el || !ctxSom || ctxSom.state !== 'running') return;
+  try { voz.ganho = ctxSom.createGain(); ctxSom.createMediaElementSource(voz.el).connect(voz.ganho).connect(ctxSom.destination); } catch (e) { voz.ganho = null; }
+}
+
+const naMemoria = new Map();
+async function urlDaFala(arquivo) {
+  if (naMemoria.has(arquivo)) { const u = naMemoria.get(arquivo); naMemoria.delete(arquivo); naMemoria.set(arquivo, u); return u; }
+  const r = await fetch('audio/' + arquivo);
+  if (!r.ok) throw new Error('fala ' + r.status);
+  const u = URL.createObjectURL(await r.blob());
+  naMemoria.set(arquivo, u);
+  if (naMemoria.size > 80) { const [k, velha] = naMemoria.entries().next().value; naMemoria.delete(k); URL.revokeObjectURL(velha); }
+  return u;
+}
+
+let sequencia = 0;
+function cortar() {
+  try { if (globalThis.speechSynthesis) speechSynthesis.cancel(); } catch (e) { /* sem voz */ }
+  if (audioAtual) { try { audioAtual.pause(); } catch (e) { /* ok */ } audioAtual = null; }
+  const p = pendentes; pendentes = [];
+  p.forEach(fim => fim());
+}
+export function pararFala() { sequencia++; cortar(); }
+
+function sintetizar(f, ajustes, fim) {
+  if (!globalThis.speechSynthesis || !globalThis.SpeechSynthesisUtterance) { fim(); return; }
+  try {
+    const u = new SpeechSynthesisUtterance(f.texto);
+    u.lang = 'pt-BR';
+    const v = escolherVoz(ajustes.vozAparelho); if (v) u.voice = v;
+    u.rate = limitar(ajustes.velocidade || 1, 0.5, 1.5);
+    u.volume = limitar(ajustes.volume ?? 0.9, 0, 1);
+    u.onend = fim; u.onerror = fim;
+    speechSynthesis.speak(u);
+  } catch (e) { fim(); }
+}
+
+// ajustes = perfil.voz: { fonte: 'gravada' | 'aparelho', vozAparelho, velocidade, volume }. Resolve no fim da fala.
+export function falar(fala, ajustes = {}) {
+  if (!fala || !fala.texto) return Promise.resolve();
+  if (!fala.semLegenda) legendar(fala);
+  cortar();
+  const vol = limitar(ajustes.volume ?? 0.9, 0, 1);
+  return new Promise(resolver => {
+    let feito = false, seguranca = null;
+    const fim = () => { if (!feito) { feito = true; clearTimeout(seguranca); pendentes = pendentes.filter(x => x !== fim); resolver(); } };
+    pendentes.push(fim);
+    // sem volume, a legenda fica o tempo de uma leitura calma
+    if (!(vol > 0)) { seguranca = setTimeout(fim, Math.min(4500, 900 + fala.texto.length * 45)); return; }
+    const gravada = ajustes.fonte !== 'aparelho' ? gravadaDe(fala) : null;
+    if (gravada && voz.el && voz.liberado) {
+      const ritmo = limitar(ajustes.velocidade || 1, 0.7, 1.3);
+      seguranca = setTimeout(fim, (gravada.d || 5) * 1000 / ritmo + 3000);
+      const el = voz.el;
+      urlDaFala(gravada.f).then(url => {
+        if (feito) return;
+        ligarGanho();
+        el.onended = fim;
+        el.onerror = () => { if (audioAtual === el && !feito) sintetizar(fala, ajustes, fim); };
+        el.src = url;
+        el.defaultPlaybackRate = ritmo; el.playbackRate = ritmo;
+        if (voz.ganho) { voz.ganho.gain.value = vol; el.volume = 1; } else el.volume = vol;
+        audioAtual = el;
+        el.play().catch(() => { if (audioAtual === el && !feito) sintetizar(fala, ajustes, fim); });
+      }).catch(() => { if (!feito) sintetizar(fala, ajustes, fim); });
+      return;
+    }
+    seguranca = setTimeout(fim, 2500 + fala.texto.length * 110 / limitar(ajustes.velocidade || 1, 0.5, 1.5));
+    sintetizar(fala, ajustes, fim);
+  });
+}
+
+// "Falar" da prancha: as falas em sequência (voz gravada palavra por palavra).
+export async function falarSequencia(falas, ajustes = {}) {
+  const minha = ++sequencia;
+  legendar({ texto: falas.map(f => f.texto).join(' ') });
+  for (const f of falas) {
+    if (sequencia !== minha) break;
+    await falar({ ...f, semLegenda: true }, ajustes);
+  }
+}
+
+// Som suave, uma vez só (aviso e fim do Meu Tempo): um tom baixo de 0,6 s, sem repetição.
+export function somSuave({ volume = 0.5 } = {}) {
+  try {
+    const C = globalThis.AudioContext || globalThis.webkitAudioContext;
+    if (!C) return false;
+    ctxSom = ctxSom || new C();
+    const t0 = ctxSom.currentTime + 0.02;
+    const o = ctxSom.createOscillator(), g = ctxSom.createGain();
+    o.type = 'sine'; o.frequency.value = 523.25;
+    g.gain.setValueAtTime(0.0001, t0);
+    g.gain.exponentialRampToValueAtTime(Math.max(0.0002, 0.12 * limitar(volume, 0, 1)), t0 + 0.08);
+    g.gain.exponentialRampToValueAtTime(0.0001, t0 + 0.6);
+    o.connect(g).connect(ctxSom.destination);
+    o.start(t0); o.stop(t0 + 0.65);
+    return true;
+  } catch (e) { return false; }
+}
