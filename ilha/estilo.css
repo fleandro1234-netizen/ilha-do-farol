@@ -1,0 +1,26 @@
+/* Ilha do Farol V2: cores e tipos da Ilha (os mesmos da 0.4.2) e as telas novas.
+   Um mundo visual só, claro e calmo. Nada pisca; movimento lento e raro. */
+@font-face{font-family:"Lexend";src:url(fontes/lexend-400.woff2) format("woff2");font-weight:400;font-style:normal;font-display:swap}
+@font-face{font-family:"Lexend";src:url(fontes/lexend-500.woff2) format("woff2");font-weight:500;font-style:normal;font-display:swap}
+@font-face{font-family:"Lexend";src:url(fontes/lexend-600.woff2) format("woff2");font-weight:600;font-style:normal;font-display:swap}
+@font-face{font-family:"Lexend";src:url(fontes/lexend-700.woff2) format("woff2");font-weight:700;font-style:normal;font-display:swap}
+:root{
+  color-scheme:light;
+  --ceu:#EAF3F2; --mar:#D2E6E6; --areia:#EEE7D3; --areia-borda:#D6CAA9;
+  --tinta:#14303A; --tinta2:#4A6670; --linha:#C6D8D5;
+  --teal:#2A7778; --teal-claro:#D4E9E8; --ambar:#D8952A; --ambar-claro:#F8EACB; --ambar-tinta:#875810;
+  --fundo:#F1F6F5; --superficie:#FFFFFF; --erro:#8A3B2E;
+  --f:"Lexend","Segoe UI",system-ui,sans-serif;
+  /* tamanhos da criança, nível M; P e G multiplicam por 0,8 e 1,25 */
+  --escala-texto:1; --escala-botao:1; --escala-espaco:1;
+  --toque:88px; --casa:56px;
+}
+@media (max-width:600px){:root{--toque:64px;--casa:48px}}
+*{box-sizing:border-box}
+html,body{height:100%;margin:0}
+body{background:var(--ceu);color:var(--tinta);font-family:var(--f);font-weight:400;-webkit-tap-highlight-color:transparent;overscroll-behavior:none}
+button{font-family:inherit;color:inherit}
+button:focus-visible,select:focus-visible,input:focus-visible,textarea:focus-visible,a:focus-visible,[tabindex]:focus-visible{outline:3px solid var(--ambar);outline-offset:3px}
+svg{display:block}
+[hidden]{display:none!important}
+.carregando{padding:24px;font-family:var(--f);color:var(--tinta2)}
