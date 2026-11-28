@@ -175,3 +175,19 @@ textarea{font:inherit;border-radius:10px;border:1px solid var(--linha);padding:8
 .perfil-dados{display:grid;gap:3px;flex:1}.perfil-dados span{color:var(--tinta2);font-size:.9rem}
 .perfil-linha>.linha-botoes{margin-left:auto;justify-content:flex-end}
 .escolha-figuras{display:flex;flex-wrap:wrap;gap:8px}.escolha-figura{display:grid;justify-items:center;gap:4px;min-width:88px;min-height:76px;padding:7px;border:2px solid var(--linha);border-radius:12px;background:var(--superficie);font:inherit;font-weight:600;cursor:pointer}.escolha-figura[aria-checked=true]{border-color:var(--teal);background:var(--teal-claro)}.escolha-figura .figura{width:42px;height:42px}.escolha-figura .figura.reserva{height:auto}
+
+/* ---------- Meu Tempo ---------- */
+.tempo{display:grid;justify-items:center;align-content:center;gap:16px;min-height:100%}
+.tempo-visual{position:relative;display:grid;place-items:center;width:min(52vh,340px);aspect-ratio:1}
+.tempo-anel{width:100%;height:100%;transform:rotate(-90deg)}
+.tempo-fundo{fill:none;stroke:var(--teal-claro);stroke-width:12}
+.tempo-arco{fill:none;stroke:var(--teal);stroke-width:12;stroke-linecap:round}
+.tempo[data-fase=aviso] .tempo-arco,.tempo[data-fase=aviso] .tempo-barra-cheia{stroke:var(--ambar);background:var(--ambar)}
+.tempo-numero{position:absolute;margin:0;font-size:3em;font-weight:700;font-variant-numeric:tabular-nums}
+.forma-barra .tempo-visual{aspect-ratio:auto;width:min(90%,640px);gap:12px}
+.forma-barra .tempo-numero{position:static}
+.tempo-barra{width:100%;height:48px;border-radius:24px;background:var(--teal-claro);overflow:hidden}
+.tempo-barra-cheia{height:100%;width:calc(var(--parte,1) * 100%);background:var(--teal)}
+.tempo-recado{font-size:1.3em;font-weight:600;min-height:1.4em;margin:0;text-align:center}
+.botoes-tempo{display:flex;gap:12px;flex-wrap:wrap;justify-content:center}
+.botoes-tempo .botao-grande{min-width:160px}

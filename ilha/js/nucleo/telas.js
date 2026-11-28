@@ -9,7 +9,7 @@ import { lerMidia } from './midia.js';
 import { pode } from './acesso.js';
 import { hojeLocal } from './dia.js';
 import { agora, ligarRelogio } from './relogio.js';
-import { falar, pararFala, prepararVoz, aoLegendar } from './voz.js';
+import { falar, pararFala, prepararVoz, aoLegendar, somSuave } from './voz.js';
 import { NOMES_DOS_PERSONAGENS } from './esquema.js';
 import { CARTOES, PAINEL_RAPIDO_PADRAO } from './cartao.js';
 import { criarFaixa } from './faixa.js';
@@ -414,6 +414,17 @@ export function iniciarTelas(raiz, opcoes) {
       irPara('neutra');
     }
     faixa.tique(a);
+    // aviso e fim do Meu Tempo em qualquer tela, com a ferramenta aberta ou não
+    if (app.perfil && !app.previa) {
+      for (const fid of app.perfil.ferramentas.ligadas) {
+        const f = ferramenta(fid);
+        if (!f.aoTiqueSempre || !app.estados.has(fid)) continue;
+        try {
+          f.aoTiqueSempre({ estado: app.estados.get(fid), cfg: cfgCompleto(fid), agora: a, anterior,
+            falar: fala => falar(fala, vozDoPerfil()), somSuave: () => somSuave({ volume: vozDoPerfil().volume }) });
+        } catch (e) { /* uma ferramenta com defeito não para o relógio */ }
+      }
+    }
     for (const m of app.montadas.values()) if (m.tela.aoTique) { try { m.tela.aoTique({ agora: a, anterior }); } catch (e) { /* ok */ } }
   };
   ligarRelogio(tique);

@@ -555,6 +555,35 @@ caso('travas', async v => {
   v.igual(deB.length, 0, 'aceite 7: com Teste A ativo, nenhum pedido à loja usa o id de Teste B (' + app.T.espiao.chamadas.length + ' pedidos)');
 });
 
+/* ---------- Tarefa 17: Meu Tempo ---------- */
+const estadoDe = (app, id) => app.T.telas.app.estados.get(id);
+caso('tempo', async v => {
+  const app = await v.abrirApp();
+  const ids = await app.semear({ perfis: [{ apelido: 'Teste A', ligadas: ['tempo', CONTADOR], mudar: r => { r.cfg.tempo.aoSair = 'pausa'; } }] });
+  await app.T.telas.trocarPerfil(ids['Teste A']);
+  await app.tocar('abrir-tempo');
+  v.igual(app.q('tempo-recado').textContent, 'Sem tempo correndo.', 'sem timer');
+  await app.T.telas.mudar('tempo', 'comecar', { ms: 120000 });
+  v.igual(app.q('tempo-restante').textContent, '2:00', 'timer de 2 min na tela');
+  await app.tocar('comunicar');
+  await app.tocar('comunicar');
+  v.ok(estadoDe(app, 'tempo').timer.pausadoEm === null, "com aoSair = 'pausa', abrir o Comunicar não pausa");
+  await app.tocar('inicio');
+  await esperar(() => estadoDe(app, 'tempo').timer.pausadoEm !== null, 2000, 'pausa ao sair');
+  v.ok(true, 'voltar ao painel pausa');
+  await app.tocar('abrir-tempo');
+  v.igual(app.q('tempo-recado').textContent, 'Pausado.', 'a tela mostra pausado');
+  await app.T.telas.mudar('tempo', 'comecar', { ms: 1500 });
+  for (let i = 0; i < 4; i++) { app.T.adiantar(600); await dormir(30); }
+  await esperar(() => app.q('tempo-recado').textContent === 'Acabou o tempo.', 2000, 'fim');
+  v.ok(true, '"Acabou o tempo." na tela');
+  await esperar(() => app.q('legenda').textContent === 'Acabou o tempo.', 2000, 'fala do fim');
+  v.ok(true, 'o fim fala uma vez');
+  v.ok(app.visivel('comunicar'), 'trava 7: o fim não esconde o Comunicar');
+  await app.tocar('comunicar');
+  v.ok(app.visivel('camada-comunicar'), 'o Comunicar abre depois do fim');
+});
+
 /* ---------- Tarefa 15: instalação, sem internet e versão nova ---------- */
 async function limparServico() {
   for (const r of await navigator.serviceWorker.getRegistrations()) await r.unregister();
