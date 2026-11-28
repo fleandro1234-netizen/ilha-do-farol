@@ -423,6 +423,138 @@ caso('adulto', async v => {
   v.ok(true, '5 PINs errados: a tela mostra a espera em minutos e segundos (' + app.q('pin-erro').textContent + ')');
 });
 
+/* ---------- Tarefa 11: área profissional ---------- */
+caso('primeira-abertura', async v => {
+  const app = await v.abrirApp();
+  await app.segurar('adulto', 1700);
+  await app.achar('modo-profissional');
+  v.ok(app.existe('modo-familia'), 'pergunta o modo do aparelho');
+  await app.tocar('modo-familia');
+  await app.achar('abrir-arquivo');
+  v.igual(await app.T.loja.ler('aparelho', 'modo'), 'familia', 'grava o modo da família');
+  await app.tocar('abrir-arquivo');
+  v.ok(app.visivel('aviso-em-breve'), '"Abrir arquivo" responde "Em breve" nesta etapa');
+  await app.tocar('area-fechar');
+  await app.segurar('adulto', 1700);
+  await app.achar('abrir-arquivo');
+  v.ok(true, 'família sem perfil volta a "Receber um perfil" sem pedir PIN');
+  // outro aparelho: da profissional
+  const pro = await v.abrirApp({ banco: 'teste-primeira-abertura-pro' });
+  await pro.segurar('adulto', 1700);
+  await pro.tocar('modo-profissional');
+  await pro.pin('2468');
+  await pro.pin('2468');
+  await pro.achar('novo-perfil');
+  v.igual(await pro.T.loja.ler('aparelho', 'modo'), 'profissional', 'grava o modo da profissional');
+  v.ok((await pro.T.loja.ler('aparelho', 'pin:profissional')).iter === 1000, 'PIN da profissional criado');
+});
+
+caso('perfis', async v => {
+  const app = await v.abrirApp();
+  await app.semear({ pins: { profissional: '2468' } });
+  await app.recarregar();
+  await app.segurar('adulto', 1700);
+  await app.pin('2468');
+  await app.tocar('novo-perfil');
+  await app.tocar('novo-criar');
+  v.ok(app.visivel('novo-erro'), 'apelido vazio não cria');
+  await app.digitar('novo-apelido', 'Teste A');
+  await app.tocar('novo-personagem-tuca');
+  app.q('novo-partida').value = 'rotinaFichas';
+  app.q('novo-partida').dispatchEvent(new (app.w.Event)('change', { bubbles: true }));
+  await app.tocar('novo-criar');
+  await app.achar('area-perfis');
+  const perfis = await app.T.api.listarPerfis();
+  v.igual(perfis.map(p => [p.apelido, p.personagem, p.publicado]), [['Teste A', 'tuca', false]], 'perfil criado, ainda não publicado');
+  const id = perfis[0].id;
+  const reg = await app.T.api.lerPerfil(id);
+  v.igual([...reg.rascunho.ferramentas.ligadas].sort(), ['preciso', 'rotina', 'tempo', 'tesouro'], '"Rotina e fichas" liga Tesouro, Rotina, Tempo e Eu Preciso');
+  // duplicar
+  await app.tocar('duplicar-' + id);
+  await app.digitar('duplicar-apelido', 'Teste B');
+  await app.tocar('duplicar-confirmar');
+  await app.achar('area-perfis');
+  v.igual((await app.T.api.listarPerfis()).map(p => p.apelido), ['Teste A', 'Teste B'], 'duplicar cria a cópia');
+  // apagar: texto diferente não apaga
+  await app.tocar('apagar-' + id);
+  await app.digitar('apagar-apelido', 'Teste');
+  await app.tocar('apagar-confirmar');
+  v.ok(app.visivel('apagar-erro'), 'texto diferente: aviso');
+  v.ok(!!(await app.T.api.lerPerfil(id)), 'texto diferente: nada apagado');
+  await app.digitar('apagar-apelido', 'Teste A');
+  await app.tocar('apagar-confirmar');
+  await app.achar('area-perfis');
+  v.ok(!(await app.T.api.lerPerfil(id)), 'com o apelido certo, apaga');
+  v.igual((await app.T.api.listarPerfis()).map(p => p.apelido), ['Teste B'], 'sobra só a cópia');
+});
+
+/* ---------- Tarefa 16: Eu Preciso e Comunicar ---------- */
+// Aceite 5 (a parte "sem internet" roda em __aceite.conferirSemInternet, com o servidor parado).
+caso('comunicar', async v => {
+  const app = await v.abrirApp();
+  const ids = await app.semear({ perfis: [
+    { apelido: 'Teste A', ligadas: [CONTADOR, 'preciso'] },
+    { apelido: 'Teste B', ligadas: [CONTADOR], mudar: r => { r.aparencia.cartaoGrandeMs = 0; } },
+  ] });
+  await app.T.telas.trocarPerfil(ids['Teste A']);
+  await app.tocar('abrir-' + CONTADOR);
+  v.igual(valor(app), '0', 'contador falso em 0');
+  await app.tocar('comunicar');
+  await app.tocar('comunicar-cartao-naoQuero');
+  v.ok(app.visivel('cartao-grande') && /Não quero/.test(app.q('cartao-grande').textContent), '"Não quero" aparece grande');
+  await esperar(() => app.q('legenda').textContent === 'Não quero', 2000, 'legenda');
+  v.ok(true, '"Não quero" fala (legenda)');
+  await app.tocar('comunicar');
+  await app.tocar('inicio');
+  await app.tocar('abrir-preciso');
+  await app.tocar('preciso-cartao-agua');
+  v.ok(app.visivel('cartao-grande') && /Água/.test(app.q('cartao-grande').textContent), 'Eu Preciso: Água aparece grande');
+  // dentro da prévia
+  const { sobrepor } = await import('/ilha/js/nucleo/loja.js');
+  const reg = await app.T.api.lerPerfil(ids['Teste A']);
+  await app.T.telas.trocarPerfil(ids['Teste A'], { previa: { papel: 'crianca', loja: sobrepor(app.T.loja), perfil: reg.rascunho } });
+  v.ok(app.visivel('faixa-previa'), 'na prévia');
+  await app.tocar('comunicar');
+  await app.tocar('comunicar-cartao-ajuda');
+  await esperar(() => app.q('legenda').textContent === 'Me ajuda', 2000, 'legenda na prévia');
+  v.ok(true, 'o Comunicar fala dentro da prévia');
+  // cartão grande desligado
+  await app.T.telas.trocarPerfil(ids['Teste B']);
+  await app.tocar('comunicar');
+  await app.tocar('comunicar-cartao-naoQuero');
+  await dormir(100);
+  v.ok(!app.visivel('cartao-grande'), 'com cartaoGrandeMs = 0, não aumenta');
+});
+
+caso('travas', async v => {
+  const app = await v.abrirApp();
+  const ids = await app.semear({ perfis: [
+    { apelido: 'Teste A', ligadas: [CONTADOR, 'preciso'], mudar: r => {
+      r.cfg.preciso.orientacao = 'TESTE-ORIENTACAO-123'; r.cfg.preciso.codigoAgenda = 'TESTE-AGENDA-123';
+      r.cfg[CONTADOR].orientacao = 'TESTE-ORIENTACAO-123';
+    } },
+    { apelido: 'Teste B', ligadas: [CONTADOR] },
+  ] });
+  await app.T.telas.trocarPerfil(ids['Teste A']);
+  app.T.espiao.chamadas.length = 0;
+  await app.tocar('abrir-' + CONTADOR);
+  v.ok(app.visivel('comunicar'), 'trava 7: o Comunicar aparece com o contador em 0');
+  await app.tocar('inicio');
+  await app.tocar('abrir-preciso');
+  const html = app.d.documentElement.outerHTML;
+  v.ok(!html.includes('TESTE-ORIENTACAO-123') && !html.includes('TESTE-AGENDA-123'),
+    'trava 5: orientação e código da agenda fora da tela da criança (inclusive na ferramenta montada e escondida)');
+  await app.tocar('inicio');
+  await app.tocar('abrir-' + CONTADOR);
+  await app.tocar('contador-somar');
+  await app.tocar('comunicar');
+  await app.tocar('comunicar-cartao-ajuda');
+  await app.tocar('comunicar');
+  await app.T.loja.esperarGravacoes();
+  const deB = app.T.espiao.chamadas.filter(c => String(c.chave || '').includes(ids['Teste B']));
+  v.igual(deB.length, 0, 'aceite 7: com Teste A ativo, nenhum pedido à loja usa o id de Teste B (' + app.T.espiao.chamadas.length + ' pedidos)');
+});
+
 /* ---------- Tarefa 15: instalação, sem internet e versão nova ---------- */
 async function limparServico() {
   for (const r of await navigator.serviceWorker.getRegistrations()) await r.unregister();

@@ -1,5 +1,5 @@
 {
- "versao": "7e96057df354",
+ "versao": "3cda277a8b90",
  "arquivos": [
   {
    "caminho": "audio/falas.json",
@@ -79,7 +79,7 @@
   },
   {
    "caminho": "estilo.css",
-   "hash": "e0f21c433bd1673b"
+   "hash": "a2b4922f4a039e4f"
   },
   {
    "caminho": "icones/icone-180.png",
@@ -207,7 +207,11 @@
   },
   {
    "caminho": "js/adulto/area.js",
-   "hash": "2fdea44f9a6bb443"
+   "hash": "69e862cc4403371d"
+  },
+  {
+   "caminho": "js/adulto/campos.js",
+   "hash": "e53b99b756b5e8f4"
   },
   {
    "caminho": "js/adulto/pin-tela.js",
@@ -219,7 +223,11 @@
   },
   {
    "caminho": "js/ferramentas/indice.js",
-   "hash": "34d11cbb08c4e411"
+   "hash": "2fa4d5da609c24a2"
+  },
+  {
+   "caminho": "js/ferramentas/preciso.js",
+   "hash": "2883ddaa41b17862"
   },
   {
    "caminho": "js/nucleo/acesso.js",

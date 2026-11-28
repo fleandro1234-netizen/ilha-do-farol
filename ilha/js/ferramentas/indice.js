@@ -1,5 +1,6 @@
 // Registro das nove ferramentas e das únicas ligações permitidas entre elas.
 import { definirFerramenta } from './base.js';
+import { FERRAMENTA as preciso } from './preciso.js';
 
 const vazia = (id, nome, arte, guardaEstado, aoSair = 'manter') => definirFerramenta({ id, nome, arte, guardaEstado, aoSair });
 
@@ -7,7 +8,7 @@ const vazia = (id, nome, arte, guardaEstado, aoSair = 'manter') => definirFerram
 const LISTA = [
   vazia('tesouro', 'Meu Tesouro', 'arte:bau', true),
   vazia('rotina', 'Minha Rotina', 'arte:rotina-acordar', true),
-  vazia('preciso', 'Eu Preciso', 'arte:carta-ajuda', false, 'desmontar'),
+  preciso,
   vazia('voz', 'Minha Voz', 'arte:ferr-voz', false),
   vazia('comoestou', 'Como Estou', 'arte:lume-calmo', false, 'desmontar'),
   vazia('tempo', 'Meu Tempo', 'arte:ferr-tempo', true),
