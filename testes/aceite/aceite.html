@@ -1,0 +1,22 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' blob: data:; media-src 'self' blob:; connect-src 'self'; font-src 'self'; worker-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ilha do Farol V2: testes de aceite</title>
+<link rel="stylesheet" href="aceite.css">
+</head>
+<body>
+<header>
+  <h1>Ilha do Farol V2: testes de aceite</h1>
+  <p>Cada caso abre a Ilha num quadro com <code>?teste=1</code>, banco próprio e PIN com 1.000 voltas, e toca os elementos pelo atributo <code>data-teste</code>. Todo caso exige 0 violação da política de conteúdo.</p>
+  <div class="barra"><button id="todos" type="button">Rodar todos</button> <span id="resumo"></span></div>
+</header>
+<main>
+  <ol id="casos"></ol>
+  <section id="quadros" aria-label="Quadros dos casos"></section>
+</main>
+<script type="module" src="aceite.js"></script>
+</body>
+</html>

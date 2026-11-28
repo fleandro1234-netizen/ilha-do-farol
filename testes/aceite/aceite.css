@@ -1,0 +1,16 @@
+body{font-family:"Segoe UI",system-ui,sans-serif;margin:0;background:#F1F6F5;color:#14303A}
+header{padding:16px 20px;background:#fff;border-bottom:1px solid #C6D8D5}
+h1{font-size:1.2rem;margin:0 0 6px}
+header p{margin:0 0 10px;font-size:.9rem;color:#4A6670;max-width:90ch}
+.barra{display:flex;gap:12px;align-items:center}
+button{font:inherit;min-height:36px;padding:0 12px;border-radius:8px;border:1px solid #2A7778;background:#fff;color:#2A7778;cursor:pointer}
+main{display:grid;grid-template-columns:minmax(320px,1fr) auto;gap:16px;padding:16px 20px}
+#casos{margin:0;padding-left:1.4em;display:grid;gap:6px;align-content:start}
+#casos li{font-size:.9rem}
+#casos li .nome{font-weight:600}
+#casos li.ok .estado{color:#1E6B3A}
+#casos li.falha .estado{color:#8A3B2E}
+#casos li .detalhe{display:block;font-size:.8rem;color:#4A6670;white-space:pre-wrap}
+#quadros{display:flex;flex-wrap:wrap;gap:8px;align-content:start}
+#quadros iframe{border:1px solid #C6D8D5;background:#fff}
+code{font-size:.85em}
