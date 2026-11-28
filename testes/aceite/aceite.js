@@ -46,7 +46,7 @@ class Verificador {
     await new Promise(r => f.addEventListener('load', r, { once: true }));
     const w = f.contentWindow;
     await esperar(() => w.__ilhaTeste, 8000, '__ilhaTeste');
-    await w.__ilhaTeste.pronto;
+    await Promise.race([w.__ilhaTeste.pronto, dormir(8000).then(() => { throw new Error('o app não ficou pronto em 8 s'); })]);
     const app = criarControle(f, banco);
     this.apps.push(app);
     return app;
@@ -73,27 +73,51 @@ function criarControle(f, banco) {
     async tocar(t) {
       const e = typeof t === 'string' ? await app.achar(t) : t;
       const op = { bubbles: true, cancelable: true, pointerId: 1, pointerType: 'touch', isPrimary: true };
-      e.dispatchEvent(new w().PointerEvent('pointerdown', op));
-      e.dispatchEvent(new w().PointerEvent('pointerup', op));
+      e.dispatchEvent(new (w().PointerEvent)('pointerdown', op));
+      e.dispatchEvent(new (w().PointerEvent)('pointerup', op));
       e.click();
       await dormir(30);
     },
     async segurar(t, ms) {
       const e = typeof t === 'string' ? await app.achar(t) : t;
       const op = { bubbles: true, cancelable: true, pointerId: 1, pointerType: 'touch', isPrimary: true };
-      e.dispatchEvent(new w().PointerEvent('pointerdown', op));
+      e.dispatchEvent(new (w().PointerEvent)('pointerdown', op));
       await dormir(ms);
-      e.dispatchEvent(new w().PointerEvent('pointerup', op));
+      e.dispatchEvent(new (w().PointerEvent)('pointerup', op));
+      e.click(); // o dedo de verdade solta um clique no fim
       await dormir(40);
     },
     async digitar(t, texto) {
       const e = typeof t === 'string' ? await app.achar(t) : t;
       e.focus(); e.value = texto;
-      e.dispatchEvent(new w().Event('input', { bubbles: true }));
-      e.dispatchEvent(new w().Event('change', { bubbles: true }));
+      e.dispatchEvent(new (w().Event)('input', { bubbles: true }));
+      e.dispatchEvent(new (w().Event)('change', { bubbles: true }));
       await dormir(20);
     },
-    async pin(numeros) { for (const n of numeros) await app.tocar('pin-tecla-' + n); await dormir(80); },
+    async pin(numeros) { for (const n of numeros) await app.tocar('pin-tecla-' + n); await app.tocar('pin-entrar'); await dormir(150); },
+    async recarregar() {
+      const antigo = w().__ilhaTeste;
+      w().location.reload();
+      await esperar(() => w().__ilhaTeste && w().__ilhaTeste !== antigo, 8000, 'recarregar');
+      await Promise.race([w().__ilhaTeste.pronto, dormir(8000).then(() => { throw new Error('o app não ficou pronto em 8 s'); })]);
+      await dormir(50);
+    },
+    rect: t => d().querySelector(sel(t)).getBoundingClientRect(),
+    // Perfis publicados, modo do aparelho e PINs, pela API do modo de teste. Devolve { apelido: id }.
+    async semear({ modo = 'profissional', perfis = [], pins = {} } = {}) {
+      const T = w().__ilhaTeste;
+      await T.api.definirModo(modo);
+      for (const [papel, p] of Object.entries(pins)) await T.api.criarPin(papel, p);
+      const ids = {};
+      for (const p of perfis) {
+        const id = await T.api.criarPerfil({ apelido: p.apelido, personagem: p.personagem || 'lume', partida: 'vazio' });
+        await T.api.editarRascunho(id, r => { r.ferramentas.ligadas = [...p.ligadas]; if (p.mudar) p.mudar(r); });
+        await T.api.descarregar();
+        await T.api.publicar(id);
+        ids[p.apelido] = id;
+      }
+      return ids;
+    },
     texto: () => d().body.innerText,
     violacoes: () => w().__ilhaTeste.violacoes.length,
   };
@@ -201,6 +225,167 @@ caso('contrato-loja', async v => {
   try { await adaptadorIndexedDB('x', { prazoMs: 300, idb: parado }).get('perfis', 'p'); } catch (e) { erro = e.message; }
   v.ok(erro === 'banco-indisponivel' && performance.now() - t0 < 1000, 'banco parado lança banco-indisponivel no prazo');
   await apagarBanco(NOME);
+});
+
+/* ---------- Tarefa 9: moldura, camadas e primeira tela ---------- */
+const CONTADOR = 'teste-contador';
+const valor = app => app.q('contador-valor') && app.q('contador-valor').textContent;
+const cruza = (a, b) => !(a.bottom <= b.top || b.bottom <= a.top || a.right <= b.left || b.right <= a.left);
+
+// Aceite 1: dois perfis com ferramentas diferentes; cada um mostra só as suas.
+caso('painel', async v => {
+  const app = await v.abrirApp();
+  const ids = await app.semear({ modo: 'familia', perfis: [
+    { apelido: 'Teste A', ligadas: ['tesouro', CONTADOR] },
+    { apelido: 'Teste B', personagem: 'tuca', ligadas: ['comoestou'] },
+  ] });
+  await app.recarregar();
+  v.ok(app.visivel('tela-quem'), 'família com 2 perfis abre em "Quem vai usar?"');
+  await app.tocar('quem-' + ids['Teste A']);
+  await app.achar('abrir-tesouro');
+  const botoesA = [...app.q('painel').querySelectorAll('button')].map(b => b.dataset.teste);
+  v.igual(botoesA.sort(), ['abrir-' + CONTADOR, 'abrir-tesouro'].sort(), 'painel de A com 2 botões');
+  v.ok(!app.existe('abrir-comoestou'), 'ferramenta de B não existe na página de A');
+  app.T.telas.irPara('quem');
+  await app.tocar('quem-' + ids['Teste B']);
+  await app.achar('abrir-comoestou');
+  const botoesB = [...app.q('painel').querySelectorAll('button')].map(b => b.dataset.teste);
+  v.igual(botoesB, ['abrir-comoestou'], 'painel de B com 1 botão');
+  v.ok(['tesouro', CONTADOR, 'rotina', 'preciso', 'voz', 'tempo', 'historias', 'passos', 'escolhas'].every(id => !app.existe('abrir-' + id)),
+    'nenhum botão de ferramenta desligada existe na página');
+});
+
+caso('camadas', async v => {
+  const app = await v.abrirApp();
+  const ids = await app.semear({ perfis: [{ apelido: 'Teste A', ligadas: [CONTADOR, 'comoestou', 'tesouro'] }] });
+  await app.T.telas.trocarPerfil(ids['Teste A']);
+  const r0 = app.rect('comunicar');
+  const mesmo = r => Math.abs(r.x - r0.x) <= 1 && Math.abs(r.y - r0.y) <= 1 && Math.abs(r.width - r0.width) <= 1 && Math.abs(r.height - r0.height) <= 1;
+  v.ok(!cruza(r0, app.rect('area')), 'o Comunicar não cruza a área no painel');
+  for (const id of [CONTADOR, 'comoestou', 'tesouro']) {
+    await app.tocar('inicio');
+    await app.tocar('abrir-' + id);
+    v.ok(mesmo(app.rect('comunicar')), 'Comunicar no mesmo lugar em ' + id);
+    v.ok(!cruza(app.rect('comunicar'), app.rect('area')), 'Comunicar fora da área em ' + id);
+  }
+  await app.tocar('inicio');
+  await app.tocar('abrir-' + CONTADOR);
+  for (let i = 0; i < 3; i++) await app.tocar('contador-somar');
+  await esperar(() => valor(app) === '3', 2000, 'contador 3');
+  await app.tocar('comunicar');
+  v.ok(app.q('camada-base').inert === true, 'camada de baixo inerte com o Comunicar aberto');
+  v.ok(app.d.activeElement && (app.d.activeElement.dataset.teste || '').startsWith('comunicar-cartao-'), 'foco no primeiro cartão');
+  v.ok(app.visivel('contador-valor') === false || app.q('camada-comunicar').hidden === false, 'Comunicar por cima');
+  await app.tocar('comunicar');
+  v.igual(valor(app), '3', 'contador continua 3 depois de fechar');
+  v.ok(app.d.activeElement === app.q('comunicar'), 'foco de volta no botão Comunicar');
+  // 'desmontar' sai do DOM; 'manter' fica montada e escondida
+  await app.tocar('inicio');
+  await app.tocar('abrir-comoestou');
+  v.ok(!!app.d.querySelector('section[data-tela="comoestou"]'), 'Como Estou montado enquanto aberto');
+  await app.tocar('inicio');
+  v.ok(!app.d.querySelector('section[data-tela="comoestou"]'), 'Como Estou (desmontar) saiu do DOM');
+  const contador = app.d.querySelector(`section[data-tela="${CONTADOR}"]`);
+  v.ok(contador && contador.hidden, 'contador (manter) continua montado e escondido');
+});
+
+caso('tela-neutra', async v => {
+  const app = await v.abrirApp();
+  const ids = await app.semear({ perfis: [{ apelido: 'Teste A', ligadas: [CONTADOR] }, { apelido: 'Teste B', ligadas: [CONTADOR] }] });
+  await app.recarregar();
+  v.ok(app.visivel('tela-neutra'), 'aparelho da profissional abre na tela neutra');
+  v.ok(!app.texto().includes('Teste A') && !app.texto().includes('Teste B'), 'a tela neutra não mostra nenhum apelido');
+  await app.T.telas.trocarPerfil(ids['Teste A']);
+  await app.tocar('abrir-' + CONTADOR);
+  app.T.adiantar(10 * 60 * 1000);
+  await esperar(() => app.visivel('tela-neutra'), 2000, 'volta à neutra');
+  v.ok(true, '10 min parado: volta à tela neutra');
+  v.igual(app.d.querySelectorAll(`[data-perfil="${ids['Teste A']}"]`).length, 0, '0 nós de A depois da neutra');
+  await app.T.telas.trocarPerfil(ids['Teste A']);
+  await app.tocar('abrir-' + CONTADOR);
+  await app.T.telas.trocarPerfil(ids['Teste B']);
+  v.igual(app.d.querySelectorAll(`[data-perfil="${ids['Teste A']}"]`).length, 0, 'trocar de perfil deixa 0 nós do anterior');
+  v.ok(app.d.querySelectorAll(`[data-perfil="${ids['Teste B']}"]`).length > 0, 'B montado');
+});
+
+caso('emergencia', async v => {
+  const app = await v.abrirApp({ params: { parado: '1' } });
+  await app.achar('camada-comunicar', 4000);
+  const ms = app.w.performance.now(); // desde o começo da navegação do quadro
+  v.ok(ms <= 3500, `Comunicar de emergência em ${Math.round(ms)} ms desde a abertura (prazo de 3,5 s)`);
+  const cartoes = app.q('comunicar-cartoes').querySelectorAll('button');
+  v.igual(cartoes.length, 6, '6 cartões fixos');
+  await app.tocar('comunicar-cartao-ajuda');
+  await esperar(() => app.q('legenda').textContent === 'Me ajuda', 2000, 'legenda');
+  v.ok(true, 'o cartão fala (legenda "Me ajuda")');
+  v.ok(app.visivel('aviso-adulto'), 'aviso ao adulto: não grava nada');
+});
+
+caso('segunda-janela', async v => {
+  const app1 = await v.abrirApp({ banco: 'teste-segunda-janela' });
+  const ids = await app1.semear({ perfis: [{ apelido: 'Teste A', ligadas: [CONTADOR] }] });
+  await app1.T.telas.trocarPerfil(ids['Teste A']);
+  await app1.tocar('abrir-' + CONTADOR);
+  await app1.tocar('contador-somar');
+  await esperar(() => valor(app1) === '1', 2000, 'primeira janela 1');
+  const app2 = await v.abrirApp({ banco: 'teste-segunda-janela', limpar: false });
+  v.ok(app2.visivel('aviso-adulto') && /outra janela/.test(app2.q('aviso-adulto').textContent), 'segunda janela mostra o aviso');
+  await app2.T.telas.trocarPerfil(ids['Teste A']);
+  await app2.tocar('abrir-' + CONTADOR);
+  await app2.tocar('contador-somar');
+  await app2.T.loja.esperarGravacoes();
+  v.igual(await app1.T.loja.ler('estado', ids['Teste A'] + ':' + CONTADOR), { n: 1 }, 'o toque na segunda janela não gravou');
+  await app2.tocar('comunicar');
+  v.ok(app2.visivel('camada-comunicar'), 'o Comunicar funciona na segunda janela');
+});
+
+caso('virada-do-dia', async v => {
+  const app = await v.abrirApp();
+  await app.semear({ modo: 'familia', perfis: [{ apelido: 'Teste A', ligadas: [CONTADOR] }] });
+  await app.recarregar();
+  await app.tocar('abrir-' + CONTADOR);
+  await app.tocar('contador-somar');
+  await app.tocar('contador-somar');
+  await esperar(() => valor(app) === '2', 2000, 'contador 2');
+  const d = new Date(app.T.agora());
+  const meiaNoite = new Date(d.getFullYear(), d.getMonth(), d.getDate() + 1, 0, 0, 1).getTime();
+  app.T.adiantar(meiaNoite - app.T.agora());
+  await esperar(() => valor(app) === '0', 3000, 'redesenho depois da virada');
+  v.ok(true, 'virada do dia: viraDia chamado e a tela redesenhada (2 para 0)');
+});
+
+/* ---------- Tarefa 10: PIN na tela e faixa do adulto ---------- */
+caso('adulto', async v => {
+  const app = await v.abrirApp();
+  await app.semear({ modo: 'familia', pins: { responsavel: '1357' }, perfis: [{ apelido: 'Teste A', ligadas: [CONTADOR] }] });
+  await app.recarregar();
+  await app.tocar('abrir-' + CONTADOR);
+  await app.segurar('adulto', 1000);
+  v.ok(!app.visivel('tela-pin'), 'segurar Adulto 1.000 ms não abre o PIN');
+  await app.segurar('adulto', 1700);
+  v.ok(app.visivel('tela-pin'), 'segurar 1.600 ms abre o PIN');
+  await app.pin('1357');
+  await app.achar('faixa', 2000);
+  v.ok(app.visivel('faixa-mais1'), 'faixa com o controle +1');
+  await app.segurar('faixa-mais1', 300);
+  await app.tocar('faixa-mais1');
+  await dormir(200);
+  v.igual(valor(app), '0', '+1 tocado rápido ou por 300 ms não muda');
+  await app.segurar('faixa-mais1', 1150);
+  await esperar(() => valor(app) === '1', 2000, '+1 segurado');
+  v.ok(true, '+1 segurado 1.000 ms muda o contador');
+  app.T.adiantar(10 * 60 * 1000 + 1000);
+  await esperar(() => !app.visivel('faixa'), 2000, 'faixa some');
+  v.ok(true, 'depois de 10 min a faixa some');
+  await app.segurar('adulto', 1700);
+  await app.pin('1357');
+  await app.achar('faixa', 2000);
+  await app.tocar('faixa-sair');
+  v.ok(!app.visivel('faixa'), '"Sair" fecha na hora');
+  await app.segurar('adulto', 1700);
+  for (let i = 0; i < 5; i++) await app.pin('0000');
+  await esperar(() => /Espere \d+ min \d+ s/.test(app.q('pin-erro').textContent), 2000, 'espera');
+  v.ok(true, '5 PINs errados: a tela mostra a espera em minutos e segundos (' + app.q('pin-erro').textContent + ')');
 });
 
 for (const c of CASOS) linha(c);

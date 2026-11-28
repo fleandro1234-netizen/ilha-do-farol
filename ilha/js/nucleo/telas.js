@@ -1,0 +1,438 @@
+// Moldura fixa e camadas. Barra de cima (Início, título, Adulto), área da ferramenta, faixa do adulto e barra de baixo
+// com o Comunicar, que nunca cobre um cartão. Camadas: base (painel e ferramentas), Comunicar por cima, adulto.
+// Abrir o Comunicar não desmonta a ferramenta de baixo, que fica inerte. O estado mora na loja, nunca na tela.
+import { el, figura, botaoGrande, botao, limpar, definirLeitorDeMidia, soltarMidias, segurarParaValer } from './ui.js';
+import { ferramenta } from '../ferramentas/indice.js';
+import { lerEstado, mudarEstado, mudarEm, virarDiaSePreciso } from './estado.js';
+import { lerPerfil, listarPerfis } from './perfis.js';
+import { lerMidia } from './midia.js';
+import { pode } from './acesso.js';
+import { hojeLocal } from './dia.js';
+import { agora, ligarRelogio } from './relogio.js';
+import { falar, pararFala, prepararVoz, aoLegendar } from './voz.js';
+import { NOMES_DOS_PERSONAGENS } from './esquema.js';
+import { CARTOES, PAINEL_RAPIDO_PADRAO } from './cartao.js';
+import { criarFaixa } from './faixa.js';
+
+// Comunicar de emergência: 6 cartões fixos no código, sem depender de perfil nem de banco.
+export const CARTOES_EMERGENCIA = PAINEL_RAPIDO_PADRAO.map(id => CARTOES[id]);
+const VOZ_PADRAO = { fonte: 'gravada', vozAparelho: '', velocidade: 1, volume: 0.9 };
+const OCIOSO_MS = 10 * 60 * 1000;
+
+export function iniciarTelas(raiz, opcoes) {
+  const app = {
+    loja: opcoes.loja,
+    modo: opcoes.modo || null,
+    avisos: [...(opcoes.avisos || [])],
+    emergencia: !!opcoes.emergencia,
+    abrirAdulto: opcoes.abrirAdulto || null,     // (motivo) -> abre o PIN e a área do adulto (tarefa 10)
+    perfilId: null, registro: null, perfil: null,
+    previa: null,                                // { papel, loja, perfil } na pré-visualização
+    rota: null,
+    montadas: new Map(),                         // id -> { secao, tela, ctx }
+    estados: new Map(),
+    comunicarAberto: false,
+    dia: hojeLocal(new Date(agora())),
+    ultimoToque: agora(),
+    ouvintes: { rota: [] },
+  };
+
+  /* ---------- Esqueleto ---------- */
+  const titulo = el('h1', { class: 'titulo', 'data-teste': 'titulo' }, 'Ilha do Farol');
+  const btInicio = el('button', { type: 'button', class: 'btn-inicio', 'data-teste': 'inicio', 'aria-label': 'Início',
+    onclick: () => { if (app.perfilId) irPara('painel'); } }, figura('arte:farol', 'Início'), el('span', { class: 'rotulo' }, 'Início'));
+  const btAdulto = el('button', { type: 'button', class: 'btn-adulto', 'data-teste': 'adulto', 'aria-label': 'Adulto: segure para abrir' },
+    el('span', { class: 'rotulo' }, 'Adulto'));
+  segurarParaValer(btAdulto, 1600, () => { if (app.abrirAdulto) app.abrirAdulto('gesto'); });
+  const avisoAdulto = el('p', { class: 'aviso-adulto', 'data-teste': 'aviso-adulto', hidden: true });
+  const base = el('div', { class: 'camada-base', 'data-teste': 'camada-base' });
+  const camadaComunicar = el('div', { class: 'camada-comunicar', 'data-teste': 'camada-comunicar', role: 'dialog',
+    'aria-modal': 'true', 'aria-label': 'Comunicar', hidden: true });
+  const cartaoGrande = el('div', { class: 'cartao-grande', 'data-teste': 'cartao-grande', hidden: true, role: 'status',
+    onclick: () => esconderCartaoGrande() });
+  const legenda = el('p', { class: 'legenda', 'data-teste': 'legenda', 'aria-live': 'polite' });
+  const faixaEl = el('div', { class: 'faixa-adulto', 'data-teste': 'faixa', hidden: true });
+  const area = el('main', { class: 'area', 'data-teste': 'area' }, base, camadaComunicar, cartaoGrande, legenda);
+  const btComunicar = el('button', { type: 'button', class: 'btn-comunicar', 'data-teste': 'comunicar', 'aria-expanded': 'false',
+    onclick: () => (app.comunicarAberto ? fecharComunicar() : abrirComunicar()) },
+  figura('arte:comunicar', 'Comunicar'), el('span', { class: 'rotulo' }, 'Comunicar'));
+  const barraBaixo = el('footer', { class: 'barra-baixo', 'data-teste': 'barra-baixo' }, btComunicar);
+  const faixaPrevia = el('div', { class: 'faixa-previa', 'data-teste': 'faixa-previa', hidden: true });
+  const moldura = el('div', { class: 'moldura', 'data-teste': 'moldura' },
+    el('header', { class: 'barra-topo' }, btInicio, titulo, btAdulto), faixaPrevia, avisoAdulto, area, faixaEl, barraBaixo);
+  const camadaAdulto = el('div', { class: 'camada-adulto', 'data-teste': 'camada-adulto', hidden: true });
+  limpar(raiz).append(moldura, camadaAdulto);
+
+  const faixa = criarFaixa({ el: faixaEl, app, aoMudar: () => desenharFaixa() });
+
+  /* ---------- Legenda e cartão grande ---------- */
+  let legendaRelogio = null;
+  aoLegendar(f => {
+    legenda.textContent = f && f.texto ? f.texto : '';
+    clearTimeout(legendaRelogio);
+    legendaRelogio = setTimeout(() => { legenda.textContent = ''; }, Math.max(3000, (f && f.texto ? f.texto.length : 0) * 90));
+  });
+  let grandeRelogio = null;
+  function mostrarCartaoGrande(c) {
+    const ms = app.perfil ? app.perfil.aparencia.cartaoGrandeMs : 3000;
+    if (!(ms > 0)) return;
+    limpar(cartaoGrande).append(figura(c.figura, c.texto), el('span', { class: 'rotulo' }, c.texto));
+    cartaoGrande.hidden = false;
+    clearTimeout(grandeRelogio);
+    grandeRelogio = setTimeout(esconderCartaoGrande, ms);
+  }
+  function esconderCartaoGrande() { clearTimeout(grandeRelogio); cartaoGrande.hidden = true; limpar(cartaoGrande); }
+  const vozDoPerfil = () => (app.perfil ? app.perfil.voz : VOZ_PADRAO);
+  function falarCartao(c) {
+    if (c.voz !== 'calado') falar({ texto: c.texto, quem: 'lume' }, vozDoPerfil());
+    mostrarCartaoGrande(c);
+  }
+
+  /* ---------- Avisos ao adulto ---------- */
+  function desenharAvisos() {
+    avisoAdulto.textContent = app.avisos.join(' ');
+    avisoAdulto.hidden = !app.avisos.length;
+  }
+  function avisar(texto) { if (!app.avisos.includes(texto)) { app.avisos.push(texto); desenharAvisos(); } }
+  desenharAvisos();
+
+  /* ---------- Contexto de cada ferramenta ---------- */
+  const lojaAtiva = () => (app.previa ? app.previa.loja : app.loja);
+  function cfgCompleto(id) { return app.perfil.cfg[id] !== undefined ? app.perfil.cfg[id] : ferramenta(id).padrao(); }
+
+  function criarCtx(id) {
+    const f = ferramenta(id);
+    const ctx = {
+      id,
+      perfilId: app.perfilId,
+      perfil: { apelido: app.perfil.apelido, personagem: app.perfil.personagem, aparencia: app.perfil.aparencia },
+      cfg: f.cfgParaCrianca(cfgCompleto(id)),
+      get estado() { return app.estados.get(id); },
+      papel: 'crianca',
+      pode: acao => pode('crianca', acao, app.perfil),
+      mudar: (acao, args = {}) => mudar(id, acao, args),
+      mudarEm: (para, acao, args = {}) => mudarDeOutra(id, para, acao, args),
+      consultar: (nome, args = {}) => f.consultas[nome](app.estados.get(id), cfgCompleto(id), { agora: agora(), ...args }),
+      falar: fala => falar(fala, vozDoPerfil()),
+      cartaoGrande: c => mostrarCartaoGrande(c),
+      abrir: rota => irPara(rota),
+      agora,
+      ui: { el, figura, botaoGrande, botao, limpar, segurarParaValer },
+      emPrevia: !!app.previa,
+    };
+    return ctx;
+  }
+  // Controles da faixa: recebem o cfg completo (podem precisar da duração de um item) mas a faixa só mostra rótulos.
+  function ctxDaFaixa(id, papel) {
+    const f = ferramenta(id);
+    return {
+      ...criarCtx(id), papel, cfgAdulto: cfgCompleto(id),
+      pode: acao => pode(papel, acao, app.perfil),
+      mudar: (acao, args = {}) => mudar(id, acao, { faixaId: faixa.ativa() ? faixa.ativa().id : null, ...args }),
+      consultar: (nome, args = {}) => f.consultas[nome](app.estados.get(id), cfgCompleto(id), { agora: agora(), ...args }),
+    };
+  }
+
+  async function mudar(id, acao, args) {
+    const f = ferramenta(id);
+    const comHora = { agora: agora(), ...args };
+    let novo;
+    if (f.guardaEstado) {
+      novo = await mudarEstado(lojaAtiva(), app.perfilId, id, acao, comHora, { cfg: cfgCompleto(id) });
+    } else {
+      // ferramenta sem estado: só a memória da tela muda; nada vai para o disco (trava 6)
+      novo = f.acoes[acao](structuredClone(app.estados.get(id)), cfgCompleto(id), comHora);
+    }
+    app.estados.set(id, novo);
+    atualizarFerramenta(id);
+    return novo;
+  }
+  async function mudarDeOutra(de, para, acao, args) {
+    const novo = await mudarEm(lojaAtiva(), app.perfilId, de, para, acao, { agora: agora(), ...args }, { cfg: cfgCompleto(para) });
+    app.estados.set(para, novo);
+    atualizarFerramenta(para);
+    return novo;
+  }
+  function atualizarFerramenta(id) {
+    const m = app.montadas.get(id);
+    if (m && m.tela.atualizar) { try { m.tela.atualizar(); } catch (e) { /* tela com defeito não derruba a moldura */ } }
+    desenharFaixa();
+  }
+
+  /* ---------- Montar e desmontar ---------- */
+  function desmontar(id) {
+    const m = app.montadas.get(id);
+    if (!m) return;
+    try { if (m.tela.desmontar) m.tela.desmontar(); } catch (e) { /* ok */ }
+    m.secao.remove();
+    app.montadas.delete(id);
+    if (!ferramenta(id).guardaEstado) app.estados.delete(id);
+  }
+  function desmontarTudo() {
+    for (const id of [...app.montadas.keys()]) desmontar(id);
+    for (const s of base.querySelectorAll('section')) s.remove();
+    app.estados.clear();
+    soltarMidias();
+  }
+  function montar(id) {
+    if (app.montadas.has(id)) return app.montadas.get(id);
+    const f = ferramenta(id);
+    if (!app.estados.has(id)) app.estados.set(id, f.estadoInicial(cfgCompleto(id)));
+    const ctx = criarCtx(id);
+    let tela;
+    try { tela = f.tela(ctx) || {}; } catch (e) { tela = { raiz: el('p', { class: 'vazio' }, 'Esta ferramenta não abriu.') }; }
+    const secao = el('section', { class: 'tela-ferramenta', 'data-tela': id, 'data-perfil': app.perfilId, 'aria-label': f.nome },
+      tela.raiz || null);
+    base.append(secao);
+    const m = { secao, tela, ctx };
+    app.montadas.set(id, m);
+    return m;
+  }
+
+  /* ---------- Painel ---------- */
+  let painel = null;
+  function desenharPainel() {
+    if (painel) painel.remove();
+    const ligadas = app.perfil.ferramentas.ligadas;
+    painel = el('section', { class: 'painel-inicial', 'data-tela': 'painel', 'data-perfil': app.perfilId, 'aria-label': 'Painel' },
+      el('h2', { class: 'pergunta' }, 'O que você precisa agora?'),
+      el('div', { class: 'grade-painel', 'data-teste': 'painel' },
+        ligadas.map(id => {
+          const f = ferramenta(id);
+          return botaoGrande({ rotulo: f.nome, figura: f.arte, dataTeste: 'abrir-' + id, classe: 'botao-painel',
+            aoTocar: () => irPara(id) });
+        })),
+      ligadas.length ? null : el('p', { class: 'vazio' }, 'Nenhuma ferramenta ligada neste perfil.'));
+    base.prepend(painel);
+  }
+
+  /* ---------- Rotas ---------- */
+  function mostrarSo(secao) {
+    for (const s of base.querySelectorAll(':scope > section')) s.hidden = s !== secao;
+    if (secao && !menosMovimento()) { secao.classList.remove('entrando'); void secao.offsetWidth; secao.classList.add('entrando'); }
+  }
+  function menosMovimento() {
+    const p = app.perfil && app.perfil.aparencia.menosMovimento;
+    if (p === 'sim') return true;
+    if (p === 'nao') return false;
+    return !!(globalThis.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches);
+  }
+
+  function irPara(rota) {
+    if (app.comunicarAberto) fecharComunicar({ foco: false });
+    esconderCartaoGrande();
+    const anterior = app.rota;
+    if (rota === 'neutra' || rota === 'quem') {
+      desmontarTudo();
+      faixa.fechar();
+      app.perfilId = null; app.registro = null; app.perfil = null; app.previa = null;
+      painel = null;
+      definirLeitorDeMidia(null);
+      aplicarAparencia();
+      app.rota = rota;
+      if (rota === 'neutra') desenharNeutra(); else desenharQuem();
+    } else {
+      if (!app.perfil) return irPara('neutra');
+      const ligada = rota === 'painel' || app.perfil.ferramentas.ligadas.includes(rota);
+      if (!ligada) rota = 'painel';
+      // ferramenta 'desmontar' sai do DOM ao trocar de tela
+      for (const [id] of app.montadas) if (id !== rota && ferramenta(id).aoSair === 'desmontar') desmontar(id);
+      for (const s of base.querySelectorAll('section.tela-neutra, section.tela-quem')) s.remove();
+      if (anterior && anterior !== rota && app.montadas.has(anterior) && ferramenta(anterior).aoSairDaTela) {
+        try { ferramenta(anterior).aoSairDaTela(ctxDaTela(anterior)); } catch (e) { /* ok */ }
+      }
+      app.rota = rota;
+      if (rota === 'painel') {
+        if (!painel) desenharPainel();
+        mostrarSo(painel);
+        titulo.textContent = app.perfil.apelido || 'Ilha do Farol';
+      } else {
+        const m = montar(rota);
+        mostrarSo(m.secao);
+        titulo.textContent = ferramenta(rota).nome;
+        if (m.tela.atualizar) { try { m.tela.atualizar(); } catch (e) { /* ok */ } }
+      }
+    }
+    btInicio.hidden = !app.perfilId;
+    desenharComunicar();
+    desenharFaixa();
+    for (const fn of app.ouvintes.rota) fn(app.rota);
+  }
+  const ctxDaTela = id => (app.montadas.get(id) ? app.montadas.get(id).ctx : criarCtx(id));
+
+  function desenharNeutra() {
+    titulo.textContent = 'Ilha do Farol';
+    const s = el('section', { class: 'tela-neutra', 'data-tela': 'neutra', 'data-teste': 'tela-neutra' },
+      figura('arte:logo', 'Ilha do Farol'),
+      figura('arte:farol', 'Farol'),
+      el('p', { class: 'ajuda-neutra' }, app.modo ? 'Adulto: segure o botão Adulto para escolher a criança.'
+        : 'Primeira vez neste aparelho. Adulto: segure o botão Adulto para começar.'));
+    base.append(s);
+    mostrarSo(s);
+  }
+  async function desenharQuem() {
+    titulo.textContent = 'Quem vai usar?';
+    const lista = (await listarPerfis(app.loja)).filter(p => p.publicado);
+    const s = el('section', { class: 'tela-quem', 'data-tela': 'quem', 'data-teste': 'tela-quem' },
+      el('h2', { class: 'pergunta' }, 'Quem vai usar?'),
+      el('div', { class: 'grade-painel' }, lista.map(p => botaoGrande({
+        rotulo: p.apelido, figura: 'arte:' + personagemArte(p.personagem), dataTeste: 'quem-' + p.id, classe: 'botao-painel',
+        ariaLabel: p.apelido + ', ' + NOMES_DOS_PERSONAGENS[p.personagem],
+        aoTocar: () => trocarPerfil(p.id),
+      }))));
+    if (app.rota !== 'quem') return;
+    base.append(s);
+    mostrarSo(s);
+  }
+
+  /* ---------- Perfil ---------- */
+  async function trocarPerfil(id, { previa = null } = {}) {
+    desmontarTudo();
+    faixa.fechar();
+    painel = null;
+    const registro = await lerPerfil(app.loja, id);
+    const perfil = previa ? previa.perfil : registro && registro.publicado;
+    if (!registro || !perfil) { app.perfilId = null; app.perfil = null; mostrarEmergencia('Este perfil ainda não foi publicado.'); return false; }
+    app.perfilId = id; app.registro = registro; app.perfil = perfil;
+    app.previa = previa ? { ...previa } : null;
+    faixaPrevia.hidden = !app.previa;
+    if (app.previa) {
+      limpar(faixaPrevia).append(el('span', {}, app.previa.papel === 'responsavel' ? 'Pré-visualização: como o responsável vê' : 'Pré-visualização: como a criança vê'),
+        botao('Sair da prévia', () => { if (app.previa && app.previa.aoSair) app.previa.aoSair(); }, { dataTeste: 'sair-previa' }));
+    }
+    definirLeitorDeMidia(mid => lerMidia(app.loja, mid, id));
+    aplicarAparencia();
+    try {
+      if (!app.previa) await virarDiaSePreciso(app.loja, id, hojeLocal(new Date(agora())));
+      for (const fid of perfil.ferramentas.ligadas) {
+        const f = ferramenta(fid);
+        if (f.guardaEstado) app.estados.set(fid, await lerEstado(lojaAtiva(), id, fid, { cfg: cfgCompleto(fid) }));
+      }
+    } catch (e) { mostrarEmergencia('O perfil não abriu.'); return false; }
+    app.dia = hojeLocal(new Date(agora()));
+    const inicio = perfil.ferramentas.abrirEm || 'painel';
+    app.rota = null;
+    irPara(inicio);
+    return true;
+  }
+
+  function aplicarAparencia() {
+    const a = app.perfil ? app.perfil.aparencia : null;
+    moldura.className = 'moldura';
+    if (a) {
+      moldura.classList.add('texto-' + a.texto, 'botoes-' + a.botoes, 'espaco-' + a.espaco, 'contraste-' + a.contraste, 'fundo-' + a.fundo);
+      if (a.menosMovimento === 'sim') moldura.classList.add('menos-movimento');
+      if (app.perfil.comunicar.lado === 'esquerda') moldura.classList.add('comunicar-esquerda');
+    }
+  }
+  const personagemArte = p => (p === 'lume' ? 'lume-feliz' : p);
+
+  /* ---------- Comunicar ---------- */
+  function cartoesDoComunicar() {
+    if (app.emergencia || !app.perfil) return CARTOES_EMERGENCIA;
+    const c = app.perfil.comunicar;
+    if (c.abre !== 'rapido') {
+      const f = ferramenta(c.abre);
+      const lista = f && f.cartoesDoComunicar ? f.cartoesDoComunicar(cfgCompleto(c.abre)) : null;
+      if (lista && lista.length) return lista;
+    }
+    return c.cartoesRapidos.length ? c.cartoesRapidos : CARTOES_EMERGENCIA;
+  }
+  function desenharComunicar() {
+    const ligado = app.emergencia || !app.perfil || app.perfil.comunicar.ligado;
+    btComunicar.hidden = !ligado;
+  }
+  function abrirComunicar() {
+    prepararVoz();
+    const cartoes = cartoesDoComunicar();
+    limpar(camadaComunicar).append(
+      el('h2', { class: 'pergunta' }, app.emergencia ? 'Comunicar' : 'O que você quer dizer?'),
+      el('div', { class: 'grade-cartoes', 'data-teste': 'comunicar-cartoes' }, cartoes.map(c => el('button', {
+        type: 'button', class: 'cartao-comunicar', 'data-teste': 'comunicar-cartao-' + c.id, 'data-tipo': c.tipo,
+        onclick: () => falarCartao(c),
+      }, figura(c.figura, c.texto), el('span', { class: 'rotulo' }, c.texto)))));
+    camadaComunicar.hidden = false;
+    base.inert = true;
+    faixaEl.inert = true;
+    app.comunicarAberto = true;
+    btComunicar.setAttribute('aria-expanded', 'true');
+    btComunicar.querySelector('.rotulo').textContent = 'Fechar';
+    const primeiro = camadaComunicar.querySelector('button');
+    if (primeiro) primeiro.focus();
+  }
+  function fecharComunicar({ foco = true } = {}) {
+    camadaComunicar.hidden = true;
+    limpar(camadaComunicar);
+    base.inert = false;
+    faixaEl.inert = false;
+    app.comunicarAberto = false;
+    btComunicar.setAttribute('aria-expanded', 'false');
+    btComunicar.querySelector('.rotulo').textContent = 'Comunicar';
+    esconderCartaoGrande();
+    if (foco) btComunicar.focus();
+  }
+  function mostrarEmergencia(motivo) {
+    app.emergencia = true;
+    if (motivo) avisar(motivo);
+    desenharComunicar();
+    if (!app.comunicarAberto) abrirComunicar();
+  }
+
+  /* ---------- Faixa do adulto ---------- */
+  function desenharFaixa() {
+    const ativa = faixa.ativa();
+    if (!ativa || !app.perfil || app.rota === 'neutra' || app.rota === 'quem') { faixaEl.hidden = true; limpar(faixaEl); return; }
+    faixa.desenhar({
+      controles: app.rota !== 'painel' && app.montadas.has(app.rota)
+        ? (ferramenta(app.rota).controlesAdulto(ctxDaFaixa(app.rota, ativa.papel)) || []) : [],
+      perfil: app.perfil,
+    });
+  }
+
+  /* ---------- Relógio central, toque e ócio ---------- */
+  document.addEventListener('pointerdown', () => { app.ultimoToque = agora(); prepararVoz(); }, { capture: true });
+  document.addEventListener('keydown', () => { app.ultimoToque = agora(); }, { capture: true });
+  const tique = ({ agora: a, anterior }) => {
+    // virada do dia com o app aberto
+    const hoje = hojeLocal(new Date(a));
+    if (hoje !== app.dia && app.perfilId && !app.previa) {
+      app.dia = hoje;
+      const id = app.perfilId;
+      virarDiaSePreciso(app.loja, id, hoje).then(async virou => {
+        if (!virou || app.perfilId !== id) return;
+        for (const fid of app.perfil.ferramentas.ligadas) {
+          if (ferramenta(fid).guardaEstado) app.estados.set(fid, await lerEstado(app.loja, id, fid, { cfg: cfgCompleto(fid) }));
+        }
+        for (const fid of app.montadas.keys()) atualizarFerramenta(fid);
+      }).catch(() => {});
+    } else if (hoje !== app.dia) app.dia = hoje;
+    // tela neutra depois de 10 min parado, no aparelho da profissional
+    if (app.modo === 'profissional' && app.perfilId && !app.previa && camadaAdulto.hidden && a - app.ultimoToque >= OCIOSO_MS) {
+      irPara('neutra');
+    }
+    faixa.tique(a);
+    for (const m of app.montadas.values()) if (m.tela.aoTique) { try { m.tela.aoTique({ agora: a, anterior }); } catch (e) { /* ok */ } }
+  };
+  ligarRelogio(tique);
+
+  /* ---------- Camada do adulto ---------- */
+  function abrirCamadaAdulto(no) {
+    if (app.comunicarAberto) fecharComunicar({ foco: false });
+    limpar(camadaAdulto).append(no);
+    camadaAdulto.hidden = false;
+    moldura.inert = true;
+  }
+  function fecharCamadaAdulto() {
+    camadaAdulto.hidden = true;
+    limpar(camadaAdulto);
+    moldura.inert = false;
+  }
+
+  const controle = {
+    app, irPara, trocarPerfil, abrirComunicar, fecharComunicar, mostrarEmergencia, avisar,
+    abrirCamadaAdulto, fecharCamadaAdulto, faixa, desenharFaixa, atualizarFerramenta, desmontarTudo,
+    mudar, montar, moldura, btComunicar, btAdulto, camadaAdulto, aoMudarRota: fn => app.ouvintes.rota.push(fn),
+    definirModo(m) { app.modo = m; },
+  };
+  return controle;
+}
