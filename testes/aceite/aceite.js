@@ -227,6 +227,41 @@ caso('contrato-loja', async v => {
   await apagarBanco(NOME);
 });
 
+/* ---------- Tarefa 6: foto reduzida no aparelho ---------- */
+caso('foto', async v => {
+  const { prepararFoto, dimensoesPelosBytes } = await import('/ilha/js/nucleo/midia-aparelho.js');
+  // imagem de 8.000 x 6.000 px gerada pelo código (quadrados coloridos), nunca foto de gente
+  const c = document.createElement('canvas');
+  c.width = 8000; c.height = 6000;
+  const g = c.getContext('2d');
+  for (let i = 0; i < 8; i++) { g.fillStyle = ['#2A7778', '#D8952A', '#86AACB', '#EEE7D3'][i % 4]; g.fillRect(i * 1000, 0, 1000, 6000); }
+  const jpeg = new Uint8Array(await (await new Promise(r => c.toBlob(r, 'image/jpeg', 0.7))).arrayBuffer());
+  c.width = 1; c.height = 1;
+  // enfia um bloco EXIF (APP1) logo depois do FF D8, como o de uma foto de celular com GPS
+  const dado = new TextEncoder().encode('Exif\u0000\u0000GPS-TESTE-123');
+  const app1 = new Uint8Array([0xFF, 0xE1, 0, dado.length + 2, ...dado]);
+  const comExif = new Uint8Array(jpeg.length + app1.length);
+  comExif.set(jpeg.subarray(0, 2)); comExif.set(app1, 2); comExif.set(jpeg.subarray(2), 2 + app1.length);
+  v.igual(dimensoesPelosBytes(comExif), { largura: 8000, altura: 6000 }, 'a original tem 8.000 x 6.000');
+  let maiorPausa = 0, ultimo = performance.now();
+  const batida = setInterval(() => { const a = performance.now(); maiorPausa = Math.max(maiorPausa, a - ultimo); ultimo = a; }, 16);
+  const t0 = performance.now();
+  const saida = await prepararFoto(new Blob([comExif], { type: 'image/jpeg' }));
+  const ms = performance.now() - t0;
+  clearInterval(batida);
+  const b = new Uint8Array(await saida.arrayBuffer());
+  v.igual(saida.type, 'image/jpeg', 'sai JPEG');
+  v.igual(dimensoesPelosBytes(b), { largura: 1024, altura: 768 }, 'lado maior 1.024');
+  let temApp1 = false;
+  for (let i = 0; i + 1 < Math.min(b.length, 4096); i++) if (b[i] === 0xFF && b[i + 1] === 0xE1) temApp1 = true;
+  v.ok(!temApp1, 'o JPEG gerado não tem o bloco EXIF (FF E1)');
+  v.ok(!new TextDecoder().decode(b).includes('GPS-TESTE-123'), 'nada do EXIF original sobrou');
+  v.ok(maiorPausa < 1500, `a página não travou (maior pausa ${Math.round(maiorPausa)} ms; redução em ${Math.round(ms)} ms)`);
+  let recusa = '';
+  try { await prepararFoto(new Blob([new TextEncoder().encode('<html>')], { type: 'image/png' })); } catch (e) { recusa = e.message; }
+  v.igual(recusa, 'tipo-invalido', 'HTML com tipo image/png é recusado pelos bytes');
+});
+
 /* ---------- Tarefa 9: moldura, camadas e primeira tela ---------- */
 const CONTADOR = 'teste-contador';
 const valor = app => app.q('contador-valor') && app.q('contador-valor').textContent;

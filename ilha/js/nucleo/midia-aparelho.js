@@ -1,0 +1,152 @@
+// Prepara fotos do aparelho sem preservar metadados da imagem.
+import { tipoPelosBytes } from './midia.js';
+
+const LIMITE_CABECALHO = 262144;
+
+function comoBytes(valor) {
+  try {
+    if (valor instanceof Uint8Array) return valor;
+    if (ArrayBuffer.isView(valor)) return new Uint8Array(valor.buffer, valor.byteOffset, valor.byteLength);
+    if (valor instanceof ArrayBuffer) return new Uint8Array(valor);
+  } catch (_) {
+    return new Uint8Array(0);
+  }
+  return new Uint8Array(0);
+}
+
+const confere = (bytes, inicio, valores) => valores.every((valor, indice) => bytes[inicio + indice] === valor);
+const u16be = (bytes, inicio) => (bytes[inicio] << 8) | bytes[inicio + 1];
+const u32be = (bytes, inicio) => (bytes[inicio] * 0x1000000) + (bytes[inicio + 1] << 16) + (bytes[inicio + 2] << 8) + bytes[inicio + 3];
+const u24le = (bytes, inicio) => bytes[inicio] | (bytes[inicio + 1] << 8) | (bytes[inicio + 2] << 16);
+
+function dimensoesJpeg(bytes) {
+  if (bytes.length < 2 || bytes[0] !== 0xFF || bytes[1] !== 0xD8) return null;
+  let posicao = 2;
+  while (posicao < bytes.length) {
+    while (posicao < bytes.length && bytes[posicao] !== 0xFF) posicao += 1;
+    while (posicao < bytes.length && bytes[posicao] === 0xFF) posicao += 1;
+    if (posicao >= bytes.length) return null;
+
+    const marcador = bytes[posicao];
+    posicao += 1;
+    if ((marcador >= 0xD0 && marcador <= 0xD9) || marcador === 0x01) continue;
+    if (posicao + 2 > bytes.length) return null;
+
+    const tamanho = u16be(bytes, posicao);
+    if (tamanho < 2 || posicao + tamanho > bytes.length) return null;
+    const eSof = marcador >= 0xC0 && marcador <= 0xCF && marcador !== 0xC4 && marcador !== 0xC8 && marcador !== 0xCC;
+    if (eSof) {
+      if (tamanho < 8 || posicao + 7 > bytes.length) return null;
+      return { largura: u16be(bytes, posicao + 5), altura: u16be(bytes, posicao + 3) };
+    }
+    posicao += tamanho;
+  }
+  return null;
+}
+
+function dimensoesWebp(bytes) {
+  if (bytes.length < 20 || !confere(bytes, 0, [0x52, 0x49, 0x46, 0x46]) || !confere(bytes, 8, [0x57, 0x45, 0x42, 0x50])) return null;
+  if (confere(bytes, 12, [0x56, 0x50, 0x38, 0x58])) {
+    if (bytes.length < 30) return null;
+    return { largura: u24le(bytes, 24) + 1, altura: u24le(bytes, 27) + 1 };
+  }
+  if (confere(bytes, 12, [0x56, 0x50, 0x38, 0x4C])) {
+    if (bytes.length < 25 || bytes[20] !== 0x2F) return null;
+    const largura = 1 + bytes[21] + ((bytes[22] & 0x3F) << 8);
+    const altura = 1 + ((bytes[22] >> 6) | (bytes[23] << 2) | ((bytes[24] & 0x0F) << 10));
+    return { largura, altura };
+  }
+  if (confere(bytes, 12, [0x56, 0x50, 0x38, 0x20])) {
+    if (bytes.length < 30 || !confere(bytes, 23, [0x9D, 0x01, 0x2A])) return null;
+    return { largura: (bytes[26] | (bytes[27] << 8)) & 0x3FFF, altura: (bytes[28] | (bytes[29] << 8)) & 0x3FFF };
+  }
+  return null;
+}
+
+export function dimensoesPelosBytes(valor) {
+  const bytes = comoBytes(valor);
+  try {
+    if (confere(bytes, 0, [0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A])) {
+      if (bytes.length < 24 || !confere(bytes, 12, [0x49, 0x48, 0x44, 0x52])) return null;
+      return { largura: u32be(bytes, 16), altura: u32be(bytes, 20) };
+    }
+    const jpeg = dimensoesJpeg(bytes);
+    return jpeg || dimensoesWebp(bytes);
+  } catch (_) {
+    return null;
+  }
+}
+
+function tamanhoFinal(largura, altura, ladoMaximo) {
+  const escala = Math.min(1, ladoMaximo / Math.max(largura, altura));
+  return {
+    largura: Math.max(1, Math.round(largura * escala)),
+    altura: Math.max(1, Math.round(altura * escala))
+  };
+}
+
+function blobDoCanvas(canvas, qualidade) {
+  if (typeof canvas.convertToBlob === 'function') return canvas.convertToBlob({ type: 'image/jpeg', quality: qualidade });
+  return new Promise((resolve, reject) => {
+    canvas.toBlob(blob => {
+      if (blob) resolve(blob);
+      else reject(new Error('foto-ilegivel'));
+    }, 'image/jpeg', qualidade);
+  });
+}
+
+export async function prepararFoto(arquivo, { ladoMaximo = 1024, qualidade = 0.82, tetoBytes = 15 * 1024 * 1024 } = {}) {
+  if (arquivo.size > tetoBytes) throw new Error('foto-grande');
+
+  let cabecalho;
+  try {
+    cabecalho = new Uint8Array(await arquivo.slice(0, LIMITE_CABECALHO).arrayBuffer());
+  } catch (_) {
+    throw new Error('foto-ilegivel');
+  }
+  if (!tipoPelosBytes(cabecalho)) throw new Error('tipo-invalido');
+
+  const dimensoes = dimensoesPelosBytes(cabecalho);
+  let bitmap;
+  try {
+    if (dimensoes) {
+      // só o lado maior: o outro sai da proporção, e a foto girada pelo EXIF não fica achatada
+      const tamanho = tamanhoFinal(dimensoes.largura, dimensoes.altura, ladoMaximo);
+      const reducao = dimensoes.largura >= dimensoes.altura ? { resizeWidth: tamanho.largura } : { resizeHeight: tamanho.altura };
+      try {
+        bitmap = await createImageBitmap(arquivo, { ...reducao, resizeQuality: 'high', imageOrientation: 'from-image' });
+      } catch (_) {
+        bitmap = await createImageBitmap(arquivo);
+      }
+    } else {
+      bitmap = await createImageBitmap(arquivo);
+    }
+  } catch (_) {
+    throw new Error('foto-ilegivel');
+  }
+
+  try {
+    // o navegador arredonda o lado calculado (1024 x 769); com as medidas do cabeçalho, a proporção sai exata
+    let tamanho = tamanhoFinal(bitmap.width, bitmap.height, ladoMaximo);
+    if (dimensoes) {
+      const certo = tamanhoFinal(dimensoes.largura, dimensoes.altura, ladoMaximo);
+      const girado = { largura: certo.altura, altura: certo.largura };
+      const perto = (x, y) => Math.abs(x.largura - y.largura) <= 2 && Math.abs(x.altura - y.altura) <= 2;
+      if (perto(tamanho, certo)) tamanho = certo; else if (perto(tamanho, girado)) tamanho = girado;
+    }
+    let canvas = typeof OffscreenCanvas === 'function' ? new OffscreenCanvas(tamanho.largura, tamanho.altura) : null;
+    let contexto = canvas ? canvas.getContext('2d') : null;
+    if (!contexto) { // Safari antes do 16.4: OffscreenCanvas sem 2D
+      canvas = document.createElement('canvas');
+      contexto = canvas.getContext('2d');
+    }
+    canvas.width = tamanho.largura;
+    canvas.height = tamanho.altura;
+    contexto.fillStyle = '#fff';
+    contexto.fillRect(0, 0, tamanho.largura, tamanho.altura);
+    contexto.drawImage(bitmap, 0, 0, tamanho.largura, tamanho.altura);
+    return await blobDoCanvas(canvas, qualidade);
+  } finally {
+    bitmap.close();
+  }
+}
