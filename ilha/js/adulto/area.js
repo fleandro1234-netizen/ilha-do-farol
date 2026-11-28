@@ -8,12 +8,14 @@ import { PERSONAGENS, NOMES_DOS_PERSONAGENS } from '../nucleo/esquema.js';
 import { limparMidiasSemUso } from '../nucleo/midia.js';
 import { temPin } from '../nucleo/pin.js';
 import { campo, escolhaComFiguras } from './campos.js';
+import { abrirEditor as abrirEditorPadrao } from './editor.js';
+import { abrirAparelho } from './aparelho.js';
 
 const arteDoPersonagem = p => 'arte:' + (p === 'lume' ? 'lume-feliz' : p);
 
-export function criarArea({ telas, loja, voltasPin, primeiraTela, abrirEditor, opcoes = {} }) {
+export function criarArea({ telas, loja, voltasPin, primeiraTela, abrirEditor, servico, opcoes = {} }) {
   const pinOpcoes = voltasPin ? { iter: voltasPin } : {};
-  const editor = opcoes.abrirEditor || abrirEditor;
+  const editor = opcoes.abrirEditor || abrirEditor || (id => abrirEditorPadrao({ telas, loja, perfilId: id, servico, voltar: () => mostrarArea('profissional') }));
 
   async function abrir(motivo) {
     if (motivo === 'faixa') { const f = telas.faixa.ativa(); if (f) await mostrarArea(f.papel); return; }
@@ -44,6 +46,9 @@ export function criarArea({ telas, loja, voltasPin, primeiraTela, abrirEditor, o
         : el('p', { class: 'vazio' }, 'Nenhum perfil publicado neste aparelho.'));
     telas.abrirCamadaAdulto(moldura(papel === 'profissional' ? 'Perfis' : 'Família',
       el('section', { class: 'bloco' }, el('h2', {}, 'Usar com a criança'), lista),
+      el('section', { class: 'bloco' },
+        perfis.length > 1 ? botao('Quem vai usar?', () => { telas.fecharCamadaAdulto(); telas.irPara('quem'); }, { dataTeste: 'area-quem' }) : null,
+        botao('Aparelho', () => abrirAparelho({ telas, loja, servico, papel, voltasPin, voltar: () => mostrarArea(papel) }), { dataTeste: 'abrir-aparelho' })),
       el('section', { class: 'bloco' }, botao('Ir para a tela neutra', () => { telas.fecharCamadaAdulto(); telas.irPara('neutra'); }, { dataTeste: 'area-neutra' }))));
   }
 
@@ -60,7 +65,7 @@ export function criarArea({ telas, loja, voltasPin, primeiraTela, abrirEditor, o
         botao('Apagar', () => formularioApagar(p), { dataTeste: 'apagar-' + p.id, classe: 'botao-p perigo' }))
     )) : el('p', { class: 'vazio' }, 'Nenhum perfil neste aparelho.');
     telas.abrirCamadaAdulto(moldura('Perfis',
-      el('section', { class: 'bloco' }, el('div', { class: 'linha-botoes' }, botao('Novo perfil', formularioNovo, { classe: 'botao-p cheio', dataTeste: 'novo-perfil' })),
+      el('section', { class: 'bloco' }, el('div', { class: 'linha-botoes' }, botao('Novo perfil', formularioNovo, { classe: 'botao-p cheio', dataTeste: 'novo-perfil' }), botao('Aparelho', () => abrirAparelho({ telas, loja, servico, papel: 'profissional', voltasPin, voltar: () => mostrarArea('profissional') }), { dataTeste: 'abrir-aparelho' })),
         el('div', { class: 'lista-perfis', 'data-teste': 'area-perfis' }, linhas)),
       el('section', { class: 'bloco' }, botao('Ir para a tela neutra', () => { telas.fecharCamadaAdulto(); telas.irPara('neutra'); }, { dataTeste: 'area-neutra' }))));
   }
@@ -76,7 +81,7 @@ export function criarArea({ telas, loja, voltasPin, primeiraTela, abrirEditor, o
         escolhaComFiguras({ opcoes: PERSONAGENS.map(id => ({ valor: id, rotulo: NOMES_DOS_PERSONAGENS[id], figura: arteDoPersonagem(id) })), valor: personagem, nome: 'novo-personagem', dataTeste: 'novo-personagem', aoMudar: v => { personagem = v; desenhar(); } }),
         campo({ rotulo: 'Ponto de partida', tipo: 'opcao', valor: partida, dataTeste: 'novo-partida', opcoes: [['comunicacao', 'Comunicação'], ['rotinaFichas', 'Rotina e fichas'], ['tudo', 'Tudo'], ['vazio', 'Vazio']], aoMudar: v => { partida = v; } }),
         erro, el('div', { class: 'linha-botoes' },
-          botao('Criar', async () => { if (!apelido.trim()) { erro.hidden = false; erro.textContent = 'Escreva um apelido.'; return; } await criarPerfil(loja, { apelido: apelido.trim(), personagem, partida }); await mostrarPerfisProfissional(); }, { classe: 'botao-p cheio', dataTeste: 'novo-criar' }),
+          botao('Criar', async () => { if (!apelido.trim()) { erro.hidden = false; erro.textContent = 'Escreva um apelido.'; return; } const id = await criarPerfil(loja, { apelido: apelido.trim(), personagem, partida }); editor(id); }, { classe: 'botao-p cheio', dataTeste: 'novo-criar' }),
           botao('Cancelar', mostrarPerfisProfissional, { dataTeste: 'novo-cancelar' })) )));
     desenhar();
   }

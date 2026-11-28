@@ -488,6 +488,121 @@ caso('perfis', async v => {
   v.igual((await app.T.api.listarPerfis()).map(p => p.apelido), ['Teste B'], 'sobra só a cópia');
 });
 
+/* ---------- Tarefas 12 e 13: editor, prévia, publicar, família e aparelho ---------- */
+async function abrirEditorDe(app, id) {
+  await app.T.area.mostrarArea('profissional');
+  await app.tocar('editar-' + id);
+  await app.achar('editor');
+}
+const botoesDoPainel = app => [...app.q('painel').querySelectorAll('button')].map(b => b.dataset.teste);
+
+caso('publicar', async v => {
+  const app = await v.abrirApp();
+  const ids = await app.semear({ pins: { profissional: '2468' }, perfis: [{ apelido: 'Teste A', ligadas: [CONTADOR] }] });
+  const A = ids['Teste A'];
+  await abrirEditorDe(app, A);
+  await app.tocar('aba-ferramentas');
+  await app.tocar('ligar-tesouro');
+  await esperar(async () => (await app.T.api.lerPerfil(A)).rascunho.ferramentas.ligadas.includes('tesouro'), 2000, 'rascunho');
+  v.igual((await app.T.api.lerPerfil(A)).rascunho.ferramentas.ligadas.sort(), ['tesouro', CONTADOR].sort(), 'ligar uma ferramenta não liga as outras');
+  app.T.telas.fecharCamadaAdulto();
+  await app.T.telas.trocarPerfil(A);
+  v.igual(botoesDoPainel(app), ['abrir-' + CONTADOR], 'editar o rascunho não muda a tela da criança');
+  await abrirEditorDe(app, A);
+  await app.tocar('publicar');
+  await app.achar('publicar-partes');
+  v.ok(/Ferramentas/.test(app.q('publicar-partes').textContent), 'publicar mostra o que mudou (Ferramentas)');
+  await app.tocar('publicar-confirmar');
+  await app.achar('publicado-ok');
+  v.igual(app.q('publicado-ok').textContent, 'Publicado: versão 2.', 'versão 2 publicada');
+  app.T.telas.fecharCamadaAdulto();
+  await app.T.telas.trocarPerfil(A);
+  v.igual(botoesDoPainel(app).sort(), ['abrir-tesouro', 'abrir-' + CONTADOR].sort(), 'depois de publicar, a criança vê o Tesouro');
+  await abrirEditorDe(app, A);
+  await app.tocar('aba-versoes');
+  await app.tocar('restaurar-1');
+  await app.tocar('publicar');
+  await app.tocar('publicar-confirmar');
+  await app.achar('publicado-ok');
+  app.T.telas.fecharCamadaAdulto();
+  await app.T.telas.trocarPerfil(A);
+  v.igual(botoesDoPainel(app), ['abrir-' + CONTADOR], 'restaurar a versão 1 e publicar: a criança vê a versão 1');
+});
+
+caso('previa', async v => {
+  const app = await v.abrirApp();
+  const ids = await app.semear({ pins: { profissional: '2468' }, perfis: [{ apelido: 'Teste A', ligadas: [CONTADOR] }] });
+  const A = ids['Teste A'];
+  await abrirEditorDe(app, A);
+  await app.tocar('previa-crianca');
+  await app.achar('faixa-previa');
+  await app.tocar('abrir-' + CONTADOR);
+  await app.tocar('contador-somar');
+  await app.tocar('contador-somar');
+  await esperar(() => valor(app) === '2', 2000, 'contador na prévia');
+  v.igual(await app.T.loja.ler('estado', A + ':' + CONTADOR), undefined, 'tocar o contador na prévia não grava nada');
+  await app.tocar('sair-previa');
+  await app.achar('editor');
+  v.ok(true, '"Sair da prévia" volta ao editor');
+  app.T.telas.fecharCamadaAdulto();
+  await app.T.telas.trocarPerfil(A);
+  await app.tocar('abrir-' + CONTADOR);
+  v.igual(valor(app), '0', 'a criança de verdade continua com 0');
+});
+
+caso('estados-vazios', async v => {
+  const app = await v.abrirApp();
+  await app.semear({ pins: { profissional: '2468' } });
+  const id = await app.T.api.criarPerfil({ apelido: 'Teste A', personagem: 'lume', partida: 'vazio' });
+  await abrirEditorDe(app, id);
+  await app.tocar('publicar');
+  await app.achar('publicar-problemas');
+  v.ok(/Ligue pelo menos uma ferramenta\./.test(app.q('publicar-problemas').textContent), 'perfil sem ferramenta não publica e diz "Ligue pelo menos uma ferramenta."');
+  v.igual((await app.T.api.lerPerfil(id)).publicado, null, 'nada publicado');
+});
+
+caso('familia-permissoes', async v => {
+  const app = await v.abrirApp();
+  const ids = await app.semear({ pins: { profissional: '2468' }, perfis: [{ apelido: 'Teste A', ligadas: [CONTADOR] }] });
+  const A = ids['Teste A'];
+  await abrirEditorDe(app, A);
+  await app.tocar('previa-responsavel');
+  await app.tocar('abrir-' + CONTADOR);
+  await app.achar('faixa');
+  v.ok(app.visivel('faixa-mais1'), 'com darFicha ligado, o responsável vê o +1');
+  await app.tocar('sair-previa');
+  await app.achar('editor');
+  await app.tocar('aba-familia');
+  await app.tocar('familia-darFicha');
+  await esperar(async () => (await app.T.api.lerPerfil(A)).rascunho.familia.darFicha === false, 2000, 'permissão desligada');
+  await app.tocar('previa-responsavel');
+  await app.tocar('abrir-' + CONTADOR);
+  await app.achar('faixa');
+  v.ok(!app.existe('faixa-mais1'), 'desligado familia.darFicha: o +1 não aparece na faixa do responsável');
+});
+
+caso('aparelho', async v => {
+  const app = await v.abrirApp();
+  await app.semear({ pins: { profissional: '2468' }, perfis: [{ apelido: 'Teste A', ligadas: [CONTADOR] }] });
+  await app.T.area.mostrarArea('profissional');
+  await app.tocar('abrir-aparelho');
+  await app.achar('aparelho');
+  v.ok(app.q('aparelho-creditos').textContent.includes('Pictogramas: Sergio Palao. Origem: ARASAAC (Governo de Aragão). Licença: CC BY-NC-SA.'), 'crédito do ARASAAC na tela de créditos');
+  v.ok(/Usando [\d.]+ MB de [\d.]+ MB/.test(app.q('aparelho-espaco').textContent), 'espaço usado');
+  await app.digitar('apagar-tudo-frase', 'apagar tudo');
+  await app.tocar('apagar-tudo-confirmar');
+  v.ok(app.visivel('apagar-tudo-erro'), 'frase diferente: aviso');
+  v.igual((await app.T.api.listarPerfis()).length, 1, 'frase diferente: nada apagado');
+  const antigo = app.w.__ilhaTeste;
+  await app.digitar('apagar-tudo-frase', 'APAGAR TUDO');
+  await app.tocar('apagar-tudo-confirmar');
+  await esperar(() => app.w.__ilhaTeste && app.w.__ilhaTeste !== antigo, 8000, 'recarga');
+  await app.w.__ilhaTeste.pronto;
+  const contagem = {};
+  for (const c of ['aparelho', 'perfis', 'versoes', 'estado', 'midia']) contagem[c] = (await app.T.loja.listar(c)).map(([k]) => k);
+  v.igual(contagem, { aparelho: ['formato'], perfis: [], versoes: [], estado: [], midia: [] }, 'depois de apagar tudo, o banco de teste está vazio (só o formato gravado na reabertura)');
+});
+
 /* ---------- Tarefa 16: Eu Preciso e Comunicar ---------- */
 // Aceite 5 (a parte "sem internet" roda em __aceite.conferirSemInternet, com o servidor parado).
 caso('comunicar', async v => {

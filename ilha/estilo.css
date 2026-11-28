@@ -205,3 +205,11 @@ textarea{font:inherit;border-radius:10px;border:1px solid var(--linha);padding:8
 .ficha .figura{width:80%;height:80%}
 .tesouro-saldo{font-size:1.6em;font-weight:700;margin:0;font-variant-numeric:tabular-nums}
 .tesouro-catalogo{position:absolute;inset:0;z-index:3;overflow:auto;padding:16px;background:var(--fundo)}
+
+/* Tarefas 12 e 13 */
+.editor-cartoes{display:grid;gap:14px}
+.cartao-editor,.ferramenta-editor,.versao{display:grid;gap:10px;padding:12px;border:1px solid var(--linha);border-radius:12px}
+.ferramenta-editor{grid-template-columns:auto minmax(120px,1fr);align-items:center}
+.ferramenta-editor .figura{width:42px;height:42px}
+.ferramenta-editor .campo,.ferramenta-editor .linha-botoes{grid-column:1/-1}
+.aviso-lugar{padding:12px;border-radius:12px;background:var(--teal-claro);color:var(--tinta)}

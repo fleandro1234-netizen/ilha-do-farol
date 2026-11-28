@@ -1,5 +1,5 @@
 {
- "versao": "f53ece580228",
+ "versao": "2629602d2def",
  "arquivos": [
   {
    "caminho": "audio/falas.json",
@@ -79,7 +79,7 @@
   },
   {
    "caminho": "estilo.css",
-   "hash": "8d70ea0a72a17b87"
+   "hash": "b42c290a23eaba8d"
   },
   {
    "caminho": "icones/icone-180.png",
@@ -206,12 +206,24 @@
    "hash": "b50fdc8c364d0ffd"
   },
   {
+   "caminho": "js/adulto/aparelho.js",
+   "hash": "abf4c83fb5dd0434"
+  },
+  {
    "caminho": "js/adulto/area.js",
-   "hash": "69e862cc4403371d"
+   "hash": "637ad033c1965d96"
   },
   {
    "caminho": "js/adulto/campos.js",
    "hash": "e53b99b756b5e8f4"
+  },
+  {
+   "caminho": "js/adulto/editor-cartoes.js",
+   "hash": "3c4dad162dbce81b"
+  },
+  {
+   "caminho": "js/adulto/editor.js",
+   "hash": "db0ce2492bc3f20e"
   },
   {
    "caminho": "js/adulto/pin-tela.js",
