@@ -2,12 +2,13 @@
 import { definirFerramenta } from './base.js';
 import { FERRAMENTA as preciso } from './preciso.js';
 import { FERRAMENTA as tempo } from './tempo.js';
+import { FERRAMENTA as tesouro } from './tesouro.js';
 
 const vazia = (id, nome, arte, guardaEstado, aoSair = 'manter') => definirFerramenta({ id, nome, arte, guardaEstado, aoSair });
 
 // Ordem canônica do painel de um perfil novo.
 const LISTA = [
-  vazia('tesouro', 'Meu Tesouro', 'arte:bau', true),
+  tesouro,
   vazia('rotina', 'Minha Rotina', 'arte:rotina-acordar', true),
   preciso,
   vazia('voz', 'Minha Voz', 'arte:ferr-voz', false),

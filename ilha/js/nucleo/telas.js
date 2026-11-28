@@ -2,7 +2,7 @@
 // com o Comunicar, que nunca cobre um cartão. Camadas: base (painel e ferramentas), Comunicar por cima, adulto.
 // Abrir o Comunicar não desmonta a ferramenta de baixo, que fica inerte. O estado mora na loja, nunca na tela.
 import { el, figura, botaoGrande, botao, limpar, definirLeitorDeMidia, soltarMidias, segurarParaValer } from './ui.js';
-import { ferramenta } from '../ferramentas/indice.js';
+import { ferramenta, ligacaoPermitida } from '../ferramentas/indice.js';
 import { lerEstado, mudarEstado, mudarEm, virarDiaSePreciso } from './estado.js';
 import { lerPerfil, listarPerfis } from './perfis.js';
 import { lerMidia } from './midia.js';
@@ -35,6 +35,7 @@ export function iniciarTelas(raiz, opcoes) {
     dia: hojeLocal(new Date(agora())),
     ultimoToque: agora(),
     ouvintes: { rota: [] },
+    confirmar: texto => Promise.resolve(globalThis.confirm ? globalThis.confirm(texto) : true),
   };
 
   /* ---------- Esqueleto ---------- */
@@ -129,7 +130,15 @@ export function iniciarTelas(raiz, opcoes) {
   function ctxDaFaixa(id, papel) {
     const f = ferramenta(id);
     return {
-      ...criarCtx(id), papel, cfgAdulto: cfgCompleto(id),
+      ...criarCtx(id), papel, cfgAdulto: cfgCompleto(id), faixaId: faixa.ativa() ? faixa.ativa().id : null,
+      // só nas ligações do desenho (Tesouro e Rotina perguntam ao Meu Tempo se já tem um tempo correndo)
+      consultarEm: (outra, nome, args = {}) => {
+        if (!ligacaoPermitida(id, outra)) throw new Error('ligacao-proibida');
+        const g = ferramenta(outra);
+        if (!app.estados.has(outra)) return null;
+        return g.consultas[nome](app.estados.get(outra), cfgCompleto(outra), { agora: agora(), ...args });
+      },
+      confirmar: texto => app.confirmar(texto),
       pode: acao => pode(papel, acao, app.perfil),
       mudar: (acao, args = {}) => mudar(id, acao, { faixaId: faixa.ativa() ? faixa.ativa().id : null, ...args }),
       consultar: (nome, args = {}) => f.consultas[nome](app.estados.get(id), cfgCompleto(id), { agora: agora(), ...args }),

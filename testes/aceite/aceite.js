@@ -584,6 +584,57 @@ caso('tempo', async v => {
   v.ok(app.visivel('camada-comunicar'), 'o Comunicar abre depois do fim');
 });
 
+/* ---------- Tarefa 18: Meu Tesouro ---------- */
+caso('tesouro', async v => {
+  const app = await v.abrirApp();
+  const ids = await app.semear({ modo: 'familia', pins: { responsavel: '1357' }, perfis: [{ apelido: 'Teste A', ligadas: ['tesouro', 'tempo'], mudar: r => {
+    r.cfg.tesouro.alvo = 'TESTE-ALVO-123';
+    r.cfg.tesouro.criterio = 'TESTE-CRITERIO-123';
+    r.cfg.tesouro.catalogo = [{ id: 'blocos', texto: 'Blocos', figura: 'arte:bau', custo: 5, disponivel: true, duracaoMin: 0 },
+      { id: 'bola', texto: 'Bola', figura: 'arte:estrela', custo: 3, disponivel: true, duracaoMin: 5 }];
+  } }] });
+  await app.recarregar();
+  await app.tocar('abrir-tesouro');
+  await app.tocar('tesouro-escolher');
+  await app.tocar('tesouro-item-blocos');
+  for (let i = 0; i < 3; i++) await app.T.telas.mudar('tesouro', 'darFicha', { faixaId: 'teste' });
+  await esperar(() => app.q('tesouro-saldo').textContent === '3 de 5', 2000, 'saldo 3');
+  const escolhi = app.q('tesouro-escolhi').textContent;
+  v.ok(/Blocos/.test(escolhi), 'Escolhi: Blocos');
+  // aceite 2: fichas, Comunicar, fichas de novo
+  await app.tocar('comunicar');
+  await app.tocar('comunicar-cartao-ajuda');
+  await app.tocar('comunicar');
+  v.igual([app.q('tesouro-saldo').textContent, app.q('tesouro-escolhi').textContent], ['3 de 5', escolhi], 'aceite 2: depois do Comunicar o saldo é 3 e o Escolhi é o mesmo');
+  v.igual(await app.T.loja.ler('estado', ids['Teste A'] + ':tesouro').then(e => e.saldo), 3, 'saldo 3 gravado');
+  // dois "+ Ficha" seguidos na faixa (com PIN do responsável e segurar 1 s)
+  await app.segurar('adulto', 1700);
+  await app.pin('1357');
+  await app.achar('faixa-ficha');
+  await app.segurar('faixa-ficha', 1100);
+  await app.segurar('faixa-ficha', 1100);
+  await esperar(() => app.q('tesouro-saldo').textContent === '5 de 5', 3000, 'saldo 5');
+  v.ok(true, 'dois "+ Ficha" seguidos na faixa: o saldo subiu 2');
+  // duas mudanças disparadas juntas (duas janelas ou dois toques no mesmo instante)
+  await Promise.all([app.T.telas.mudar('tesouro', 'darFicha', { faixaId: 'x' }), app.T.telas.mudar('tesouro', 'darFicha', { faixaId: 'x' })]);
+  v.igual((await app.T.loja.ler('estado', ids['Teste A'] + ':tesouro')).saldo, 7, 'duas fichas no mesmo instante: +2 gravado');
+  // trava 5
+  const html = app.d.documentElement.outerHTML;
+  v.ok(!html.includes('TESTE-ALVO-123') && !html.includes('TESTE-CRITERIO-123'), 'trava 5: alvo e critério fora da tela da criança');
+  // troca e "Começar o tempo"
+  await app.tocar('tesouro-escolher');
+  await app.tocar('tesouro-item-bola');
+  await app.tocar('tesouro-trocar');
+  await app.achar('faixa-entreguei');
+  await app.segurar('faixa-entreguei', 1100);
+  await esperar(() => app.q('tesouro-saldo').textContent === '4 de 5', 2000, 'saldo depois da troca');
+  v.ok(true, 'Entreguei desconta o custo (7 menos 3 = 4)');
+  await app.achar('faixa-comecar-tempo');
+  await app.segurar('faixa-comecar-tempo', 1100);
+  await esperar(() => estadoDe(app, 'tempo') && estadoDe(app, 'tempo').timer, 2000, 'tempo começado');
+  v.igual(estadoDe(app, 'tempo').timer.duracaoMs, 5 * 60000, '"Começar o tempo" do Tesouro liga o Meu Tempo com a duração do item');
+});
+
 /* ---------- Tarefa 15: instalação, sem internet e versão nova ---------- */
 async function limparServico() {
   for (const r of await navigator.serviceWorker.getRegistrations()) await r.unregister();

@@ -191,3 +191,17 @@ textarea{font:inherit;border-radius:10px;border:1px solid var(--linha);padding:8
 .tempo-recado{font-size:1.3em;font-weight:600;min-height:1.4em;margin:0;text-align:center}
 .botoes-tempo{display:flex;gap:12px;flex-wrap:wrap;justify-content:center}
 .botoes-tempo .botao-grande{min-width:160px}
+
+/* ---------- Meu Tesouro ---------- */
+.tela-ferramenta{position:relative}
+.tesouro{display:grid;justify-items:center;align-content:center;gap:18px;min-height:100%}
+.tesouro-escolha{display:flex;align-items:center;gap:12px;min-height:var(--toque);padding:8px 18px;border-radius:20px;border:3px solid #DCD4BF;background:var(--superficie);font-weight:600;font-size:1.1em;cursor:pointer}
+.tesouro-escolha .figura{width:64px;height:64px}
+.rotulo-pequeno{color:var(--tinta2);font-size:.9em}
+.indisponivel{font-size:.85em;color:var(--ambar-tinta);background:var(--ambar-claro);border-radius:8px;padding:2px 8px}
+.tesouro-fichas{display:flex;flex-wrap:wrap;gap:10px;justify-content:center;max-width:720px}
+.ficha{width:calc(72px * var(--escala-botao));height:calc(72px * var(--escala-botao));border-radius:50%;border:3px dashed var(--linha);display:grid;place-items:center;background:var(--superficie)}
+.ficha.cheia{border-style:solid;border-color:var(--teal)}
+.ficha .figura{width:80%;height:80%}
+.tesouro-saldo{font-size:1.6em;font-weight:700;margin:0;font-variant-numeric:tabular-nums}
+.tesouro-catalogo{position:absolute;inset:0;z-index:3;overflow:auto;padding:16px;background:var(--fundo)}

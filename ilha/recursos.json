@@ -1,5 +1,5 @@
 {
- "versao": "6a3ee61f6fb5",
+ "versao": "f53ece580228",
  "arquivos": [
   {
    "caminho": "audio/falas.json",
@@ -79,7 +79,7 @@
   },
   {
    "caminho": "estilo.css",
-   "hash": "24edd236e3918e0b"
+   "hash": "8d70ea0a72a17b87"
   },
   {
    "caminho": "icones/icone-180.png",
@@ -223,7 +223,7 @@
   },
   {
    "caminho": "js/ferramentas/indice.js",
-   "hash": "ceaeb646da7b2dc2"
+   "hash": "b2988751207907ec"
   },
   {
    "caminho": "js/ferramentas/preciso.js",
@@ -232,6 +232,10 @@
   {
    "caminho": "js/ferramentas/tempo.js",
    "hash": "f0fa856e116b1c4b"
+  },
+  {
+   "caminho": "js/ferramentas/tesouro.js",
+   "hash": "e35d87c47f5f1fce"
   },
   {
    "caminho": "js/nucleo/acesso.js",
@@ -303,7 +307,7 @@
   },
   {
    "caminho": "js/nucleo/telas.js",
-   "hash": "966f412f9c499919"
+   "hash": "27e2d4e7afb0ab36"
   },
   {
    "caminho": "js/nucleo/ui.js",
