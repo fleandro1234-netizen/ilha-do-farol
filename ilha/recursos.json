@@ -1,5 +1,5 @@
 {
- "versao": "2629602d2def",
+ "versao": "9ff1074c9114",
  "arquivos": [
   {
    "caminho": "audio/falas.json",
@@ -239,7 +239,7 @@
   },
   {
    "caminho": "js/ferramentas/preciso.js",
-   "hash": "2883ddaa41b17862"
+   "hash": "819675da5cbebac9"
   },
   {
    "caminho": "js/ferramentas/tempo.js",

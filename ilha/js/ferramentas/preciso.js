@@ -26,8 +26,27 @@ export const FERRAMENTA = definirFerramenta({
     if (cfg && cfg.cartoes.some(c => !c.texto.trim())) p.push('preciso-cartao-sem-texto');
     return p;
   },
+  mensagens: {
+    'preciso-poucos-cartoes': 'O Eu Preciso precisa de pelo menos 2 cartões.',
+    'preciso-cartao-sem-texto': 'Há cartão do Eu Preciso sem texto.',
+  },
   // o Comunicar pode abrir o painel do Eu Preciso: o primeiro nível são estes cartões
   cartoesDoComunicar: cfg => (cfg ? cfg.cartoes : []),
+  editor(ctx) {
+    const { el } = ctx.ui;
+    const { campo } = ctx.campos;
+    const modalidades = ctx.cfg.modalidades;
+    const marcar = (m, v) => ctx.mudar(cfg => { cfg.modalidades = v ? [...new Set([...cfg.modalidades, m])] : cfg.modalidades.filter(x => x !== m); });
+    return el('div', { class: 'editor-ferramenta', 'data-teste': 'editor-preciso' },
+      el('p', { class: 'ajuda' }, 'De 2 a 8 cartões, cada um no seu lugar. O toque nunca é exigido: a criança pode pedir por fala ou gesto.'),
+      ctx.editorDeCartoes({ cartoes: ctx.cfg.cartoes, minimo: 2, maximo: 8, dataTeste: 'preciso', aoMudar: lista => ctx.mudar(cfg => { cfg.cartoes = lista; }) }),
+      el('h3', {}, 'Só para o adulto'),
+      campo({ rotulo: 'Aceita por fala', tipo: 'interruptor', valor: modalidades.includes('fala'), dataTeste: 'preciso-fala', aoMudar: v => marcar('fala', v) }),
+      campo({ rotulo: 'Aceita por gesto', tipo: 'interruptor', valor: modalidades.includes('gesto'), dataTeste: 'preciso-gesto', aoMudar: v => marcar('gesto', v) }),
+      campo({ rotulo: 'Aceita pelo cartão', tipo: 'interruptor', valor: modalidades.includes('cartao'), dataTeste: 'preciso-cartao', aoMudar: v => marcar('cartao', v) }),
+      campo({ rotulo: 'Orientação ao cuidador', tipo: 'texto', valor: ctx.cfg.orientacao, maximo: 500, dataTeste: 'preciso-orientacao', aoMudar: v => ctx.mudar(cfg => { cfg.orientacao = v; }) }),
+      campo({ rotulo: 'Código do programa na agenda', tipo: 'texto', valor: ctx.cfg.codigoAgenda, maximo: 60, dataTeste: 'preciso-codigo', aoMudar: v => ctx.mudar(cfg => { cfg.codigoAgenda = v; }) }));
+  },
   tela(ctx) {
     const { el, figura } = ctx.ui;
     const tocar = c => {

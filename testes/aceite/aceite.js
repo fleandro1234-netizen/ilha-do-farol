@@ -604,6 +604,28 @@ caso('aparelho', async v => {
 });
 
 /* ---------- Tarefa 16: Eu Preciso e Comunicar ---------- */
+caso('editor-preciso', async v => {
+  const app = await v.abrirApp();
+  const ids = await app.semear({ pins: { profissional: '2468' }, perfis: [{ apelido: 'Teste A', ligadas: ['preciso'] }] });
+  const A = ids['Teste A'];
+  await abrirEditorDe(app, A);
+  await app.tocar('aba-preciso');
+  await app.achar('editor-preciso');
+  await app.digitar('preciso-0-texto', 'Me ajuda aqui');
+  await app.digitar('preciso-orientacao', 'TESTE-ORIENTACAO-123');
+  await app.tocar('preciso-gesto');
+  await esperar(async () => (await app.T.api.lerPerfil(A)).rascunho.cfg.preciso.orientacao === 'TESTE-ORIENTACAO-123', 2000, 'rascunho');
+  const cfg = (await app.T.api.lerPerfil(A)).rascunho.cfg.preciso;
+  v.igual([cfg.cartoes[0].texto, cfg.modalidades.includes('gesto')], ['Me ajuda aqui', false], 'o editor do Eu Preciso muda o cartão e as modalidades no rascunho');
+  await app.tocar('publicar');
+  await app.tocar('publicar-confirmar');
+  await app.achar('publicado-ok');
+  app.T.telas.fecharCamadaAdulto();
+  await app.T.telas.trocarPerfil(A);
+  await app.tocar('abrir-preciso');
+  v.ok(/Me ajuda aqui/.test(app.q('preciso-cartoes').textContent), 'a criança vê o cartão novo depois de publicar');
+  v.ok(!app.d.documentElement.outerHTML.includes('TESTE-ORIENTACAO-123'), 'a orientação escrita no editor não chega à criança');
+});
 // Aceite 5 (a parte "sem internet" roda em __aceite.conferirSemInternet, com o servidor parado).
 caso('comunicar', async v => {
   const app = await v.abrirApp();
