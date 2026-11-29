@@ -1,0 +1,31 @@
+# Publica a Ilha do Farol V2 no Cloudflare Pages (projeto ilha-do-farol, pasta ilha/).
+# Sem -Subir, só confere: gera o recursos.json, roda os testes e a varredura dos 20 itens, e exige ilha/ commitada.
+# Com -Subir: manda a pasta ilha/ ao Cloudflare (wrangler fixado) e confere o que ficou no ar.
+# Uso: pwsh ferramentas/publicar.ps1 [-Subir] [-Mensagem "texto"]
+param([switch]$Subir, [string]$Mensagem = "Ilha do Farol V2")
+$ErrorActionPreference = "Stop"
+$raiz = Split-Path -Parent $PSScriptRoot
+Push-Location $raiz
+try {
+  node ferramentas/lista_recursos.mjs
+  if ($LASTEXITCODE -ne 0) { throw "lista_recursos falhou: nada publicado." }
+  npm test
+  if ($LASTEXITCODE -ne 0) { throw "testes com falha: nada publicado." }
+  # varredura dos 20 itens no repositório inteiro; a única falha aceita é a do item 15 apontando só para a 0.4.2
+  # em docs/jogo (que não vai nesta publicação e não muda nesta frente; o teste da casca proíbe innerHTML em ilha/)
+  $json = Join-Path ([IO.Path]::GetTempPath()) "varre-ilha-v2.json"
+  py -3 -I "$HOME\.claude\skills\protocolo-criacao-sistema\scripts\varre_20_itens.py" --pasta "$raiz" --sem-rede --json $json
+  $falhas = @(Get-Content $json -Raw | ConvertFrom-Json | Where-Object {
+    $_.status -eq 'FALHA' -and -not ($_.num -eq 15 -and @($_.evid | Where-Object { $_ -notlike 'docs/jogo/*' }).Count -eq 0) })
+  if ($falhas.Count) { throw "varredura dos 20 itens com falha na V2: item(ns) $($falhas.num -join ', ')." }
+  git diff --quiet HEAD -- ilha
+  if ($LASTEXITCODE -ne 0) { throw "há mudança não commitada em ilha/: commit e etiqueta antes de publicar." }
+  if ($Subir) {
+    $env:WRANGLER_SEND_METRICS = "false"
+    npx -y wrangler@4.152.0 pages deploy ilha --project-name ilha-do-farol --branch main --commit-dirty=true --commit-message $Mensagem
+    if ($LASTEXITCODE -ne 0) { throw "wrangler falhou." }
+    Start-Sleep -Seconds 15
+    py -3 -I ferramentas/confere_no_ar.py
+    if ($LASTEXITCODE -ne 0) { throw "o que está no ar não confere com a pasta ilha/: ver as falhas acima." }
+  }
+} finally { Pop-Location }

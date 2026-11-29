@@ -1,2 +1,10 @@
 arte-fonte/
 __pycache__/
+
+# nada de segredo no repositorio (o app nao usa nenhum)
+.env
+.env.*
+*.pem
+*.key
+.wrangler/
+node_modules/
