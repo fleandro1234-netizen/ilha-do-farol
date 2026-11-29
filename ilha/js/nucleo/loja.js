@@ -77,13 +77,26 @@ export function adaptadorIndexedDB(nome = 'ilhaFarolV2', { prazoMs = 3000, idb =
       pedido.onsuccess = () => {
         const db = pedido.result;
         if (feito) { db.close(); return; }
-        db.onversionchange = () => db.close();
+        // conexão fechada (outra versão ou o sistema, com o app em segundo plano): a próxima operação abre outra
+        const esquecerEsta = () => { if (dbP === estaP) dbP = null; };
+        db.onversionchange = () => { db.close(); esquecerEsta(); };
+        db.onclose = esquecerEsta;
         acabar(resolver, db);
       };
       pedido.onerror = () => acabar(recusar, new Error('banco-indisponivel'));
     });
-    dbP.catch(() => { dbP = null; });
+    const estaP = dbP;
+    dbP.catch(() => { if (dbP === estaP) dbP = null; });
     return dbP;
+  }
+  // conexão fechada sem aviso: a transação lança InvalidStateError; tenta uma vez numa conexão nova
+  async function transacao(cols, modo, opcoes) {
+    const db = await abrir();
+    try { return db.transaction(cols, modo, opcoes); } catch (e) {
+      if (!e || e.name !== 'InvalidStateError') throw e;
+      if (dbP) dbP = null;
+      return (await abrir()).transaction(cols, modo, opcoes);
+    }
   }
   const fimDa = t => new Promise((resolver, recusar) => {
     t.oncomplete = () => resolver();
@@ -92,8 +105,7 @@ export function adaptadorIndexedDB(nome = 'ilhaFarolV2', { prazoMs = 3000, idb =
   });
   const pedido = r => new Promise((resolver, recusar) => { r.onsuccess = () => resolver(r.result); r.onerror = () => recusar(r.error); });
   async function escrever(cols, fn) {
-    const db = await abrir();
-    const t = db.transaction(cols, 'readwrite', { durability: 'strict' });
+    const t = await transacao(cols, 'readwrite', { durability: 'strict' });
     const fim = fimDa(t);
     try { fn(t); } catch (e) { try { t.abort(); } catch (x) { /* já abortada */ } await fim.catch(() => {}); throw e; }
     await fim;
@@ -101,13 +113,12 @@ export function adaptadorIndexedDB(nome = 'ilhaFarolV2', { prazoMs = 3000, idb =
   return {
     tipo: 'indexeddb',
     abrir: () => abrir().then(() => true),
-    async get(c, k) { conferir(c); const db = await abrir(); return pedido(db.transaction([c], 'readonly').objectStore(c).get(k)); },
+    async get(c, k) { conferir(c); return pedido((await transacao([c], 'readonly')).objectStore(c).get(k)); },
     async put(c, k, v) { conferir(c); await escrever([c], t => { t.objectStore(c).put(v, k); }); },
     async del(c, k) { conferir(c); await escrever([c], t => { t.objectStore(c).delete(k); }); },
     async todos(c) {
       conferir(c);
-      const db = await abrir();
-      const s = db.transaction([c], 'readonly').objectStore(c);
+      const s = (await transacao([c], 'readonly')).objectStore(c);
       const [chaves, valores] = await Promise.all([pedido(s.getAllKeys()), pedido(s.getAll())]);
       return chaves.map((k, i) => [k, valores[i]]).sort(porChave);
     },

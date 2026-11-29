@@ -108,3 +108,12 @@ test('faixa: "+ Ficha" sempre; "Desfazer" só para a última da mesma faixa; "En
   const ret = cfgCom(c => { c.permitirRetirar = true; });
   assert.ok(ids(TESOURO.controlesAdulto(ctx(comSaldo(1), 'f1', ret))).includes('retirar'));
 });
+
+test('ficha no limite de 99: guarda só o que entrou, e Desfazer volta ao saldo de antes', () => {
+  const cfg = cfgCom(c => { c.fichasPorResposta = 3; });
+  const A = TESOURO.acoes;
+  const dado = A.darFicha({ ...TESOURO.estadoInicial(), saldo: 98 }, cfg, { faixaId: 'f' });
+  assert.equal(dado.saldo, 99);
+  assert.equal(dado.ultimaFicha.quantidade, 1, 'entrou 1, não 3');
+  assert.equal(A.desfazerFicha(dado, cfg, { faixaId: 'f' }).saldo, 98);
+});

@@ -127,3 +127,27 @@ test('mudarEstado em ferramenta sem estado lança e não grava (trava 6)', async
   assert.deepEqual(await loja.listar('estado', a + ':comoestou'), []);
   await assert.rejects(mudarEstado(loja, a, 'teste-contador', 'naoExiste'), /acao-desconhecida/);
 });
+
+test('virarDiaSePreciso: relógio que volta 1 dia (fuso, ajuste) não vira o dia nem zera nada', async () => {
+  const loja = criarLoja(adaptadorMemoria());
+  const a = await perfilPublicado(loja, 'Teste A');
+  await virarDiaSePreciso(loja, a, '2026-11-28');
+  await mudarEstado(loja, a, 'teste-contador', 'somar');
+  viradas = 0;
+  assert.equal(await virarDiaSePreciso(loja, a, '2026-11-27'), false, 'voltou 1 dia: não vira');
+  assert.equal(await virarDiaSePreciso(loja, a, '2026-11-28'), false, 'e voltar ao dia certo também não');
+  assert.equal(viradas, 0);
+  assert.equal((await lerEstado(loja, a, 'teste-contador')).n, 1, 'o uso do dia continua');
+  assert.equal(await virarDiaSePreciso(loja, a, '2026-11-29'), true, 'o dia seguinte de verdade vira');
+});
+
+test('virarDiaSePreciso: relógio que estava adiantado e foi corrigido (2 dias ou mais para trás) adota a data sem zerar', async () => {
+  const loja = criarLoja(adaptadorMemoria());
+  const a = await perfilPublicado(loja, 'Teste A');
+  await virarDiaSePreciso(loja, a, '2027-01-10');
+  await mudarEstado(loja, a, 'teste-contador', 'somar');
+  viradas = 0;
+  assert.equal(await virarDiaSePreciso(loja, a, '2026-11-28'), false);
+  assert.equal(viradas, 0);
+  assert.equal(await virarDiaSePreciso(loja, a, '2026-11-29'), true, 'o dia seguinte à correção vira (não espera até 2027)');
+});

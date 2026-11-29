@@ -502,6 +502,28 @@ caso('perfis', async v => {
   v.igual((await app.T.api.listarPerfis()).map(p => p.apelido), ['Teste B'], 'sobra só a cópia');
 });
 
+caso('apagar-em-uso', async v => {
+  const app = await v.abrirApp();
+  const ids = await app.semear({ pins: { profissional: '2468' }, perfis: [{ apelido: 'Teste A', ligadas: ['tempo', CONTADOR] }] });
+  const A = ids['Teste A'];
+  await app.T.telas.trocarPerfil(A);
+  await app.tocar('abrir-' + CONTADOR);
+  await app.tocar('contador-somar');
+  await esperar(async () => (await app.T.loja.listar('estado', A + ':')).length > 0, 2000, 'estado gravado');
+  // apagado pela "Área do adulto" com a criança ainda na tela
+  await app.T.area.mostrarArea('profissional');
+  await app.tocar('apagar-' + A);
+  await app.digitar('apagar-apelido', 'Teste A');
+  await app.tocar('apagar-confirmar');
+  await app.achar('area-perfis');
+  v.igual(app.T.telas.app.perfilId, null, 'o perfil apagado sai da tela');
+  app.T.telas.fecharCamadaAdulto();
+  app.T.adiantar(24 * 60 * 60 * 1000); // virada do dia com o app aberto
+  await dormir(600);
+  v.igual((await app.T.loja.listar('estado', A + ':')).length, 0, 'nada do perfil apagado volta a ser gravado');
+  v.ok(app.visivel('tela-neutra'), 'fica a tela neutra');
+});
+
 /* ---------- Tarefas 12 e 13: editor, prévia, publicar, família e aparelho ---------- */
 async function abrirEditorDe(app, id) {
   await app.T.area.mostrarArea('profissional');
@@ -556,12 +578,61 @@ caso('previa', async v => {
   await esperar(() => valor(app) === '2', 2000, 'contador na prévia');
   v.igual(await app.T.loja.ler('estado', A + ':' + CONTADOR), undefined, 'tocar o contador na prévia não grava nada');
   await app.tocar('sair-previa');
+  await app.achar('tela-pin');
+  await app.tocar('pin-cancelar');
+  v.ok(app.visivel('faixa-previa') && !app.existe('editor'), 'cancelar o PIN continua na prévia: sem PIN, nada de editor');
+  await app.tocar('sair-previa');
+  await app.pin('2468');
   await app.achar('editor');
-  v.ok(true, '"Sair da prévia" volta ao editor');
+  v.ok(true, '"Sair da prévia" com o PIN volta ao editor');
   app.T.telas.fecharCamadaAdulto();
   await app.T.telas.trocarPerfil(A);
   await app.tocar('abrir-' + CONTADOR);
   v.igual(valor(app), '0', 'a criança de verdade continua com 0');
+});
+
+caso('ocio-adulto', async v => {
+  const app = await v.abrirApp();
+  const ids = await app.semear({ pins: { profissional: '2468' }, perfis: [{ apelido: 'Teste A', ligadas: [CONTADOR] }] });
+  const A = ids['Teste A'];
+  // área do adulto esquecida aberta
+  await app.T.area.mostrarArea('profissional');
+  await app.achar('area-perfis');
+  app.T.adiantar(10 * 60 * 1000);
+  await esperar(() => !app.visivel('camada-adulto') && app.visivel('tela-neutra'), 2000, 'área fechada');
+  v.ok(true, 'área do adulto parada 10 min: fecha e volta à tela neutra');
+  // editor esquecido aberto
+  await abrirEditorDe(app, A);
+  app.T.adiantar(9 * 60 * 1000);
+  await dormir(400);
+  v.ok(app.visivel('editor'), 'com 9 min parado, o editor continua aberto');
+  app.T.adiantar(60 * 1000);
+  await esperar(() => !app.visivel('camada-adulto') && app.visivel('tela-neutra'), 2000, 'editor fechado');
+  v.ok(true, 'editor parado 10 min: fecha e volta à tela neutra');
+  // prévia esquecida aberta
+  await abrirEditorDe(app, A);
+  await app.tocar('previa-crianca');
+  await app.achar('faixa-previa');
+  app.T.adiantar(10 * 60 * 1000);
+  await esperar(() => !app.visivel('faixa-previa') && app.visivel('tela-neutra'), 2000, 'prévia fechada');
+  v.ok(true, 'prévia parada 10 min: sai da prévia para a tela neutra');
+  await app.segurar('adulto', 1700);
+  await app.achar('tela-pin');
+  v.ok(true, 'para entrar de novo, o PIN');
+});
+
+caso('erro-gravar', async v => {
+  const app = await v.abrirApp();
+  await app.semear({ pins: { profissional: '2468' }, perfis: [{ apelido: 'Teste A', ligadas: [CONTADOR] }] });
+  const ad = app.T.loja.adaptador;
+  const putDeVerdade = ad.put;
+  ad.put = () => Promise.reject(new Error('sem-espaco'));
+  try {
+    app.T.loja.gravarDepois('aparelho', 'teste-erro', { n: 1 });
+    await app.T.loja.descarregar();
+    await esperar(() => app.visivel('aviso-adulto'), 2000, 'aviso');
+    v.ok(/Não deu para guardar a última mudança/.test(app.q('aviso-adulto').textContent), 'gravação adiada que falhou: aparece o aviso para o adulto');
+  } finally { ad.put = putDeVerdade; }
 });
 
 caso('estados-vazios', async v => {
@@ -585,6 +656,7 @@ caso('familia-permissoes', async v => {
   await app.achar('faixa');
   v.ok(app.visivel('faixa-mais1'), 'com darFicha ligado, o responsável vê o +1');
   await app.tocar('sair-previa');
+  await app.pin('2468');
   await app.achar('editor');
   await app.tocar('aba-familia');
   await app.tocar('familia-darFicha');
@@ -602,7 +674,7 @@ caso('aparelho', async v => {
   await app.tocar('abrir-aparelho');
   await app.achar('aparelho');
   v.ok(app.q('aparelho-creditos').textContent.includes('Pictogramas: Sergio Palao. Origem: ARASAAC (Governo de Aragão). Licença: CC BY-NC-SA.'), 'crédito do ARASAAC na tela de créditos');
-  v.ok(/Usando [\d.]+ MB de [\d.]+ MB/.test(app.q('aparelho-espaco').textContent), 'espaço usado');
+  v.ok(/Usando \d+(\.\d{3})*,\d [MG]B de \d+(\.\d{3})*,\d [MG]B$/.test(app.q('aparelho-espaco').textContent), 'espaço usado, com vírgula: ' + app.q('aparelho-espaco').textContent);
   await app.digitar('apagar-tudo-frase', 'apagar tudo');
   await app.tocar('apagar-tudo-confirmar');
   v.ok(app.visivel('apagar-tudo-erro'), 'frase diferente: aviso');
@@ -929,6 +1001,15 @@ caso('rotina', async v => {
   await app.segurar('faixa-feito', 1100);
   await esperar(() => /Feito/.test(app.q('rotina-item-0').textContent), 2000, 'feito');
   v.ok(app.q('rotina-item-1').classList.contains('agora'), '"Feito" no primeiro: o segundo vira o agora');
+  // faixa fechada no meio da escolha: a escolha some e o segurar que já tinha começado não troca nada
+  await app.segurar('faixa-trocar-item', 1100);
+  await app.achar('rotina-escolha');
+  const outra = app.q('rotina-escolha').querySelector('button');
+  const antesDoSair = app.q('rotina-item-1').textContent;
+  await app.tocar('faixa-sair');
+  await app.segurar(outra, 1100);
+  await esperar(() => !app.existe('rotina-escolha'), 2000, 'escolha fecha com a faixa');
+  v.igual(app.q('rotina-item-1').textContent, antesDoSair, 'faixa fechada: a escolha some e segurar não troca o item');
   // vista "agora e depois" fala com as frases gravadas da 0.4.2
   const reg = await app.T.api.lerPerfil(ids['Teste A']);
   const { sobrepor } = await import('/ilha/js/nucleo/loja.js');

@@ -106,20 +106,21 @@ export async function prepararFoto(arquivo, { ladoMaximo = 1024, qualidade = 0.8
   }
   if (!tipoPelosBytes(cabecalho)) throw new Error('tipo-invalido');
 
-  const dimensoes = dimensoesPelosBytes(cabecalho);
-  if (dimensoes && dimensoes.largura * dimensoes.altura > 50e6) throw new Error('foto-grande'); // mais de 50 megapixels trava a aba
+  let dimensoes = dimensoesPelosBytes(cabecalho);
+  // metadados longos (mapa de profundidade, por exemplo) empurram o tamanho para depois dos 256 KB: lê a foto inteira
+  if (!dimensoes && arquivo.size > LIMITE_CABECALHO) {
+    try { dimensoes = dimensoesPelosBytes(new Uint8Array(await arquivo.arrayBuffer())); } catch (_) { throw new Error('foto-ilegivel'); }
+  }
+  if (!dimensoes) throw new Error('foto-ilegivel'); // sem saber o tamanho, não decodifica: uma foto gigante trava a aba
+  if (dimensoes.largura * dimensoes.altura > 50e6) throw new Error('foto-grande'); // mais de 50 megapixels trava a aba
   let bitmap;
   try {
-    if (dimensoes) {
-      // só o lado maior: o outro sai da proporção, e a foto girada pelo EXIF não fica achatada
-      const tamanho = tamanhoFinal(dimensoes.largura, dimensoes.altura, ladoMaximo);
-      const reducao = dimensoes.largura >= dimensoes.altura ? { resizeWidth: tamanho.largura } : { resizeHeight: tamanho.altura };
-      try {
-        bitmap = await createImageBitmap(arquivo, { ...reducao, resizeQuality: 'high', imageOrientation: 'from-image' });
-      } catch (_) {
-        bitmap = await createImageBitmap(arquivo);
-      }
-    } else {
+    // só o lado maior: o outro sai da proporção, e a foto girada pelo EXIF não fica achatada
+    const tamanho = tamanhoFinal(dimensoes.largura, dimensoes.altura, ladoMaximo);
+    const reducao = dimensoes.largura >= dimensoes.altura ? { resizeWidth: tamanho.largura } : { resizeHeight: tamanho.altura };
+    try {
+      bitmap = await createImageBitmap(arquivo, { ...reducao, resizeQuality: 'high', imageOrientation: 'from-image' });
+    } catch (_) {
       bitmap = await createImageBitmap(arquivo);
     }
   } catch (_) {
@@ -129,12 +130,10 @@ export async function prepararFoto(arquivo, { ladoMaximo = 1024, qualidade = 0.8
   try {
     // o navegador arredonda o lado calculado (1024 x 769); com as medidas do cabeçalho, a proporção sai exata
     let tamanho = tamanhoFinal(bitmap.width, bitmap.height, ladoMaximo);
-    if (dimensoes) {
-      const certo = tamanhoFinal(dimensoes.largura, dimensoes.altura, ladoMaximo);
-      const girado = { largura: certo.altura, altura: certo.largura };
-      const perto = (x, y) => Math.abs(x.largura - y.largura) <= 2 && Math.abs(x.altura - y.altura) <= 2;
-      if (perto(tamanho, certo)) tamanho = certo; else if (perto(tamanho, girado)) tamanho = girado;
-    }
+    const certo = tamanhoFinal(dimensoes.largura, dimensoes.altura, ladoMaximo);
+    const girado = { largura: certo.altura, altura: certo.largura };
+    const perto = (x, y) => Math.abs(x.largura - y.largura) <= 2 && Math.abs(x.altura - y.altura) <= 2;
+    if (perto(tamanho, certo)) tamanho = certo; else if (perto(tamanho, girado)) tamanho = girado;
     let canvas = typeof OffscreenCanvas === 'function' ? new OffscreenCanvas(tamanho.largura, tamanho.altura) : null;
     let contexto = canvas ? canvas.getContext('2d') : null;
     if (!contexto) { // Safari antes do 16.4: OffscreenCanvas sem 2D

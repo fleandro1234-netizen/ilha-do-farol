@@ -1,7 +1,7 @@
 // Tarefa 2: loja (adaptador de memória, gravação adiada, lote, sobreposição) e formato.
 import { test, mock } from 'node:test';
 import assert from 'node:assert/strict';
-import { COLECOES, adaptadorMemoria, criarLoja, sobrepor, espiar } from '../ilha/js/nucleo/loja.js';
+import { COLECOES, adaptadorMemoria, adaptadorIndexedDB, criarLoja, sobrepor, espiar } from '../ilha/js/nucleo/loja.js';
 import { FORMATO, abrirEMigrar } from '../ilha/js/nucleo/formato.js';
 
 test('as cinco coleções', () => {
@@ -168,4 +168,49 @@ test('formato: primeira vez grava 1; formato 2 gravado lança formato-novo e nã
   await assert.rejects(abrirEMigrar(loja2), /formato-novo/);
   assert.equal(ad2.chamadas.filter(c => c.op !== 'get').length, 0);
   assert.equal(await loja2.ler('aparelho', 'formato'), 2);
+});
+
+// IndexedDB de mentira só com o que o adaptador usa: conexões que o sistema pode fechar (o WebKit faz isso com o
+// app em segundo plano), e uma transação numa conexão fechada lança InvalidStateError, como no navegador.
+function idbDeMentira() {
+  const dados = new Map();
+  const conexoes = [];
+  const pedidoQueResolve = valor => { const r = {}; setTimeout(() => { r.result = valor; r.onsuccess && r.onsuccess(); }, 0); return r; };
+  const conexao = () => {
+    const db = {
+      fechada: false,
+      objectStoreNames: { contains: () => true }, createObjectStore() {}, close() { db.fechada = true; },
+      transaction(cols, modo) {
+        if (db.fechada) { const e = new Error('conexão fechada'); e.name = 'InvalidStateError'; throw e; }
+        const t = { objectStore: c => ({ get: k => pedidoQueResolve(dados.get(c + '/' + k)), put: (v, k) => { dados.set(c + '/' + k, v); }, delete: k => { dados.delete(c + '/' + k); } }) };
+        if (modo === 'readwrite') setTimeout(() => t.oncomplete && t.oncomplete(), 0);
+        return t;
+      },
+    };
+    conexoes.push(db);
+    return db;
+  };
+  return { conexoes, open() { const p = {}; setTimeout(() => { p.result = conexao(); p.onsuccess(); }, 0); return p; } };
+}
+
+test('conexão fechada pelo sistema (com aviso onclose): a próxima gravação abre outra e grava', async () => {
+  const idb = idbDeMentira();
+  const ad = adaptadorIndexedDB('teste', { idb });
+  await ad.put('perfis', 'a', { n: 1 });
+  idb.conexoes[0].fechada = true;
+  idb.conexoes[0].onclose && idb.conexoes[0].onclose();
+  await ad.put('perfis', 'a', { n: 2 });
+  assert.equal(idb.conexoes.length, 2, 'abriu uma conexão nova');
+  assert.deepEqual(await ad.get('perfis', 'a'), { n: 2 });
+});
+
+test('conexão fechada sem aviso: a transação que falha com InvalidStateError tenta uma vez numa conexão nova', async () => {
+  const idb = idbDeMentira();
+  const ad = adaptadorIndexedDB('teste', { idb });
+  await ad.put('perfis', 'a', { n: 1 });
+  idb.conexoes[0].fechada = true; // sem onclose
+  assert.deepEqual(await ad.get('perfis', 'a'), { n: 1 });
+  await ad.put('perfis', 'b', { n: 3 });
+  assert.equal(idb.conexoes.length, 2);
+  assert.deepEqual(await ad.get('perfis', 'b'), { n: 3 });
 });

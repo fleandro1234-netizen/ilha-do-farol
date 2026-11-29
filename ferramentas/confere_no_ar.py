@@ -59,7 +59,9 @@ def main():
     iguais = 0
     for c in caminhos:
         alvo = os.path.join(tmp, 'f')
-        codigo, _, cab = curl(f'{BASE}/{c}?confere=1', alvo)
+        # o Cloudflare Pages responde /index.html com 308 para /: a página entra pela raiz
+        rota = '' if c == 'index.html' else c
+        codigo, _, cab = curl(f'{BASE}/{rota}?confere=1', alvo)
         local = open(os.path.join(ILHA, c), 'rb').read()
         servido = open(alvo, 'rb').read() if os.path.exists(alvo) else b''
         if codigo != '200':

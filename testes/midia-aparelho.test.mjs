@@ -63,3 +63,27 @@ test('auditoria: PNG pequeno que declara 30.000 x 30.000 px é recusado antes de
   png.set([0, 0, 0x75, 0x30, 0, 0, 0x75, 0x30], 16);
   await assert.rejects(prepararFoto(new Blob([png])), { message: 'foto-grande' });
 });
+
+// JPEG com mais de 256 KB de metadados (segmentos APP2) antes do SOF, que declara largura x altura
+function jpegComMetadadosLongos(largura, altura, { semSof = false } = {}) {
+  const partes = [new Uint8Array([0xFF, 0xD8])];
+  for (let i = 0; i < 5; i++) { const app = new Uint8Array(2 + 0xFFFF); app.set([0xFF, 0xE2, 0xFF, 0xFF]); partes.push(app); }
+  if (!semSof) partes.push(new Uint8Array([0xFF, 0xC0, 0x00, 0x08, 0x08, ...u16(altura), ...u16(largura), 0x03]));
+  return new Blob(partes);
+}
+
+test('auditoria: metadados longos não escondem o tamanho; 100 MP depois de 320 KB de metadados é recusado', async () => {
+  const foto = jpegComMetadadosLongos(10000, 10000);
+  assert.ok(foto.size > 262144);
+  await assert.rejects(prepararFoto(foto), { message: 'foto-grande' });
+});
+
+test('auditoria: foto cujo tamanho não se descobre nunca é decodificada inteira', async () => {
+  let decodificou = false;
+  const antes = globalThis.createImageBitmap;
+  globalThis.createImageBitmap = async () => { decodificou = true; throw new Error('não devia decodificar'); };
+  try {
+    await assert.rejects(prepararFoto(jpegComMetadadosLongos(0, 0, { semSof: true })), { message: 'foto-ilegivel' });
+    assert.equal(decodificou, false);
+  } finally { globalThis.createImageBitmap = antes; }
+});

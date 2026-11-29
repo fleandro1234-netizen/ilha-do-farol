@@ -11,6 +11,7 @@ import { fileURLToPath } from 'node:url';
 const RAIZ = join(dirname(fileURLToPath(import.meta.url)), '..');
 export const ILHA = join(RAIZ, 'ilha');
 const FORA = new Set(['sw.js', 'recursos.json', '_headers']);
+const LINHA = /^const VERSAO = '[0-9a-f]*';/m;
 const TEXTO = /\.(html|css|js|mjs|json|webmanifest|md|txt|svg)$/;
 
 function todos(p) { return readdirSync(p).flatMap(n => { const c = join(p, n); return statSync(c).isDirectory() ? todos(c) : [c]; }); }
@@ -26,12 +27,17 @@ export function montarRecursos(raiz = ILHA) {
       if (TEXTO.test(caminho)) b = Buffer.from(b.toString('utf8').replace(/\r\n/g, '\n'), 'utf8');
       return { caminho, hash: resumo(b) };
     });
-  const versao = resumo(arquivos.map(a => a.caminho + ':' + a.hash).join('\n'), 12);
+  // o código do sw.js entra na versão (sem a própria linha VERSAO): sw.js novo = cache novo, então uma troca que
+  // falha nunca apaga o cache que a versão em uso está servindo
+  let sw = '';
+  try { sw = readFileSync(join(raiz, 'sw.js'), 'utf8').replace(/\r\n/g, '\n').replace(LINHA, "const VERSAO = '';"); } catch (e) { /* sem sw.js */ }
+  const partes = arquivos.map(a => a.caminho + ':' + a.hash);
+  if (sw) partes.push('sw.js:' + resumo(Buffer.from(sw, 'utf8')));
+  const versao = resumo(partes.join('\n'), 12);
   return { versao, arquivos };
 }
 
 export const textoDosRecursos = r => JSON.stringify(r, null, 1) + '\n';
-const LINHA = /^const VERSAO = '[0-9a-f]*';/m;
 
 if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
   const r = montarRecursos();

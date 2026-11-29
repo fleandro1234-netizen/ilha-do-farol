@@ -196,3 +196,17 @@ test('auditoria: id que vira chave de objeto é trocado; caracteres de direção
   assert.equal(c.texto, 'Oioi');
   assert.notEqual(cartao({ id: 'constructor', texto: 'x' }).id, 'constructor');
 });
+
+test('duas edições do rascunho ao mesmo tempo: as duas ficam (uma fila por perfil)', async () => {
+  const ad = adaptadorMemoria();
+  const lerDeVerdade = ad.get;
+  ad.get = async (...a) => { await new Promise(r => setTimeout(r, 5)); return lerDeVerdade(...a); }; // loja lenta
+  const loja = criarLoja(ad);
+  const id = await criarPerfil(loja, { apelido: 'Teste A', personagem: 'lume' });
+  await Promise.all([
+    editarRascunho(loja, id, r => { r.apelido = 'Teste B'; }),
+    editarRascunho(loja, id, r => { r.personagem = 'tuca'; }),
+  ]);
+  const { rascunho } = await lerPerfil(loja, id);
+  assert.deepEqual([rascunho.apelido, rascunho.personagem], ['Teste B', 'tuca']);
+});

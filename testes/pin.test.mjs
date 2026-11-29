@@ -80,3 +80,36 @@ test('trocarPinPorArquivo troca o PIN e tira a espera', async () => {
   assert.deepEqual(await conferirPin(loja, '5678', { agora: 1 }), { papel: 'responsavel' });
   assert.deepEqual(await conferirPin(loja, '1234', { agora: 2 }), { erro: 'pin-errado', esperaMs: 0 });
 });
+
+test('5 tentativas erradas ao mesmo tempo contam 5 (uma conferência por vez) e travam', async () => {
+  const loja = criarLoja(adaptadorMemoria());
+  await criarPin(loja, 'profissional', '2468', ITER);
+  const rs = await Promise.all(['0001', '0002', '0003', '0004', '0005'].map(p => conferirPin(loja, p, { agora: 1000 })));
+  assert.equal((await loja.ler('aparelho', 'tentativas')).erros, 5);
+  assert.equal(rs[4].esperaMs, 60000, 'a quinta tentativa já dá a espera');
+  assert.equal((await conferirPin(loja, '2468', { agora: 2000 })).erro, 'travado', 'nem o PIN certo entra durante a espera');
+});
+
+test('o erro é contado antes da conta lenta: a tentativa interrompida no meio já conta', async () => {
+  const loja = criarLoja(adaptadorMemoria());
+  await criarPin(loja, 'profissional', '2468', ITER);
+  let contadoAntes = null;
+  const subtle = {
+    importKey: (...a) => webcrypto.subtle.importKey(...a),
+    deriveBits: async (...a) => { contadoAntes = (await loja.ler('aparelho', 'tentativas')).erros; return webcrypto.subtle.deriveBits(...a); },
+  };
+  await conferirPin(loja, '1111', { agora: 1000, subtle });
+  assert.equal(contadoAntes, 1, 'o erro já estava gravado quando a conta começou');
+  assert.deepEqual(await conferirPin(loja, '2468', { agora: 2000 }), { papel: 'profissional' });
+  assert.equal((await loja.ler('aparelho', 'tentativas')).erros, 0, 'acertar zera');
+});
+
+test('com a gravação falhando, a trava continua valendo nesta abertura (nada de tentativa sem limite)', async () => {
+  const loja = criarLoja(adaptadorMemoria());
+  await criarPin(loja, 'profissional', '2468', ITER);
+  const gravarDeVerdade = loja.gravar;
+  loja.gravar = async (colecao, ...resto) => { if (colecao === 'aparelho') throw new Error('sem-espaco'); return gravarDeVerdade(colecao, ...resto); };
+  for (let i = 0; i < 5; i++) await conferirPin(loja, '0000', { agora: 1000 });
+  assert.equal((await conferirPin(loja, '2468', { agora: 2000 })).erro, 'travado');
+  assert.deepEqual(await conferirPin(loja, '2468', { agora: 1000 + 60000 }), { papel: 'profissional' }, 'depois da espera, o PIN certo entra mesmo sem gravar');
+});

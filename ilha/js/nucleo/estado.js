@@ -2,17 +2,7 @@
 // duas ações seguidas nunca leem o mesmo valor velho. A tela não guarda estado; a loja guarda.
 import { ferramenta, ligacaoPermitida, idsRegistrados } from '../ferramentas/indice.js';
 import { hojeLocal } from './dia.js';
-
-const filas = new WeakMap();
-function naFila(loja, chave, fn) {
-  let mapa = filas.get(loja);
-  if (!mapa) { mapa = new Map(); filas.set(loja, mapa); }
-  const anterior = mapa.get(chave) || Promise.resolve();
-  const atual = anterior.catch(() => {}).then(fn);
-  mapa.set(chave, atual);
-  atual.catch(() => {}).finally(() => { if (mapa.get(chave) === atual) mapa.delete(chave); });
-  return atual;
-}
+import { naFila } from './fila.js';
 
 const chaveDe = (perfilId, ferramentaId) => `${perfilId}:${ferramentaId}`;
 
@@ -71,13 +61,22 @@ export async function reconciliarTudo(loja, perfilId) {
   }
 }
 
+const diasEntre = (de, ate) => Math.round((Date.parse(ate + 'T00:00:00Z') - Date.parse(de + 'T00:00:00Z')) / 86400000);
+
 // Meia-noite pela hora do aparelho. A primeira vez só marca o dia. Devolve true quando virou.
+// O dia só vira para a frente: relógio que volta 1 dia (fuso, ajuste) não zera nada; relógio que estava adiantado
+// e foi corrigido (2 dias ou mais para trás) só adota a data certa, para o dia seguinte virar normalmente.
 export async function virarDiaSePreciso(loja, perfilId, hoje = hojeLocal()) {
   const chaveDia = chaveDe(perfilId, '_dia');
   return naFila(loja, chaveDia, async () => {
     const gravado = await loja.ler('estado', chaveDia);
     if (gravado === hoje) return false;
     if (gravado === undefined) { await loja.gravar('estado', chaveDia, hoje); return false; }
+    const passou = diasEntre(gravado, hoje);
+    if (!(passou > 0)) {
+      if (Number.isNaN(passou) || passou <= -2) await loja.gravar('estado', chaveDia, hoje); // relógio corrigido ou data gravada estragada: adota a de hoje
+      return false;
+    }
     for (const f of comEstado()) {
       const chave = chaveDe(perfilId, f.id);
       await naFila(loja, chave, async () => {

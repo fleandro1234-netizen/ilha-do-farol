@@ -37,6 +37,7 @@ function teclado({ titulo, explicacao, aoEntrar, aoCancelar, aoEsqueci, rotuloEn
 export function pedirPin(telas, loja, { titulo = 'Área do adulto', subtle } = {}) {
   return new Promise(resolver => {
     let relogioEspera = null;
+    let conferindo = false;
     const fim = v => { clearInterval(relogioEspera); telas.fecharCamadaAdulto(); resolver(v); };
     const mostrarEspera = ms => {
       clearInterval(relogioEspera);
@@ -54,11 +55,17 @@ export function pedirPin(telas, loja, { titulo = 'Área do adulto', subtle } = {
       aoCancelar: () => fim(null),
       aoEsqueci: () => { t.erro.textContent = 'Em breve: abrir de novo o arquivo do perfil com a senha dele.'; },
       aoEntrar: async d => {
-        const r = await conferirPin(loja, d, { agora: agora(), ...(subtle ? { subtle } : {}) });
-        if (r.papel) { fim({ papel: r.papel }); return; }
-        if (r.erro === 'sem-pin') { t.erro.textContent = 'Nenhum PIN criado neste aparelho.'; return; }
-        if (r.esperaMs > 0) mostrarEspera(r.esperaMs);
-        else t.erro.textContent = 'PIN errado. Tente de novo.';
+        if (conferindo) return; // um Entrar por vez
+        conferindo = true;
+        try {
+          const r = await conferirPin(loja, d, { agora: agora(), ...(subtle ? { subtle } : {}) });
+          if (r.papel) { fim({ papel: r.papel }); return; }
+          if (r.erro === 'sem-pin') { t.erro.textContent = 'Nenhum PIN criado neste aparelho.'; return; }
+          if (r.esperaMs > 0) mostrarEspera(r.esperaMs);
+          else t.erro.textContent = 'PIN errado. Tente de novo.';
+        } catch (e) {
+          t.erro.textContent = 'Não deu para conferir o PIN. Tente de novo.';
+        } finally { conferindo = false; }
       },
     });
     telas.abrirCamadaAdulto(t.raiz);

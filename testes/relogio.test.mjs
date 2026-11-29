@@ -52,7 +52,7 @@ test('restante nunca menor que 0 nem maior que a duração com as extensões', (
   assert.equal(restanteMs(t, 90 * S), 60 * S, 'relógio do aparelho voltou 10 s antes do início');
   assert.equal(restanteMs(t, 10000 * S), 0);
   const p = continuar(pausar(t, 120 * S), 110 * S); // continuou antes de pausar (relógio voltou)
-  assert.ok(restanteMs(p, 130 * S) <= 60 * S);
+  assert.equal(restanteMs(p, 130 * S), 30 * S, 'continua do ponto da pausa (120 s, 40 s restantes): aos 130 s faltam 30 s');
 });
 
 test('relógio central: 4 tiques em 1 s; ligar duas vezes devolve o mesmo relógio', () => {

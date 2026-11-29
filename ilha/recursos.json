@@ -1,5 +1,5 @@
 {
- "versao": "f057a95cc63d",
+ "versao": "a3ad53b53af1",
  "arquivos": [
   {
    "caminho": "audio/falas.json",
@@ -275,11 +275,11 @@
   },
   {
    "caminho": "js/adulto/aparelho.js",
-   "hash": "7a29efe7e3df7245"
+   "hash": "329bf7bc90cf34cf"
   },
   {
    "caminho": "js/adulto/area.js",
-   "hash": "044454b51460e970"
+   "hash": "3a1dae3753696e52"
   },
   {
    "caminho": "js/adulto/biblioteca.js",
@@ -295,11 +295,11 @@
   },
   {
    "caminho": "js/adulto/editor.js",
-   "hash": "cffd6d1afb4393bf"
+   "hash": "eddf1bdb32accbdc"
   },
   {
    "caminho": "js/adulto/pin-tela.js",
-   "hash": "9390dd2e09abac2c"
+   "hash": "4b51526f8a8e48b7"
   },
   {
    "caminho": "js/ferramentas/base.js",
@@ -315,7 +315,7 @@
   },
   {
    "caminho": "js/ferramentas/rotina.js",
-   "hash": "dedf0114016080ab"
+   "hash": "adef1233ec729a22"
   },
   {
    "caminho": "js/ferramentas/tempo.js",
@@ -323,7 +323,7 @@
   },
   {
    "caminho": "js/ferramentas/tesouro.js",
-   "hash": "e0c77432a11d4e96"
+   "hash": "3930dfc77769aa5f"
   },
   {
    "caminho": "js/nucleo/acesso.js",
@@ -347,7 +347,7 @@
   },
   {
    "caminho": "js/nucleo/estado.js",
-   "hash": "73d471c81f109e61"
+   "hash": "3cf668c86ba09919"
   },
   {
    "caminho": "js/nucleo/faixa.js",
@@ -358,16 +358,20 @@
    "hash": "729fbc9b8e835b55"
   },
   {
+   "caminho": "js/nucleo/fila.js",
+   "hash": "ffc1af9fe7c7e412"
+  },
+  {
    "caminho": "js/nucleo/formato.js",
    "hash": "0b97ebbaf4223896"
   },
   {
    "caminho": "js/nucleo/loja.js",
-   "hash": "dfafa2aab2ab6919"
+   "hash": "0a429ce98b117c78"
   },
   {
    "caminho": "js/nucleo/midia-aparelho.js",
-   "hash": "612b8fdcb5758d5a"
+   "hash": "2697e920cd6941ea"
   },
   {
    "caminho": "js/nucleo/midia.js",
@@ -375,11 +379,11 @@
   },
   {
    "caminho": "js/nucleo/perfis.js",
-   "hash": "f42cf39071e9bc75"
+   "hash": "9835342697c63e6d"
   },
   {
    "caminho": "js/nucleo/pin.js",
-   "hash": "c812e86e32f320f6"
+   "hash": "03819549a874799f"
   },
   {
    "caminho": "js/nucleo/relogio.js",
@@ -399,7 +403,7 @@
   },
   {
    "caminho": "js/nucleo/telas.js",
-   "hash": "e46692126c900f13"
+   "hash": "7a8990c4ccafc1b0"
   },
   {
    "caminho": "js/nucleo/ui.js",
@@ -415,7 +419,7 @@
   },
   {
    "caminho": "js/principal.js",
-   "hash": "cb6965bd3306d4ff"
+   "hash": "cfe0d06974649d39"
   },
   {
    "caminho": "js/versao.js",

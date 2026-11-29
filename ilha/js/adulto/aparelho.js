@@ -7,13 +7,17 @@ import { VERSAO } from '../versao.js';
 export async function abrirAparelho({ telas, loja, servico, papel, voltar, voltasPin }) {
   const raiz = el('div', { class: 'adulto', 'data-teste': 'aparelho' });
   const corpo = el('div', { class: 'painel-adulto' });
-  const mb = n => (n / (1024 * 1024)).toFixed(1);
+  // número do jeito brasileiro (0,1 MB; 10,0 GB); de 1 GB para cima, em GB
+  const tamanho = n => {
+    const gb = n >= 1024 ** 3;
+    return (n / (gb ? 1024 ** 3 : 1024 ** 2)).toLocaleString('pt-BR', { minimumFractionDigits: 1, maximumFractionDigits: 1 }) + (gb ? ' GB' : ' MB');
+  };
   const desenhar = async () => {
     let espaco = 'O aparelho não informa o espaço.';
     try {
       if (navigator.storage && navigator.storage.estimate) {
         const e = await navigator.storage.estimate();
-        espaco = 'Usando ' + mb(e.usage || 0) + ' MB de ' + mb(e.quota || 0) + ' MB';
+        espaco = 'Usando ' + tamanho(e.usage || 0) + ' de ' + tamanho(e.quota || 0);
       }
     } catch (e) { /* sem informação */ }
     const estado = servico.estado;

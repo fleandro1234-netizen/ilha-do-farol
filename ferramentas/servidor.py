@@ -9,7 +9,7 @@ import os
 import sys
 
 RAIZ = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-PERMITIDAS = ('/ilha/', '/testes/')
+PERMITIDAS = ('ilha', 'testes')
 
 
 class Manipulador(http.server.SimpleHTTPRequestHandler):
@@ -23,10 +23,16 @@ class Manipulador(http.server.SimpleHTTPRequestHandler):
         host = (self.headers.get('Host') or '').rsplit(':', 1)[0].strip('[]')
         if host not in ('localhost', '127.0.0.1'):
             return False
-        caminho = self.path.split('?', 1)[0]
-        if caminho in ('/ilha', '/testes'):
-            return True
-        return caminho.startswith(PERMITIDAS) and '/.' not in caminho
+        # confere o arquivo que seria servido (já decodificado e com os .. resolvidos), não o texto do pedido:
+        # /ilha/%2e%2e/.git/config passa num teste de texto e cai fora da pasta
+        alvo = os.path.realpath(self.translate_path(self.path))
+        for pasta in PERMITIDAS:
+            base = os.path.realpath(os.path.join(RAIZ, pasta))
+            if alvo == base:
+                return True
+            if alvo.startswith(base + os.sep):
+                return not any(p.startswith('.') for p in os.path.relpath(alvo, base).split(os.sep))
+        return False
 
     def do_GET(self):
         if not self._permitido():

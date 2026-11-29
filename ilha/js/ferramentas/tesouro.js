@@ -52,7 +52,8 @@ export const FERRAMENTA = definirFerramenta({
   problemas: cfg => (cfg && cfg.catalogo.some(i => !i.texto.trim()) ? ['tesouro-item-sem-texto'] : []),
   estadoInicial: () => ({ saldo: 0, escolhido: null, pendente: false, ultimaFicha: null, ultimaTroca: null }),
   acoes: {
-    darFicha: (e, cfg, { faixaId = null } = {}) => ({ ...e, saldo: Math.min(99, e.saldo + cfg.fichasPorResposta), ultimaFicha: { faixaId, quantidade: cfg.fichasPorResposta } }),
+    // no limite de 99 guarda só o que entrou de fato: o Desfazer volta exatamente ao saldo de antes
+    darFicha: (e, cfg, { faixaId = null } = {}) => { const saldo = Math.min(99, e.saldo + cfg.fichasPorResposta); return { ...e, saldo, ultimaFicha: { faixaId, quantidade: saldo - e.saldo } }; },
     // desfaz só a última ficha dada na mesma faixa (engano do adulto)
     desfazerFicha: (e, cfg, { faixaId = null } = {}) => (e.ultimaFicha && e.ultimaFicha.faixaId === faixaId
       ? { ...e, saldo: Math.max(0, e.saldo - e.ultimaFicha.quantidade), ultimaFicha: null } : e),

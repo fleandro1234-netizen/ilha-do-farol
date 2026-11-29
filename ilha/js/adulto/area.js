@@ -84,7 +84,7 @@ export function criarArea({ telas, loja, voltasPin, primeiraTela, abrirEditor, s
         escolhaComFiguras({ opcoes: PERSONAGENS.map(id => ({ valor: id, rotulo: NOMES_DOS_PERSONAGENS[id], figura: arteDoPersonagem(id) })), valor: personagem, nome: 'novo-personagem', dataTeste: 'novo-personagem', aoMudar: v => { personagem = v; desenhar(); } }),
         campo({ rotulo: 'Ponto de partida', tipo: 'opcao', valor: partida, dataTeste: 'novo-partida', opcoes: [['comunicacao', 'Comunicação'], ['rotinaFichas', 'Rotina e fichas'], ['tudo', 'Tudo'], ['vazio', 'Vazio']], aoMudar: v => { partida = v; } }),
         erro, el('div', { class: 'linha-botoes' },
-          botao('Criar', async () => { if (!apelido.trim()) { erro.hidden = false; erro.textContent = 'Escreva um apelido.'; return; } const id = await criarPerfil(loja, { apelido: apelido.trim(), personagem, partida }); editor(id); }, { classe: 'botao-p cheio', dataTeste: 'novo-criar' }),
+          botao('Criar', async () => { if (!apelido.trim()) { erro.hidden = false; erro.textContent = 'Escreva um apelido.'; return; } let id; try { id = await criarPerfil(loja, { apelido: apelido.trim(), personagem, partida }); } catch (e) { erro.hidden = false; erro.textContent = 'Não deu para criar o perfil neste aparelho. Tente de novo.'; return; } editor(id); }, { classe: 'botao-p cheio', dataTeste: 'novo-criar' }),
           botao('Cancelar', mostrarPerfisProfissional, { dataTeste: 'novo-cancelar' })) )));
     desenhar();
   }
@@ -103,7 +103,7 @@ export function criarArea({ telas, loja, voltasPin, primeiraTela, abrirEditor, s
     telas.abrirCamadaAdulto(moldura('Apagar perfil', el('section', { class: 'bloco', 'data-teste': 'form-apagar' }, el('div', { class: 'confirmar' },
       el('p', {}, 'Para apagar ' + perfil.apelido + ' e tudo dele neste aparelho, digite o apelido:'),
       campo({ rotulo: 'Apelido', tipo: 'texto', valor: confirmacao, maximo: 24, dataTeste: 'apagar-apelido', aoMudar: v => { confirmacao = v; } }), erro,
-      el('div', { class: 'linha-botoes' }, botao('Apagar para sempre', async () => { if (confirmacao !== perfil.apelido) { erro.hidden = false; erro.textContent = 'O texto não bate com o apelido.'; return; } await apagarPerfil(loja, perfil.id); await limparMidiasSemUso(loja); await mostrarPerfisProfissional(); }, { classe: 'botao-p perigo', dataTeste: 'apagar-confirmar' }), botao('Cancelar', mostrarPerfisProfissional))))));
+      el('div', { class: 'linha-botoes' }, botao('Apagar para sempre', async () => { if (confirmacao !== perfil.apelido) { erro.hidden = false; erro.textContent = 'O texto não bate com o apelido.'; return; } if (telas.app.perfilId === perfil.id) telas.irPara('neutra'); /* o perfil em uso sai da tela antes: nada dele volta a ser gravado */ await apagarPerfil(loja, perfil.id); await limparMidiasSemUso(loja); await mostrarPerfisProfissional(); }, { classe: 'botao-p perigo', dataTeste: 'apagar-confirmar' }), botao('Cancelar', mostrarPerfisProfissional))))));
   }
 
   async function primeiraAbertura() {

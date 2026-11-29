@@ -9,6 +9,7 @@ import { reconciliarTudo } from '../nucleo/estado.js';
 import { limparMidiasSemUso } from '../nucleo/midia.js';
 import { sobrepor } from '../nucleo/loja.js';
 import { carregarSimbolos } from '../nucleo/simbolos.js';
+import { pedirPin } from './pin-tela.js';
 import { escolherFigura as abrirBiblioteca } from './biblioteca.js';
 
 const nomesPartes = { perfil: 'Apelido e personagem', ferramentas: 'Ferramentas', comunicar: 'Comunicar', aparencia: 'Aparência e sentidos', voz: 'Voz', familia: 'Família' };
@@ -33,7 +34,10 @@ export async function abrirEditor({ telas, loja, perfilId, aba = 'ferramentas', 
     const reg = await lerPerfil(loja, perfilId);
     const rascunho = reg.rascunho;
     telas.fecharCamadaAdulto();
-    await telas.trocarPerfil(perfilId, { previa: { papel, loja: sobrepor(loja), perfil: rascunho, aoSair: () => {
+    // a prévia é a tela da criança: voltar ao editor pede o PIN da profissional (cancelar continua na prévia)
+    await telas.trocarPerfil(perfilId, { previa: { papel, loja: sobrepor(loja), perfil: rascunho, aoSair: async () => {
+      const r = await pedirPin(telas, loja, { titulo: 'Voltar ao editor' });
+      if (!r || r.papel !== 'profissional' || !telas.app.previa) return;
       telas.faixa.fechar(); telas.irPara('neutra'); abrirEditor({ telas, loja, perfilId, aba: atual, voltar, servico });
     } } });
     if (papel === 'responsavel') { telas.faixa.abrir('responsavel', 30); telas.desenharFaixa(); }
@@ -99,7 +103,7 @@ export async function abrirEditor({ telas, loja, perfilId, aba = 'ferramentas', 
     }
     let resumo = '';
     const partes = partesMudadas(reg.publicado, reg.rascunho);
-    limpar(corpo).append(el('section', { class: 'bloco' }, el('h2', {}, 'O que muda para a criança:'), el('p', { 'data-teste': 'publicar-partes' }, partes.map(nomeParte).join(', ')), el('textarea', { rows: 4, maxlength: 500, 'data-teste': 'publicar-resumo', oninput: e => { resumo = e.target.value; } }), el('div', { class: 'linha-botoes' }, botao('Confirmar publicação', async () => { try { const n = await publicar(loja, perfilId, { papel: 'profissional', resumo }); await reconciliarTudo(loja, perfilId); await limparMidiasSemUso(loja); limpar(corpo).append(el('p', { 'data-teste': 'publicado-ok' }, 'Publicado: versão ' + n + '.')); } catch (e) { if (e.problemas) abrirPublicar(); } }, { dataTeste: 'publicar-confirmar', classe: 'botao-p cheio' }), botao('Cancelar', desenhar))));
+    limpar(corpo).append(el('section', { class: 'bloco' }, el('h2', {}, 'O que muda para a criança:'), el('p', { 'data-teste': 'publicar-partes' }, partes.map(nomeParte).join(', ')), el('textarea', { rows: 4, maxlength: 500, 'data-teste': 'publicar-resumo', oninput: e => { resumo = e.target.value; } }), el('div', { class: 'linha-botoes' }, botao('Confirmar publicação', async () => { try { const n = await publicar(loja, perfilId, { papel: 'profissional', resumo }); await reconciliarTudo(loja, perfilId); await limparMidiasSemUso(loja); limpar(corpo).append(el('p', { 'data-teste': 'publicado-ok' }, 'Publicado: versão ' + n + '.')); } catch (e) { if (e.problemas) abrirPublicar(); else telas.avisar('Não deu para publicar agora. Tente de novo.', 'erro-publicar'); } }, { dataTeste: 'publicar-confirmar', classe: 'botao-p cheio' }), botao('Cancelar', desenhar))));
   };
   await desenhar();
 }

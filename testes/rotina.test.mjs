@@ -15,7 +15,7 @@ const cfgCom = () => {
 
 test('índice usa Minha Rotina e marcar o primeiro avança agora e depois', () => {
   const c = cfgCom();
-  const e = ROTINA.acoes.marcarFeito(ROTINA.estadoInicial(), c, { i: 0, agora });
+  const e = ROTINA.acoes.marcarFeito(ROTINA.estadoInicial(), c, { id: 'r0', agora });
   const par = agoraEDepois(itensDoDia(e, c, new Date(agora)));
   assert.equal(ferramenta('rotina'), ROTINA);
   assert.deepEqual([par.agora.texto, par.depois.texto], ['B', 'C']);
@@ -23,7 +23,7 @@ test('índice usa Minha Rotina e marcar o primeiro avança agora e depois', () =
 
 test('substituir guarda o item antigo e identifica a mudança', () => {
   const c = cfgCom();
-  const e = ROTINA.acoes.substituir(ROTINA.estadoInicial(), c, { i: 1, item: { texto: 'Teste A', figura: 'arte:estrela' }, agora });
+  const e = ROTINA.acoes.substituir(ROTINA.estadoInicial(), c, { id: 'r1', item: { texto: 'Teste A', figura: 'arte:estrela' }, agora });
   const item = itensDoDia(e, c, new Date(agora))[1];
   assert.equal(item.mudou, true);
   assert.deepEqual(item.antigo, { texto: 'B', figura: null });
@@ -32,7 +32,7 @@ test('substituir guarda o item antigo e identifica a mudança', () => {
 
 test('viraDia zera feitos e mudanças e modeloDoDia encontra segunda', () => {
   const c = cfgCom();
-  const e = ROTINA.acoes.substituir(ROTINA.acoes.marcarFeito(ROTINA.estadoInicial(), c, { i: 0, agora }), c, { i: 1, item: { texto: 'Teste A', figura: null }, agora });
+  const e = ROTINA.acoes.substituir(ROTINA.acoes.marcarFeito(ROTINA.estadoInicial(), c, { id: 'r0', agora }), c, { id: 'r1', item: { texto: 'Teste A', figura: null }, agora });
   assert.deepEqual(ROTINA.viraDia(e, c), { dia: null, modelo: null, ordem: null, feitos: [], mudancas: {} });
   const segunda = { id: 'm-seg', dias: [1] }, domingo = { id: 'm-dom', dias: [0] };
   assert.equal(modeloDoDia({ modelos: [domingo, segunda] }, new Date(2026, 10, 30)), segunda);
@@ -48,9 +48,9 @@ test('item não feito no fim do dia não gera estado de erro ou pendência', () 
 test('adiar vai ao fim, mudarOrdem troca e trocarModelo zera uso', () => {
   const c = cfgCom();
   c.modelos.push({ id: 'm2', nome: 'Teste A', ambiente: 'casa', dias: [1], aviso: '', itens: [{ id: 'r9', texto: 'Z', figura: null, horario: '', duracaoMin: 0 }] });
-  let e = ROTINA.acoes.adiar(ROTINA.estadoInicial(), c, { i: 0, agora });
+  let e = ROTINA.acoes.adiar(ROTINA.estadoInicial(), c, { id: 'r0', agora });
   assert.deepEqual(e.ordem, ['r1', 'r2', 'r0']);
-  e = ROTINA.acoes.mudarOrdem(e, c, { de: 0, para: 1, agora });
+  e = ROTINA.acoes.mudarOrdem(e, c, { id: 'r2', antesDe: 'r1', agora });
   assert.deepEqual(e.ordem, ['r2', 'r1', 'r0']);
   e = ROTINA.acoes.trocarModelo({ ...e, feitos: ['r2'], mudancas: { r2: {} } }, c, { id: 'm2', agora });
   assert.deepEqual([e.modelo, e.ordem, e.feitos, e.mudancas], ['m2', null, [], {}]);
@@ -75,4 +75,15 @@ test('cfgParaCrianca preserva quem marca e problemas cobrem modelo vazio e sem m
 test('Meu Tempo só é chamado no controle de começar o tempo', () => {
   const fonte = readFileSync(fileURLToPath(new URL('../ilha/js/ferramentas/rotina.js', import.meta.url)), 'utf8');
   assert.equal((fonte.match(/mudarEm\('tempo'/g) || []).length, 1);
+});
+
+test('as ações apontam o item pelo id: se a lista mudou antes do fim do segurar, muda o item certo', () => {
+  const c = cfgCom();
+  let e = ROTINA.acoes.adiar(ROTINA.estadoInicial(), c, { id: 'r0', agora }); // ordem r1, r2, r0
+  e = ROTINA.acoes.marcarFeito(e, c, { id: 'r0', agora });
+  assert.deepEqual(e.feitos, ['r0'], 'marca o r0 mesmo ele estando agora no fim');
+  e = ROTINA.acoes.substituir(e, c, { id: 'r2', item: { texto: 'Teste B', figura: null }, agora });
+  assert.deepEqual(Object.keys(e.mudancas), ['r2']);
+  assert.equal(ROTINA.acoes.marcarFeito(e, c, { id: 'nao-existe', agora }), e, 'id que não existe não muda nada');
+  assert.deepEqual(ROTINA.acoes.mudarOrdem(e, c, { id: 'r0', antesDe: 'r1', agora }).ordem, ['r0', 'r1', 'r2']);
 });

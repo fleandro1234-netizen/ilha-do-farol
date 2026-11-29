@@ -175,6 +175,20 @@ test('mudar 1 byte de um módulo muda a versão; fim de linha CRLF não muda', (
   assert.equal(v2, v3);
 });
 
+test('mudar só o código do sw.js muda a versão (cache novo; o velho nunca é apagado por uma troca que falhou); a linha VERSAO não conta', () => {
+  const pasta = mkdtempSync(join(tmpdir(), 'ilha-rec-'));
+  writeFileSync(join(pasta, 'index.html'), '<p>a</p>\n');
+  writeFileSync(join(pasta, 'sw.js'), "const VERSAO = '';\nconst A = 1;\n");
+  const v1 = montarRecursos(pasta).versao;
+  writeFileSync(join(pasta, 'sw.js'), "const VERSAO = 'abc123';\nconst A = 1;\r\n");
+  const v2 = montarRecursos(pasta).versao;
+  writeFileSync(join(pasta, 'sw.js'), "const VERSAO = 'abc123';\nconst A = 2;\n");
+  const v3 = montarRecursos(pasta).versao;
+  assert.equal(v1, v2, 'a linha VERSAO e o fim de linha não mudam a versão');
+  assert.notEqual(v2, v3, 'o código do sw.js muda a versão');
+  assert.ok(!montarRecursos(pasta).arquivos.some(a => a.caminho === 'sw.js'), 'o sw.js continua fora da lista que ele mesmo guarda');
+});
+
 test('recursos.json cobre todo arquivo do app (js, arte usada, falas, símbolos) e nada que não existe', () => {
   const listados = new Set(RECURSOS.arquivos.map(a => a.caminho));
   const todos = p => readdirSync(p).flatMap(n => { const c = join(p, n); return statSync(c).isDirectory() ? todos(c) : [c]; });

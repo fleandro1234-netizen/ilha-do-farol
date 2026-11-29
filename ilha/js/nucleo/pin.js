@@ -52,11 +52,36 @@ export async function criarPin(loja, papel, pin, opcoes = {}) { await gravarPin(
 // "Esqueci o PIN": o arquivo do perfil com a senha prova que é o adulto certo; o PIN novo vale e a espera sai.
 export async function trocarPinPorArquivo(loja, papel, pin, opcoes = {}) {
   await gravarPin(loja, papel, pin, opcoes);
-  await loja.gravar('aparelho', 'tentativas', { erros: 0, ate: 0 });
+  await gravarTentativas(loja, { erros: 0, ate: 0 });
 }
 
-export async function conferirPin(loja, pin, { agora = Date.now(), subtle = subtleDoAparelho() } = {}) {
-  const t = (await loja.ler('aparelho', 'tentativas')) || { erros: 0, ate: 0 };
+// Uma conferência por vez (toques seguidos em Entrar não leem a mesma contagem). O erro é gravado ANTES da conta
+// lenta: fechar o app no meio não apaga a tentativa. A contagem também fica na memória: se a loja não grava
+// (aparelho sem espaço), a trava continua valendo até fechar o app.
+const filaPin = new WeakMap();
+const tentativasNaMemoria = new WeakMap();
+
+async function lerTentativas(loja) {
+  let g = null;
+  try { g = await loja.ler('aparelho', 'tentativas'); } catch (e) { /* vale a memória */ }
+  const m = tentativasNaMemoria.get(loja) || { erros: 0, ate: 0 };
+  return { erros: Math.max((g && g.erros) || 0, m.erros), ate: Math.max((g && g.ate) || 0, m.ate) };
+}
+
+async function gravarTentativas(loja, t) {
+  tentativasNaMemoria.set(loja, t);
+  try { await loja.gravar('aparelho', 'tentativas', t); } catch (e) { /* a memória segura a trava nesta abertura */ }
+}
+
+export function conferirPin(loja, pin, opcoes = {}) {
+  const anterior = filaPin.get(loja) || Promise.resolve();
+  const vez = anterior.then(() => conferirUmPin(loja, pin, opcoes));
+  filaPin.set(loja, vez.catch(() => {}));
+  return vez;
+}
+
+async function conferirUmPin(loja, pin, { agora = Date.now(), subtle = subtleDoAparelho() } = {}) {
+  const t = await lerTentativas(loja);
   if (agora < t.ate) return { erro: 'travado', esperaMs: t.ate - agora };
   const registros = [];
   for (const papel of PAPEIS) {
@@ -64,6 +89,9 @@ export async function conferirPin(loja, pin, { agora = Date.now(), subtle = subt
     if (r) registros.push({ papel, ...r });
   }
   if (!registros.length) return { erro: 'sem-pin', esperaMs: 0 };
+  const erros = t.erros + 1;
+  const esperaMs = erros >= 5 ? Math.min(900000, 60000 * 2 ** (erros - 5)) : 0;
+  await gravarTentativas(loja, { erros, ate: esperaMs ? agora + esperaMs : 0 });
   let papelCerto = null;
   if (typeof pin === 'string' && FORMA.test(pin) && subtle) {
     const sal = await salDoAparelho(loja);
@@ -74,11 +102,8 @@ export async function conferirPin(loja, pin, { agora = Date.now(), subtle = subt
     }
   }
   if (papelCerto) {
-    await loja.gravar('aparelho', 'tentativas', { erros: 0, ate: 0 });
+    await gravarTentativas(loja, { erros: 0, ate: 0 });
     return { papel: papelCerto };
   }
-  const erros = (t.erros || 0) + 1;
-  const esperaMs = erros >= 5 ? Math.min(900000, 60000 * 2 ** (erros - 5)) : 0;
-  await loja.gravar('aparelho', 'tentativas', { erros, ate: esperaMs ? agora + esperaMs : 0 });
   return { erro: 'pin-errado', esperaMs };
 }

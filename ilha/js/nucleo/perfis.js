@@ -3,9 +3,12 @@
 import { LIMITES, perfilPadrao, sanearPerfil } from './esquema.js';
 import { novoId } from './sanear.js';
 import { ferramenta, idsRegistrados } from '../ferramentas/indice.js';
+import { naFila } from './fila.js';
 
 const chaveVersao = (id, n) => `${id}:${String(n).padStart(4, '0')}`;
 const copiar = v => structuredClone(v);
+// o que lê e regrava o registro do perfil passa pela fila dele: duas edições ao mesmo tempo ficam as duas
+const doPerfil = (loja, id, fn) => naFila(loja, 'perfil:' + id, fn);
 
 export async function lerPerfil(loja, id) { return loja.ler('perfis', id); }
 
@@ -49,14 +52,16 @@ export async function duplicarPerfil(loja, id, apelido, { agora = Date.now() } =
 }
 
 // fn recebe uma cópia do rascunho e pode mudá-la ou devolver outra. Grava até 300 ms depois.
-export async function editarRascunho(loja, id, fn) {
-  const reg = await lerPerfil(loja, id);
-  if (!reg) throw new Error('perfil-inexistente');
-  const copia = copiar(reg.rascunho);
-  const devolvido = fn(copia);
-  const rascunho = sanearPerfil(devolvido && typeof devolvido === 'object' ? devolvido : copia);
-  loja.gravarDepois('perfis', id, { ...reg, rascunho });
-  return rascunho;
+export function editarRascunho(loja, id, fn) {
+  return doPerfil(loja, id, async () => {
+    const reg = await lerPerfil(loja, id);
+    if (!reg) throw new Error('perfil-inexistente');
+    const copia = copiar(reg.rascunho);
+    const devolvido = fn(copia);
+    const rascunho = sanearPerfil(devolvido && typeof devolvido === 'object' ? devolvido : copia);
+    loja.gravarDepois('perfis', id, { ...reg, rascunho });
+    return rascunho;
+  });
 }
 
 function cartoesDoComunicar(perfil) {
@@ -99,7 +104,8 @@ export async function listarVersoes(loja, id) {
   return (await loja.listar('versoes', id + ':')).map(([, v]) => v).sort((x, y) => x.n - y.n);
 }
 
-export async function publicar(loja, id, { papel = 'profissional', resumo = '', agora = Date.now() } = {}) {
+export function publicar(loja, id, opcoes = {}) { return doPerfil(loja, id, () => publicarJa(loja, id, opcoes)); }
+async function publicarJa(loja, id, { papel = 'profissional', resumo = '', agora = Date.now() } = {}) {
   const reg = await lerPerfil(loja, id);
   if (!reg) throw new Error('perfil-inexistente');
   const perfil = sanearPerfil(reg.rascunho);
@@ -118,7 +124,8 @@ export async function publicar(loja, id, { papel = 'profissional', resumo = '', 
   return n;
 }
 
-export async function restaurarVersao(loja, id, n) {
+export function restaurarVersao(loja, id, n) { return doPerfil(loja, id, () => restaurarJa(loja, id, n)); }
+async function restaurarJa(loja, id, n) {
   const v = await loja.ler('versoes', chaveVersao(id, n));
   if (!v) throw new Error('versao-inexistente');
   const reg = await lerPerfil(loja, id);
@@ -127,7 +134,8 @@ export async function restaurarVersao(loja, id, n) {
   return rascunho;
 }
 
-export async function apagarPerfil(loja, id) {
+export function apagarPerfil(loja, id) { return doPerfil(loja, id, () => apagarJa(loja, id)); }
+async function apagarJa(loja, id) {
   const ops = [{ tipo: 'del', colecao: 'perfis', chave: id }];
   for (const [k] of await loja.listar('versoes', id + ':')) ops.push({ tipo: 'del', colecao: 'versoes', chave: k });
   for (const [k] of await loja.listar('estado', id + ':')) ops.push({ tipo: 'del', colecao: 'estado', chave: k });

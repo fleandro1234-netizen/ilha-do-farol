@@ -98,6 +98,9 @@ async function abrir() {
   // no computador de quem constrói, o service worker só liga com ?sw=1 (senão o cache esconde a mudança feita)
   const servico = ligarServico({ telas, ativo: !LOCAL || params.get('sw') === '1' });
   area = criarArea({ telas, loja, voltasPin, servico, primeiraTela: () => primeiraTela(telas, loja) });
+  telas.voltarAoInicio = () => primeiraTela(telas, loja);
+  // gravação adiada que falhou (aparelho sem espaço, banco fechado): o adulto fica sabendo que a mudança não ficou guardada
+  loja.aoErro(() => telas.avisar('Não deu para guardar a última mudança neste aparelho. Confira se ela ficou e tente de novo.', 'erro-gravar'));
 
   addEventListener('pagehide', () => { loja.descarregar(); });
   document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') loja.descarregar(); });

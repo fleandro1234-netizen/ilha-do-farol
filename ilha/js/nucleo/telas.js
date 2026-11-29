@@ -114,6 +114,8 @@ export function iniciarTelas(raiz, opcoes) {
       get estado() { return app.estados.get(id); },
       papel: 'crianca',
       pode: acao => pode('crianca', acao, app.perfil),
+      // a faixa do adulto está aberta agora e o papel dela pode fazer a ação (para o que o adulto escolhe na tela da criança)
+      adultoPode: acao => { const f = faixa.ativa(); return !!f && pode(f.papel, acao, app.perfil); },
       mudar: (acao, args = {}) => mudar(id, acao, args, app.perfilId),
       mudarEm: (para, acao, args = {}) => mudarDeOutra(id, para, acao, args, app.perfilId),
       consultar: (nome, args = {}) => f.consultas[nome](app.estados.get(id), cfgCompleto(id), { agora: agora(), ...args }),
@@ -240,6 +242,7 @@ export function iniciarTelas(raiz, opcoes) {
       desmontarTudo();
       faixa.fechar();
       app.perfilId = null; app.registro = null; app.perfil = null; app.previa = null;
+      faixaPrevia.hidden = true; limpar(faixaPrevia); // sem prévia, sem a faixa "Pré-visualização"
       painel = null;
       definirLeitorDeMidia(null);
       aplicarAparencia();
@@ -420,6 +423,14 @@ export function iniciarTelas(raiz, opcoes) {
         for (const fid of app.montadas.keys()) atualizarFerramenta(fid);
       }).catch(() => {});
     } else if (hoje !== app.dia) app.dia = hoje;
+    // área do adulto, editor ou prévia esquecidos: fecham depois de 10 min parado (para entrar de novo, o PIN)
+    if ((!camadaAdulto.hidden || app.previa) && a - app.ultimoToque >= OCIOSO_MS) {
+      app.ultimoToque = a;
+      faixa.fechar();
+      if (!camadaAdulto.hidden) fecharCamadaAdulto();
+      if (app.previa || app.modo !== 'familia') irPara('neutra');
+      if (app.modo === 'familia' && !app.perfilId && controle.voltarAoInicio) controle.voltarAoInicio();
+    }
     // tela neutra depois de 10 min parado, no aparelho da profissional
     if (app.modo === 'profissional' && app.perfilId && !app.previa && camadaAdulto.hidden && a - app.ultimoToque >= OCIOSO_MS) {
       irPara('neutra');
