@@ -148,5 +148,48 @@ export const FERRAMENTA = definirFerramenta({
     desenhar();
     return { raiz, atualizar: desenhar };
   },
+
+  editor(ctx) {
+    const { el, botao, limpar } = ctx.ui;
+    const { campo, escolhaComFiguras } = ctx.campos;
+    const raiz = el('section', { class: 'bloco', 'data-teste': 'tesouro-editor' });
+    const mudar = fn => ctx.mudar(cfg => fn(cfg));
+    const figuras = [['', 'Sem figura'], ...ctx.figurasDaIlha];
+    let catalogoAtual = structuredClone(ctx.cfg.catalogo);
+    const desenharCatalogo = () => {
+      const catalogo = raiz.querySelector('[data-teste="tesouro-catalogo-editor"]');
+      limpar(catalogo);
+      catalogoAtual.forEach((item, i) => {
+        const opcoes = [...figuras];
+        if (item.figura && !opcoes.some(([v]) => v === item.figura)) opcoes.push([item.figura, item.figura]);
+        const mudarItem = (chave, valor) => { item[chave] = valor; mudar(cfg => { cfg.catalogo[i][chave] = valor; }); };
+        catalogo.append(el('div', { class: 'cartao-editor', 'data-teste': 'tesouro-item-' + i },
+          campo({ rotulo: 'Texto', tipo: 'texto', valor: item.texto, maximo: 40, dataTeste: 'tesouro-item-' + i + '-texto', aoMudar: v => mudarItem('texto', v) }),
+          campo({ rotulo: 'Figura', tipo: 'opcao', valor: item.figura || '', opcoes, dataTeste: 'tesouro-item-' + i + '-figura', aoMudar: v => mudarItem('figura', v || null) }),
+          campo({ rotulo: 'Custo', tipo: 'numero', valor: item.custo, min: 1, max: ctx.cfg.meta, passo: 1, dataTeste: 'tesouro-item-' + i + '-custo', aoMudar: v => mudarItem('custo', v) }),
+          campo({ rotulo: 'Disponível', tipo: 'interruptor', valor: item.disponivel, dataTeste: 'tesouro-item-' + i + '-disponivel', aoMudar: v => mudarItem('disponivel', v) }),
+          campo({ rotulo: 'Duração em minutos', tipo: 'numero', valor: item.duracaoMin, min: 0, max: 60, passo: 1, ajuda: '0 = sem tempo; com tempo, a faixa oferece começar o Meu Tempo', dataTeste: 'tesouro-item-' + i + '-duracao', aoMudar: v => mudarItem('duracaoMin', v) }),
+          botao('Remover', () => { catalogoAtual.splice(i, 1); mudar(cfg => { cfg.catalogo.splice(i, 1); }); desenharCatalogo(); }, { dataTeste: 'tesouro-item-' + i + '-remover' })));
+      });
+      if (catalogoAtual.length < 12) catalogo.append(botao('Adicionar item', () => {
+        const novo = { texto: 'Novo item', custo: ctx.cfg.meta, disponivel: true, duracaoMin: 0 };
+        catalogoAtual.push(novo); mudar(cfg => { cfg.catalogo.push(novo); }); desenharCatalogo();
+      }, { dataTeste: 'tesouro-item-adicionar' }));
+    };
+    raiz.append(
+      campo({ rotulo: 'Alvo observável', tipo: 'texto', valor: ctx.cfg.alvo, maximo: 200, ajuda: 'Só o adulto vê. Não premie obediência indiscriminada nem parar movimento inofensivo.', dataTeste: 'tesouro-alvo', aoMudar: v => mudar(cfg => { cfg.alvo = v; }) }),
+      campo({ rotulo: 'Critério', tipo: 'texto', valor: ctx.cfg.criterio, maximo: 200, ajuda: 'Só o adulto vê.', dataTeste: 'tesouro-criterio', aoMudar: v => mudar(cfg => { cfg.criterio = v; }) }),
+      campo({ rotulo: 'Momento de entrega', tipo: 'texto', valor: ctx.cfg.momentoEntrega, maximo: 200, dataTeste: 'tesouro-momentoEntrega', aoMudar: v => mudar(cfg => { cfg.momentoEntrega = v; }) }),
+      campo({ rotulo: 'Fichas por resposta', tipo: 'numero', valor: ctx.cfg.fichasPorResposta, min: 1, max: 3, passo: 1, dataTeste: 'tesouro-fichasPorResposta', aoMudar: v => mudar(cfg => { cfg.fichasPorResposta = v; }) }),
+      campo({ rotulo: 'Meta de fichas', tipo: 'numero', valor: ctx.cfg.meta, min: 1, max: 10, passo: 1, dataTeste: 'tesouro-meta', aoMudar: v => mudar(cfg => { cfg.meta = v; }) }),
+      el('div', { class: 'campo' }, el('p', {}, 'Símbolo da ficha'), escolhaComFiguras({ nome: 'tesouro-simbolo', dataTeste: 'tesouro-simbolo', valor: ctx.cfg.simbolo,
+        opcoes: SIMBOLOS_DE_FICHA.map((valor, i) => ({ valor, figura: valor, rotulo: ['Concha azul', 'Concha rosa', 'Concha amarela', 'Estrela', 'Peixe'][i] })), aoMudar: v => mudar(cfg => { cfg.simbolo = v; }) })),
+      el('h3', {}, 'Catálogo de troca'), el('div', { 'data-teste': 'tesouro-catalogo-editor' }),
+      campo({ rotulo: 'Depois da troca', tipo: 'opcao', valor: ctx.cfg.depoisDaTroca, dataTeste: 'tesouro-depoisDaTroca', opcoes: [['descontar', 'Descontar o custo e guardar a sobra'], ['zerar', 'Zerar']], aoMudar: v => mudar(cfg => { cfg.depoisDaTroca = v; }) }),
+      campo({ rotulo: 'Na virada do dia', tipo: 'opcao', valor: ctx.cfg.viradaDoDia, dataTeste: 'tesouro-viradaDoDia', opcoes: [['manter', 'Manter o saldo'], ['zerar', 'Zerar']], aoMudar: v => mudar(cfg => { cfg.viradaDoDia = v; }) }),
+      campo({ rotulo: 'Permitir retirar ficha', tipo: 'interruptor', valor: ctx.cfg.permitirRetirar, dataTeste: 'tesouro-permitirRetirar', ajuda: 'Vem desligado. A especificação pede não retirar fichas por padrão: retirar nunca é automático e nunca é castigo.', aoMudar: v => mudar(cfg => { cfg.permitirRetirar = v; }) }));
+    desenharCatalogo();
+    return raiz;
+  },
 });
 
