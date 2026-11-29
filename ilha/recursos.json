@@ -1,5 +1,5 @@
 {
- "versao": "9ff1074c9114",
+ "versao": "5289685d2928",
  "arquivos": [
   {
    "caminho": "audio/falas.json",
@@ -80,6 +80,26 @@
   {
    "caminho": "estilo.css",
    "hash": "b42c290a23eaba8d"
+  },
+  {
+   "caminho": "fontes/OFL.txt",
+   "hash": "5da8505887d0fa7f"
+  },
+  {
+   "caminho": "fontes/lexend-400.woff2",
+   "hash": "dc9905cb55fde950"
+  },
+  {
+   "caminho": "fontes/lexend-500.woff2",
+   "hash": "7b5c5658d4a39b0d"
+  },
+  {
+   "caminho": "fontes/lexend-600.woff2",
+   "hash": "90341b5a4388f312"
+  },
+  {
+   "caminho": "fontes/lexend-700.woff2",
+   "hash": "e7d67b85eb8cd3bc"
   },
   {
    "caminho": "icones/icone-180.png",
