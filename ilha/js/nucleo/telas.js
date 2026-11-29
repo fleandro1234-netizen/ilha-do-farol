@@ -114,8 +114,8 @@ export function iniciarTelas(raiz, opcoes) {
       get estado() { return app.estados.get(id); },
       papel: 'crianca',
       pode: acao => pode('crianca', acao, app.perfil),
-      mudar: (acao, args = {}) => mudar(id, acao, args),
-      mudarEm: (para, acao, args = {}) => mudarDeOutra(id, para, acao, args),
+      mudar: (acao, args = {}) => mudar(id, acao, args, app.perfilId),
+      mudarEm: (para, acao, args = {}) => mudarDeOutra(id, para, acao, args, app.perfilId),
       consultar: (nome, args = {}) => f.consultas[nome](app.estados.get(id), cfgCompleto(id), { agora: agora(), ...args }),
       falar: fala => falar(fala, vozDoPerfil()),
       cartaoGrande: c => mostrarCartaoGrande(c),
@@ -140,12 +140,13 @@ export function iniciarTelas(raiz, opcoes) {
       },
       confirmar: texto => app.confirmar(texto),
       pode: acao => pode(papel, acao, app.perfil),
-      mudar: (acao, args = {}) => mudar(id, acao, { faixaId: faixa.ativa() ? faixa.ativa().id : null, ...args }),
+      mudar: (acao, args = {}) => mudar(id, acao, { faixaId: faixa.ativa() ? faixa.ativa().id : null, ...args }, app.perfilId),
       consultar: (nome, args = {}) => f.consultas[nome](app.estados.get(id), cfgCompleto(id), { agora: agora(), ...args }),
     };
   }
 
-  async function mudar(id, acao, args) {
+  async function mudar(id, acao, args, perfilDaTela = app.perfilId) {
+    if (perfilDaTela !== app.perfilId) throw new Error('perfil-trocado');
     const f = ferramenta(id);
     const comHora = { agora: agora(), ...args };
     let novo;
@@ -159,7 +160,8 @@ export function iniciarTelas(raiz, opcoes) {
     atualizarFerramenta(id);
     return novo;
   }
-  async function mudarDeOutra(de, para, acao, args) {
+  async function mudarDeOutra(de, para, acao, args, perfilDaTela = app.perfilId) {
+    if (perfilDaTela !== app.perfilId) throw new Error('perfil-trocado');
     const novo = await mudarEm(lojaAtiva(), app.perfilId, de, para, acao, { agora: agora(), ...args }, { cfg: cfgCompleto(para) });
     app.estados.set(para, novo);
     atualizarFerramenta(para);

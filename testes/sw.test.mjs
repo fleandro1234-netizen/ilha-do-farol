@@ -129,6 +129,23 @@ test('versão nova instalando: os pedidos seguem no cache velho até o skipWaiti
   assert.match(Buffer.from(await (await novo.pedir('js/versao.js')).arrayBuffer()).toString(), /9\.9\.9/);
 });
 
+test('auditoria: o index.html que veio redirecionado (o Cloudflare manda /index.html para /) é guardado limpo', async () => {
+  const caches = criarCaches();
+  const servidor = criarServidor(arquivosDoApp());
+  const fetchOriginal = servidor.fetch;
+  servidor.fetch = async (req, op) => {
+    const r = await fetchOriginal(req, op);
+    if (String(typeof req === 'string' ? req : req.url).endsWith('index.html')) Object.defineProperty(r, 'redirected', { value: true });
+    return r;
+  };
+  const sw = carregarSw(CODIGO_SW, caches, servidor);
+  await sw.instalar();
+  servidor.ligado = false;
+  const nav = await sw.pedir('./', { navegacao: true });
+  assert.equal(nav.redirected, false);
+  assert.deepEqual(Buffer.from(await nav.arrayBuffer()), servidor.arquivos.get('index.html'));
+});
+
 test('instalação com um arquivo faltando falha inteira e não deixa cache pela metade', async () => {
   const caches = criarCaches();
   const arquivos = arquivosDoApp();

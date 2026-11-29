@@ -12,10 +12,13 @@ import { criarPin } from './nucleo/pin.js';
 import { registrarFerramenta } from './ferramentas/indice.js';
 import { criarArea } from './adulto/area.js';
 import { ligarServico } from './nucleo/servico.js';
+import { carregarSimbolos, mapaDeArquivos } from './nucleo/simbolos.js';
+import { definirSimbolos } from './nucleo/ui.js';
 
 const params = new URLSearchParams(location.search);
 const LOCAL = ['localhost', '127.0.0.1'].includes(location.hostname);
 const TESTE = LOCAL && params.get('teste') === '1';
+const inicio = performance.now();
 const violacoes = [];
 const erros = [];
 if (TESTE) {
@@ -25,7 +28,7 @@ if (TESTE) {
 }
 let soltarPronto;
 const pronto = new Promise(r => { soltarPronto = r; });
-if (TESTE) window.__ilhaTeste = { pronto, violacoes, erros, adiantar, agora, versao: VERSAO };
+if (TESTE) window.__ilhaTeste = { pronto, violacoes, erros, adiantar, agora, versao: VERSAO, inicio };
 
 function pegarTrava() {
   if (!navigator.locks || !navigator.locks.request) return Promise.resolve(true);
@@ -56,20 +59,22 @@ function emergenciaSemMoldura() {
 async function abrir() {
   const raiz = document.getElementById('app');
   const avisos = [];
+  // o prazo de 3 s do banco começa antes de tudo e corre junto com a carga da arte e das falas (o Comunicar de emergência não espera por elas)
+  const pedido = params.get('banco') || '';
+  const banco = TESTE && /^teste-[a-z0-9-]{1,40}$/.test(pedido) ? 'ilhaFarolV2-' + pedido : 'ilhaFarolV2';
+  let adaptador = TESTE && params.get('parado') === '1' ? adaptadorMemoria({ parado: true }) : adaptadorIndexedDB(banco, { prazoMs: 3000 });
+  if (TESTE) adaptador = espiar(adaptador);
+  const aberturaDoBanco = comPrazo(adaptador.abrir(), 3000).then(() => true, () => false);
   if (TESTE) {
     try {
       const falsa = await import('../../testes/ajuda/ferramenta-falsa.mjs');
       registrarFerramenta(falsa.FERRAMENTA);
     } catch (e) { /* sem o servidor local (teste sem internet): segue sem a ferramenta falsa */ }
   }
-  const [unica] = await Promise.all([pegarTrava(), carregarArte(), carregarFalasGravadas()]);
-
-  const pedido = params.get('banco') || '';
-  const banco = TESTE && /^teste-[a-z0-9-]{1,40}$/.test(pedido) ? 'ilhaFarolV2-' + pedido : 'ilhaFarolV2';
-  let adaptador = TESTE && params.get('parado') === '1' ? adaptadorMemoria({ parado: true }) : adaptadorIndexedDB(banco, { prazoMs: 3000 });
-  if (TESTE) adaptador = espiar(adaptador);
+  const [unica, bancoAbriu] = await Promise.all([pegarTrava(), aberturaDoBanco, carregarArte(), carregarFalasGravadas(),
+    carregarSimbolos().then(indice => definirSimbolos(mapaDeArquivos(indice)))]);
   let semBanco = false;
-  try { await comPrazo(adaptador.abrir(), 3000); } catch (e) {
+  try { if (!bancoAbriu) throw new Error('banco-indisponivel'); } catch (e) {
     semBanco = true;
     adaptador = TESTE ? espiar(adaptadorMemoria()) : adaptadorMemoria();
     avisos.push('Este aparelho não deixa a Ilha guardar nada agora.');

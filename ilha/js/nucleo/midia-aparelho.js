@@ -107,6 +107,7 @@ export async function prepararFoto(arquivo, { ladoMaximo = 1024, qualidade = 0.8
   if (!tipoPelosBytes(cabecalho)) throw new Error('tipo-invalido');
 
   const dimensoes = dimensoesPelosBytes(cabecalho);
+  if (dimensoes && dimensoes.largura * dimensoes.altura > 50e6) throw new Error('foto-grande'); // mais de 50 megapixels trava a aba
   let bitmap;
   try {
     if (dimensoes) {

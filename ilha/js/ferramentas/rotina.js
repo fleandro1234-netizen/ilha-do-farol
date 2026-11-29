@@ -96,13 +96,14 @@ export const FERRAMENTA = definirFerramenta({
       if (ctx.cfg.vista === 'agoraDepois') raiz.append(el('div', { class: 'grade-cartoes' }, cartao('Agora', agora, 'rotina-agora', () => falar(MOLDES.primeiro, agora)), cartao('Depois', depois, 'rotina-depois', () => falar(MOLDES.depois, depois))));
       if (ctx.cfg.vista === 'umPorVez') raiz.append(cartao('Agora', agora, 'rotina-agora', () => falar(MOLDES.primeiro, agora)));
       if (agora && ctx.cfg.quemMarca.includes('crianca') && ctx.pode('marcarFeito')) raiz.append(botao('Feito', () => ctx.mudar('marcarFeito', { i: itens.findIndex(i => i.id === agora.id) }), { classe: 'botao-grande', dataTeste: 'rotina-feito' }));
-      if (escolha === 'item') { const usados = new Set(itens.map(i => i.texto)); const opcoes = [...(ctx.cfg.modelos || []).flatMap(m => m.itens), ...ITENS_DE_ROTINA.map(([, texto, figura]) => ({ texto, figura }))].filter(i => !usados.has(i.texto)); raiz.append(el('div', { class: 'grade-cartoes', 'data-teste': 'rotina-escolha' }, opcoes.map(item => el('button', { type: 'button', class: 'cartao-comunicar', onclick: () => { ctx.mudar('substituir', { i: itens.findIndex(i => i.id === agora.id), item: { texto: item.texto, figura: item.figura } }); escolha = null; } }, figura(item.figura, item.texto), el('span', {}, item.texto))))); }
-      if (escolha === 'modelo') raiz.append(el('div', { class: 'grade-cartoes', 'data-teste': 'rotina-modelos' }, (ctx.cfg.modelos || []).map(m => botao(m.nome, () => { ctx.mudar('trocarModelo', { id: m.id }); escolha = null; }, { dataTeste: 'rotina-modelo-' + m.id }))));
+      if (escolha === 'item') { const usados = new Set(itens.map(i => i.texto)); const opcoes = [...(ctx.cfg.modelos || []).flatMap(m => m.itens), ...ITENS_DE_ROTINA.map(([, texto, figura]) => ({ texto, figura }))].filter(i => !usados.has(i.texto)); raiz.append(el('div', { class: 'grade-cartoes', 'data-teste': 'rotina-escolha' }, opcoes.map(item => ctx.ui.segurarParaValer(el('button', { type: 'button', class: 'cartao-comunicar', 'aria-label': item.texto + ' (adulto: segure)' }, figura(item.figura, item.texto), el('span', {}, item.texto)), 1000, () => { ctx.mudar('substituir', { i: itens.findIndex(i => i.id === agora.id), item: { texto: item.texto, figura: item.figura } }); escolha = null; })))); }
+      if (escolha === 'modelo') raiz.append(el('div', { class: 'grade-cartoes', 'data-teste': 'rotina-modelos' }, (ctx.cfg.modelos || []).map(m => ctx.ui.segurarParaValer(botao(m.nome, null, { dataTeste: 'rotina-modelo-' + m.id }), 1000, () => { ctx.mudar('trocarModelo', { id: m.id }); escolha = null; }))));
     };
-    const ouvir = e => { escolha = e.detail.tipo; desenhar(); };
+    let relogioEscolha = null;
+    const ouvir = e => { escolha = e.detail.tipo; desenhar(); clearTimeout(relogioEscolha); relogioEscolha = setTimeout(() => { escolha = null; desenhar(); }, 60000); };
     document.addEventListener('rotina-escolha', ouvir);
     desenhar();
-    return { raiz, atualizar: desenhar, desmontar: () => document.removeEventListener('rotina-escolha', ouvir) };
+    return { raiz, atualizar: desenhar, desmontar: () => { clearTimeout(relogioEscolha); document.removeEventListener('rotina-escolha', ouvir); } };
   },
   editor(ctx) {
     const { el, botao, limpar } = ctx.ui, { campo } = ctx.campos;

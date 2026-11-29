@@ -7,6 +7,7 @@
 
 const REF = /^(arte|simbolo|midia):[A-Za-z0-9_-]{1,64}$/;
 const ID = /^[A-Za-z0-9_-]{1,40}$/;
+const RESERVADOS = new Set(['__proto__', 'constructor', 'prototype', 'toString', 'valueOf', 'hasOwnProperty']);
 
 export function ehRef(v) { return typeof v === 'string' && REF.test(v); }
 
@@ -41,7 +42,7 @@ export function padraoDe(esq) {
 
 function cortar(s, max) {
   // corta por ponto de código (não parte emoji ao meio) e tira caracteres de controle
-  const limpo = [...s.replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F]/g, '')];
+  const limpo = [...s.replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F‪-‮⁦-⁩]/g, '')];
   return max ? limpo.slice(0, max).join('') : limpo.join('');
 }
 
@@ -60,7 +61,7 @@ export function sanear(esq, v) {
     case 'opcao': return esq.v.includes(v) ? v : padraoDe(esq);
     case 'conjunto': return Array.isArray(v) ? [...new Set(v.filter(x => esq.v.includes(x)))] : padraoDe(esq);
     case 'ref': return v === null ? null : ehRef(v) ? v : padraoDe(esq);
-    case 'id': return typeof v === 'string' && ID.test(v) ? v : padraoDe(esq);
+    case 'id': return typeof v === 'string' && ID.test(v) && !RESERVADOS.has(v) ? v : padraoDe(esq);
     case 'lista': {
       if (!Array.isArray(v)) return padraoDe(esq);
       const itens = v.map(x => sanear(esq.item, x)).filter(x => x !== null && x !== undefined);

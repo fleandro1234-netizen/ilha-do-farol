@@ -56,3 +56,10 @@ test('rejeita tamanho excessivo e bytes de HTML antes de decodificar', async () 
   await assert.rejects(prepararFoto(new Blob([new Uint8Array(16 * 1024 * 1024)])), { message: 'foto-grande' });
   await assert.rejects(prepararFoto(new Blob([new Uint8Array([0x3C, 0x68, 0x74, 0x6D, 0x6C])])), { message: 'tipo-invalido' });
 });
+
+test('auditoria: PNG pequeno que declara 30.000 x 30.000 px é recusado antes de decodificar', async () => {
+  const png = new Uint8Array(24);
+  png.set([0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A, 0, 0, 0, 13, 0x49, 0x48, 0x44, 0x52]);
+  png.set([0, 0, 0x75, 0x30, 0, 0, 0x75, 0x30], 16);
+  await assert.rejects(prepararFoto(new Blob([png])), { message: 'foto-grande' });
+});

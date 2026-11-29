@@ -189,3 +189,10 @@ test('apagarPerfil(A) apaga perfil, versões, estado e mídia de A; não toca B 
   assert.ok(await loja.ler('midia', 'mX'));
   assert.deepEqual((await listarPerfis(loja)).map(p => p.apelido), ['Teste B']);
 });
+
+test('auditoria: id que vira chave de objeto é trocado; caracteres de direção saem do texto', () => {
+  const c = cartao({ id: '__proto__', texto: 'Oi\u202Eoi', tipo: 'outro' });
+  assert.notEqual(c.id, '__proto__');
+  assert.equal(c.texto, 'Oioi');
+  assert.notEqual(cartao({ id: 'constructor', texto: 'x' }).id, 'constructor');
+});

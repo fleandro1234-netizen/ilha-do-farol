@@ -1,5 +1,5 @@
 {
- "versao": "aefe8be74c10",
+ "versao": "f057a95cc63d",
  "arquivos": [
   {
    "caminho": "audio/falas.json",
@@ -79,7 +79,7 @@
   },
   {
    "caminho": "estilo.css",
-   "hash": "30cb0aecc1947ad0"
+   "hash": "561d314aff5fffb6"
   },
   {
    "caminho": "fontes/OFL.txt",
@@ -275,11 +275,15 @@
   },
   {
    "caminho": "js/adulto/aparelho.js",
-   "hash": "abf4c83fb5dd0434"
+   "hash": "7a29efe7e3df7245"
   },
   {
    "caminho": "js/adulto/area.js",
-   "hash": "637ad033c1965d96"
+   "hash": "044454b51460e970"
+  },
+  {
+   "caminho": "js/adulto/biblioteca.js",
+   "hash": "cb0658fe7cde53c7"
   },
   {
    "caminho": "js/adulto/campos.js",
@@ -287,11 +291,11 @@
   },
   {
    "caminho": "js/adulto/editor-cartoes.js",
-   "hash": "3c4dad162dbce81b"
+   "hash": "f7ecbbf4a1e337a8"
   },
   {
    "caminho": "js/adulto/editor.js",
-   "hash": "db0ce2492bc3f20e"
+   "hash": "cffd6d1afb4393bf"
   },
   {
    "caminho": "js/adulto/pin-tela.js",
@@ -307,11 +311,11 @@
   },
   {
    "caminho": "js/ferramentas/preciso.js",
-   "hash": "819675da5cbebac9"
+   "hash": "38e651b0f4381fa2"
   },
   {
    "caminho": "js/ferramentas/rotina.js",
-   "hash": "ccdfc69f8d0bf8a0"
+   "hash": "dedf0114016080ab"
   },
   {
    "caminho": "js/ferramentas/tempo.js",
@@ -331,7 +335,7 @@
   },
   {
    "caminho": "js/nucleo/cartao.js",
-   "hash": "15c11bc303abccab"
+   "hash": "7f48303baf93d919"
   },
   {
    "caminho": "js/nucleo/dia.js",
@@ -347,7 +351,7 @@
   },
   {
    "caminho": "js/nucleo/faixa.js",
-   "hash": "76f5c7a3dd3c1647"
+   "hash": "9253a2f05c928b7b"
   },
   {
    "caminho": "js/nucleo/falas.js",
@@ -363,7 +367,7 @@
   },
   {
    "caminho": "js/nucleo/midia-aparelho.js",
-   "hash": "59bc2c15f3a55e7a"
+   "hash": "612b8fdcb5758d5a"
   },
   {
    "caminho": "js/nucleo/midia.js",
@@ -383,15 +387,19 @@
   },
   {
    "caminho": "js/nucleo/sanear.js",
-   "hash": "643f7b460e8799d7"
+   "hash": "a6ddd4d14cc84875"
   },
   {
    "caminho": "js/nucleo/servico.js",
    "hash": "29ab365625a13ad5"
   },
   {
+   "caminho": "js/nucleo/simbolos.js",
+   "hash": "07e6389e2fb08c54"
+  },
+  {
    "caminho": "js/nucleo/telas.js",
-   "hash": "27e2d4e7afb0ab36"
+   "hash": "e46692126c900f13"
   },
   {
    "caminho": "js/nucleo/ui.js",
@@ -407,7 +415,7 @@
   },
   {
    "caminho": "js/principal.js",
-   "hash": "564a7344fd37a2b1"
+   "hash": "cb6965bd3306d4ff"
   },
   {
    "caminho": "js/versao.js",
@@ -416,6 +424,630 @@
   {
    "caminho": "manifest.webmanifest",
    "hash": "5fc47883fa7f4917"
+  },
+  {
+   "caminho": "simbolos/LICENCA.md",
+   "hash": "9e4f132451c0a599"
+  },
+  {
+   "caminho": "simbolos/acabou.webp",
+   "hash": "75a173521eac64c6"
+  },
+  {
+   "caminho": "simbolos/achocolatado.webp",
+   "hash": "e60908d413522201"
+  },
+  {
+   "caminho": "simbolos/acordar.webp",
+   "hash": "174ee3bb91086f60"
+  },
+  {
+   "caminho": "simbolos/agitado.webp",
+   "hash": "2bc270294bdf59b9"
+  },
+  {
+   "caminho": "simbolos/agora.webp",
+   "hash": "4a47b4e0860c5f3d"
+  },
+  {
+   "caminho": "simbolos/agua.webp",
+   "hash": "edee450bb582be09"
+  },
+  {
+   "caminho": "simbolos/ajuda.webp",
+   "hash": "c5100bfe3fe90fbd"
+  },
+  {
+   "caminho": "simbolos/ali.webp",
+   "hash": "e663d30452088b19"
+  },
+  {
+   "caminho": "simbolos/amiga.webp",
+   "hash": "b984179f6123aaa8"
+  },
+  {
+   "caminho": "simbolos/amigo.webp",
+   "hash": "7a797473788cf4b6"
+  },
+  {
+   "caminho": "simbolos/animado.webp",
+   "hash": "35885d69b254bbc1"
+  },
+  {
+   "caminho": "simbolos/aqui.webp",
+   "hash": "112e24e22fb9c755"
+  },
+  {
+   "caminho": "simbolos/arroz.webp",
+   "hash": "c05aba097376281a"
+  },
+  {
+   "caminho": "simbolos/avo-homem.webp",
+   "hash": "8c76fe8a8ba3b2a7"
+  },
+  {
+   "caminho": "simbolos/avo.webp",
+   "hash": "f0c4fbf080d82836"
+  },
+  {
+   "caminho": "simbolos/balanco.webp",
+   "hash": "f855e02a52c0d7c3"
+  },
+  {
+   "caminho": "simbolos/banana.webp",
+   "hash": "a8e5654e1b900f57"
+  },
+  {
+   "caminho": "simbolos/banheiro.webp",
+   "hash": "1b102fded58c3dd6"
+  },
+  {
+   "caminho": "simbolos/barriga.webp",
+   "hash": "d79e8983b4a0aad1"
+  },
+  {
+   "caminho": "simbolos/batata.webp",
+   "hash": "693b5972d0c42b43"
+  },
+  {
+   "caminho": "simbolos/beber.webp",
+   "hash": "3dfff30f0449d8d6"
+  },
+  {
+   "caminho": "simbolos/biscoito.webp",
+   "hash": "27257e3a0a2b8505"
+  },
+  {
+   "caminho": "simbolos/blocos.webp",
+   "hash": "1e0fc52ffdcc68f6"
+  },
+  {
+   "caminho": "simbolos/bola.webp",
+   "hash": "1af5fb979603ea8c"
+  },
+  {
+   "caminho": "simbolos/bolo.webp",
+   "hash": "6faa7a72060412ea"
+  },
+  {
+   "caminho": "simbolos/boneca.webp",
+   "hash": "f8a89a49180a0e90"
+  },
+  {
+   "caminho": "simbolos/bravo.webp",
+   "hash": "5dadcee3a24e0ecf"
+  },
+  {
+   "caminho": "simbolos/brincar.webp",
+   "hash": "45fa42c8102a46b8"
+  },
+  {
+   "caminho": "simbolos/cabeca.webp",
+   "hash": "99ec904e097f7be6"
+  },
+  {
+   "caminho": "simbolos/calmo.webp",
+   "hash": "662a3fe0fa72390a"
+  },
+  {
+   "caminho": "simbolos/calor.webp",
+   "hash": "2c5ee356d1fdeac2"
+  },
+  {
+   "caminho": "simbolos/cansado.webp",
+   "hash": "9c6de0ec93ebe559"
+  },
+  {
+   "caminho": "simbolos/carne.webp",
+   "hash": "974cb7410846f535"
+  },
+  {
+   "caminho": "simbolos/carrinho.webp",
+   "hash": "4e16d1316da0f003"
+  },
+  {
+   "caminho": "simbolos/carro.webp",
+   "hash": "f35a3602f02c6680"
+  },
+  {
+   "caminho": "simbolos/casa.webp",
+   "hash": "5135ec002709e453"
+  },
+  {
+   "caminho": "simbolos/casinha.webp",
+   "hash": "d0a063a6bced88e5"
+  },
+  {
+   "caminho": "simbolos/celular.webp",
+   "hash": "a6c34d2f46705837"
+  },
+  {
+   "caminho": "simbolos/cha.webp",
+   "hash": "51e516158ab86a47"
+  },
+  {
+   "caminho": "simbolos/chocolate.webp",
+   "hash": "face895ca2ea3f52"
+  },
+  {
+   "caminho": "simbolos/clinica.webp",
+   "hash": "ce68f06f60d98329"
+  },
+  {
+   "caminho": "simbolos/com-medo.webp",
+   "hash": "91fd0aaf9226557d"
+  },
+  {
+   "caminho": "simbolos/comer.webp",
+   "hash": "7e33176fb05391d6"
+  },
+  {
+   "caminho": "simbolos/comida.webp",
+   "hash": "85e3fcb30ac22bd3"
+  },
+  {
+   "caminho": "simbolos/consultorio.webp",
+   "hash": "de29b46a0adb689e"
+  },
+  {
+   "caminho": "simbolos/copo.webp",
+   "hash": "f8747d8b0364e959"
+  },
+  {
+   "caminho": "simbolos/cozinha.webp",
+   "hash": "4b1a0bd9209187b0"
+  },
+  {
+   "caminho": "simbolos/cuidador.webp",
+   "hash": "f4dbd9ea3583e287"
+  },
+  {
+   "caminho": "simbolos/dar.webp",
+   "hash": "28cccc7b180d7aa6"
+  },
+  {
+   "caminho": "simbolos/de-novo.webp",
+   "hash": "7f876b2bf1e51e6a"
+  },
+  {
+   "caminho": "simbolos/dente.webp",
+   "hash": "f0504c61cfd26df9"
+  },
+  {
+   "caminho": "simbolos/depois.webp",
+   "hash": "5529ff7e2e71d683"
+  },
+  {
+   "caminho": "simbolos/desenhar.webp",
+   "hash": "8197e4bfec250e42"
+  },
+  {
+   "caminho": "simbolos/dor.webp",
+   "hash": "2241cdb6e44dc4c7"
+  },
+  {
+   "caminho": "simbolos/dormir.webp",
+   "hash": "31eba1905968a2fd"
+  },
+  {
+   "caminho": "simbolos/envergonhado.webp",
+   "hash": "d9bcb0c065c1828d"
+  },
+  {
+   "caminho": "simbolos/escola.webp",
+   "hash": "3c2d424466a5e715"
+  },
+  {
+   "caminho": "simbolos/escorregador.webp",
+   "hash": "04d2c7198250a27b"
+  },
+  {
+   "caminho": "simbolos/escovar-os-dentes.webp",
+   "hash": "a535fcf69a20616a"
+  },
+  {
+   "caminho": "simbolos/eu.webp",
+   "hash": "dd98e5c0729f9f3c"
+  },
+  {
+   "caminho": "simbolos/familia.webp",
+   "hash": "6f24a4230d6afbf6"
+  },
+  {
+   "caminho": "simbolos/farmacia.webp",
+   "hash": "b018e36e96483c23"
+  },
+  {
+   "caminho": "simbolos/fazer.webp",
+   "hash": "fc060d22771743b9"
+  },
+  {
+   "caminho": "simbolos/feijao.webp",
+   "hash": "f7dbc72c8bcf7ffd"
+  },
+  {
+   "caminho": "simbolos/feliz.webp",
+   "hash": "530d7a5af7e8e9f5"
+  },
+  {
+   "caminho": "simbolos/fome.webp",
+   "hash": "b5517aab588a0e76"
+  },
+  {
+   "caminho": "simbolos/frango.webp",
+   "hash": "f3abeae3d550dffc"
+  },
+  {
+   "caminho": "simbolos/frio.webp",
+   "hash": "f29fae751619696b"
+  },
+  {
+   "caminho": "simbolos/fruta.webp",
+   "hash": "7b1980c673cc83ed"
+  },
+  {
+   "caminho": "simbolos/garrafa.webp",
+   "hash": "79492c4fced6d480"
+  },
+  {
+   "caminho": "simbolos/gostar.webp",
+   "hash": "423c6aefb5548313"
+  },
+  {
+   "caminho": "simbolos/hospital.webp",
+   "hash": "fe6007d0a98593d7"
+  },
+  {
+   "caminho": "simbolos/indice.json",
+   "hash": "e685137dafb6e3c1"
+  },
+  {
+   "caminho": "simbolos/iogurte.webp",
+   "hash": "ff7d2db30003c09c"
+  },
+  {
+   "caminho": "simbolos/ir-a-escola.webp",
+   "hash": "fe0e640d955a99f3"
+  },
+  {
+   "caminho": "simbolos/ir.webp",
+   "hash": "7488f510a3e73b68"
+  },
+  {
+   "caminho": "simbolos/irma.webp",
+   "hash": "6a28b974b9d02f0c"
+  },
+  {
+   "caminho": "simbolos/irmao.webp",
+   "hash": "6ec56c77dbb4ba1e"
+  },
+  {
+   "caminho": "simbolos/junto.webp",
+   "hash": "74013b0e300bd019"
+  },
+  {
+   "caminho": "simbolos/lanchar.webp",
+   "hash": "77ecc2297693102e"
+  },
+  {
+   "caminho": "simbolos/lanche.webp",
+   "hash": "df063a31c52c75a1"
+  },
+  {
+   "caminho": "simbolos/legal.webp",
+   "hash": "eddcf7b3ebcac21b"
+  },
+  {
+   "caminho": "simbolos/leite.webp",
+   "hash": "ed84b2f1851cd36e"
+  },
+  {
+   "caminho": "simbolos/livro.webp",
+   "hash": "c6b512e34d0345d3"
+  },
+  {
+   "caminho": "simbolos/maca.webp",
+   "hash": "8e65ed8c94a2d65b"
+  },
+  {
+   "caminho": "simbolos/macarrao.webp",
+   "hash": "e8bf1be8b5092369"
+  },
+  {
+   "caminho": "simbolos/machucado.webp",
+   "hash": "70b4040a5772f106"
+  },
+  {
+   "caminho": "simbolos/mae.webp",
+   "hash": "455d893903df515e"
+  },
+  {
+   "caminho": "simbolos/mais-tempo.webp",
+   "hash": "7620267e21b1847d"
+  },
+  {
+   "caminho": "simbolos/mais.webp",
+   "hash": "32a08096c596d5f4"
+  },
+  {
+   "caminho": "simbolos/mao.webp",
+   "hash": "78a3608ddcb3fc57"
+  },
+  {
+   "caminho": "simbolos/massinha.webp",
+   "hash": "ce0722139e479c69"
+  },
+  {
+   "caminho": "simbolos/medico.webp",
+   "hash": "0edcf56cc8d5336a"
+  },
+  {
+   "caminho": "simbolos/mercado.webp",
+   "hash": "443540343fb29a79"
+  },
+  {
+   "caminho": "simbolos/meu.webp",
+   "hash": "2425a206f3289871"
+  },
+  {
+   "caminho": "simbolos/musica.webp",
+   "hash": "776d95c50334bb15"
+  },
+  {
+   "caminho": "simbolos/nao-quero.webp",
+   "hash": "4ab763e77f10cc29"
+  },
+  {
+   "caminho": "simbolos/nao-sei.webp",
+   "hash": "a90821571c64a893"
+  },
+  {
+   "caminho": "simbolos/nao.webp",
+   "hash": "09aaa019fd321377"
+  },
+  {
+   "caminho": "simbolos/o-que.webp",
+   "hash": "1a4a0eb23fe547a6"
+  },
+  {
+   "caminho": "simbolos/obrigado.webp",
+   "hash": "d3c4ab20e5a89659"
+  },
+  {
+   "caminho": "simbolos/oi.webp",
+   "hash": "46da28eaef46cf0d"
+  },
+  {
+   "caminho": "simbolos/olha.webp",
+   "hash": "af3ef3017987d73d"
+  },
+  {
+   "caminho": "simbolos/onde.webp",
+   "hash": "8861051d536f23e8"
+  },
+  {
+   "caminho": "simbolos/ouvido.webp",
+   "hash": "612b80e71f7b0089"
+  },
+  {
+   "caminho": "simbolos/ovo.webp",
+   "hash": "f0fc048ce8e97de6"
+  },
+  {
+   "caminho": "simbolos/padaria.webp",
+   "hash": "516108c894515c61"
+  },
+  {
+   "caminho": "simbolos/pai.webp",
+   "hash": "ecaecc0ca83debe4"
+  },
+  {
+   "caminho": "simbolos/pao.webp",
+   "hash": "3ce7a88be31b4102"
+  },
+  {
+   "caminho": "simbolos/pare.webp",
+   "hash": "678ff98706d13763"
+  },
+  {
+   "caminho": "simbolos/parque.webp",
+   "hash": "fd095ac65abaac72"
+  },
+  {
+   "caminho": "simbolos/passear.webp",
+   "hash": "20541200eacea1eb"
+  },
+  {
+   "caminho": "simbolos/pausa.webp",
+   "hash": "689386b3e12619df"
+  },
+  {
+   "caminho": "simbolos/pe.webp",
+   "hash": "c1afac33c0c22804"
+  },
+  {
+   "caminho": "simbolos/peixe.webp",
+   "hash": "26224a8605294a28"
+  },
+  {
+   "caminho": "simbolos/pintar.webp",
+   "hash": "0e0e935139c6618f"
+  },
+  {
+   "caminho": "simbolos/pipoca.webp",
+   "hash": "e2ef172d91dd984e"
+  },
+  {
+   "caminho": "simbolos/por-favor.webp",
+   "hash": "71635922dd641a36"
+  },
+  {
+   "caminho": "simbolos/pracinha.webp",
+   "hash": "fd095ac65abaac72"
+  },
+  {
+   "caminho": "simbolos/preocupado.webp",
+   "hash": "22e8205fb31c3e74"
+  },
+  {
+   "caminho": "simbolos/professor.webp",
+   "hash": "d648a1eb42d1beb3"
+  },
+  {
+   "caminho": "simbolos/professora.webp",
+   "hash": "fa0c991f28175dc8"
+  },
+  {
+   "caminho": "simbolos/psicologa.webp",
+   "hash": "739d118dc7c07087"
+  },
+  {
+   "caminho": "simbolos/quarto.webp",
+   "hash": "23748e1ea4f694a4"
+  },
+  {
+   "caminho": "simbolos/quebra-cabeca.webp",
+   "hash": "1e4db90641880a05"
+  },
+  {
+   "caminho": "simbolos/queijo.webp",
+   "hash": "7d9e1a6f1cfaaecb"
+  },
+  {
+   "caminho": "simbolos/quem.webp",
+   "hash": "ed407459fcf2a1a9"
+  },
+  {
+   "caminho": "simbolos/quero.webp",
+   "hash": "28ad6bb3c90e7426"
+  },
+  {
+   "caminho": "simbolos/refrigerante.webp",
+   "hash": "6f7da75a761ef1ef"
+  },
+  {
+   "caminho": "simbolos/restaurante.webp",
+   "hash": "707184e290a33e47"
+  },
+  {
+   "caminho": "simbolos/rua.webp",
+   "hash": "3d3b179f40c74be0"
+  },
+  {
+   "caminho": "simbolos/sala.webp",
+   "hash": "a7e31612a0f68369"
+  },
+  {
+   "caminho": "simbolos/salada.webp",
+   "hash": "53ed1194682148fd"
+  },
+  {
+   "caminho": "simbolos/salgadinho.webp",
+   "hash": "9438fb0ae31c4d43"
+  },
+  {
+   "caminho": "simbolos/se-vestir.webp",
+   "hash": "e20aef50559a8741"
+  },
+  {
+   "caminho": "simbolos/sede.webp",
+   "hash": "b99f424b88882545"
+  },
+  {
+   "caminho": "simbolos/seu.webp",
+   "hash": "a8ea83dd3dc2e98f"
+  },
+  {
+   "caminho": "simbolos/sim.webp",
+   "hash": "f53bae16b586760e"
+  },
+  {
+   "caminho": "simbolos/sono.webp",
+   "hash": "645e1b7b47d8f202"
+  },
+  {
+   "caminho": "simbolos/sopa.webp",
+   "hash": "2f6c3f95c063428c"
+  },
+  {
+   "caminho": "simbolos/sozinho.webp",
+   "hash": "0193572115203051"
+  },
+  {
+   "caminho": "simbolos/suco.webp",
+   "hash": "d862593470a5f45d"
+  },
+  {
+   "caminho": "simbolos/surpreso.webp",
+   "hash": "90aed2debab1f965"
+  },
+  {
+   "caminho": "simbolos/tablet.webp",
+   "hash": "750835a4d352ca60"
+  },
+  {
+   "caminho": "simbolos/tchau.webp",
+   "hash": "48c469e910c1069c"
+  },
+  {
+   "caminho": "simbolos/ter.webp",
+   "hash": "589563b008837b34"
+  },
+  {
+   "caminho": "simbolos/tia.webp",
+   "hash": "25df2ee8037c7321"
+  },
+  {
+   "caminho": "simbolos/tio.webp",
+   "hash": "f51d6bdb83dbaa73"
+  },
+  {
+   "caminho": "simbolos/tomar-banho.webp",
+   "hash": "071f87f23deee461"
+  },
+  {
+   "caminho": "simbolos/tomar-cafe.webp",
+   "hash": "315eec5ff7b0d8f7"
+  },
+  {
+   "caminho": "simbolos/triste.webp",
+   "hash": "b3b6a212fafa3d31"
+  },
+  {
+   "caminho": "simbolos/ver.webp",
+   "hash": "69ca2d803d95d9a1"
+  },
+  {
+   "caminho": "simbolos/video-game.webp",
+   "hash": "eaee15c70325ecda"
+  },
+  {
+   "caminho": "simbolos/vitamina.webp",
+   "hash": "7d79dd6a31795740"
+  },
+  {
+   "caminho": "simbolos/voce.webp",
+   "hash": "ae34c398ba6f31e2"
   }
  ]
 }

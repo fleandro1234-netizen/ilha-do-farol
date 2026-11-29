@@ -348,8 +348,8 @@ caso('tela-neutra', async v => {
 caso('emergencia', async v => {
   const app = await v.abrirApp({ params: { parado: '1' } });
   await app.achar('camada-comunicar', 4000);
-  const ms = app.w.performance.now(); // desde o começo da navegação do quadro
-  v.ok(ms <= 3500, `Comunicar de emergência em ${Math.round(ms)} ms desde a abertura (prazo de 3,5 s)`);
+  const ms = app.w.performance.now() - app.T.inicio; // desde o começo do app (no aparelho, os arquivos saem do cache)
+  v.ok(ms <= 3500, `Comunicar de emergência em ${Math.round(ms)} ms desde o começo do app (prazo de 3,5 s; com a carga dos arquivos, ${Math.round(app.w.performance.now())} ms)`);
   const cartoes = app.q('comunicar-cartoes').querySelectorAll('button');
   v.igual(cartoes.length, 6, '6 cartões fixos');
   await app.tocar('comunicar-cartao-ajuda');
@@ -374,6 +374,9 @@ caso('segunda-janela', async v => {
   v.igual(await app1.T.loja.ler('estado', ids['Teste A'] + ':' + CONTADOR), { n: 1 }, 'o toque na segunda janela não gravou');
   await app2.tocar('comunicar');
   v.ok(app2.visivel('camada-comunicar'), 'o Comunicar funciona na segunda janela');
+  await app2.tocar('comunicar');
+  await app2.segurar('adulto', 1700);
+  v.ok(!app2.visivel('tela-pin') && /área do adulto/.test(app2.q('aviso-adulto').textContent), 'a segunda janela não abre o PIN nem a área do adulto (a trava de tentativas não ficaria gravada)');
 });
 
 caso('virada-do-dia', async v => {
@@ -417,6 +420,10 @@ caso('adulto', async v => {
   await app.segurar('adulto', 1700);
   await app.pin('1357');
   await app.achar('faixa', 2000);
+  await app.tocar('faixa-area');
+  await app.achar('tela-pin');
+  v.ok(!app.existe('area-adulto'), '"Área do adulto" na faixa pede o PIN de novo (não abre a área direto)');
+  await app.tocar('pin-cancelar');
   await app.tocar('faixa-sair');
   v.ok(!app.visivel('faixa'), '"Sair" fecha na hora');
   await app.segurar('adulto', 1700);
@@ -440,7 +447,9 @@ caso('primeira-abertura', async v => {
   await app.segurar('adulto', 1700);
   await app.achar('abrir-arquivo');
   v.ok(true, 'família sem perfil volta a "Receber um perfil" sem pedir PIN');
-  // outro aparelho: da profissional
+  // outro aparelho: da profissional (fecha o primeiro quadro: a trava de escrita é da origem, e dois quadros abertos
+  // ao mesmo tempo seriam duas janelas do mesmo aparelho)
+  await v.fecharApps();
   const pro = await v.abrirApp({ banco: 'teste-primeira-abertura-pro' });
   await pro.segurar('adulto', 1700);
   await pro.tocar('modo-profissional');
@@ -606,6 +615,67 @@ caso('aparelho', async v => {
   const contagem = {};
   for (const c of ['aparelho', 'perfis', 'versoes', 'estado', 'midia']) contagem[c] = (await app.T.loja.listar(c)).map(([k]) => k);
   v.igual(contagem, { aparelho: ['formato'], perfis: [], versoes: [], estado: [], midia: [] }, 'depois de apagar tudo, o banco de teste está vazio (só o formato gravado na reabertura)');
+});
+
+/* ---------- Tarefa 14: símbolos ARASAAC e biblioteca ---------- */
+async function pngDeTeste(app, cor) {
+  const c = app.d.createElement('canvas'); c.width = 64; c.height = 64;
+  const g = c.getContext('2d'); g.fillStyle = cor; g.fillRect(0, 0, 64, 64);
+  const blob = await new Promise(r => c.toBlob(r, 'image/png'));
+  return new (app.w.File)([blob], 'quadrado.png', { type: 'image/png' });
+}
+async function porFoto(app, arquivo) {
+  const input = await app.achar('biblioteca-arquivo');
+  const dt = new (app.w.DataTransfer)();
+  dt.items.add(arquivo);
+  input.files = dt.files;
+  input.dispatchEvent(new (app.w.Event)('change', { bubbles: true }));
+}
+caso('biblioteca', async v => {
+  const app = await v.abrirApp();
+  const ids = await app.semear({ pins: { profissional: '2468' }, perfis: [{ apelido: 'Teste A', ligadas: ['preciso'] }, { apelido: 'Teste B', ligadas: ['preciso'] }] });
+  const A = ids['Teste A'], B = ids['Teste B'];
+  // a criança vê o pictograma nos cartões de fábrica
+  await app.T.telas.trocarPerfil(A);
+  await app.tocar('comunicar');
+  const img = app.q('comunicar-cartao-agua').querySelector('img');
+  v.ok(img && /simbolos\/agua\.webp$/.test(img.getAttribute('src')), 'o cartão Água mostra o pictograma ARASAAC');
+  await app.tocar('comunicar');
+  // escolher um símbolo pela busca sem acento
+  await abrirEditorDe(app, A);
+  await app.tocar('aba-comunicar');
+  await app.tocar('rapido-0-biblioteca');
+  await app.achar('biblioteca');
+  await app.digitar('biblioteca-busca', 'agua');
+  await app.achar('biblioteca-simbolo-agua');
+  v.ok(true, 'a busca "agua" acha "Água"');
+  await app.tocar('biblioteca-simbolo-agua');
+  await esperar(async () => (await app.T.api.lerPerfil(A)).rascunho.comunicar.cartoesRapidos[0].figura === 'simbolo:agua', 2000, 'figura escolhida');
+  v.ok(true, 'o símbolo escolhido vai para o cartão no rascunho');
+  // foto do perfil A, que identifica (padrão): fica só com A
+  await app.tocar('rapido-1-biblioteca');
+  await app.tocar('biblioteca-aba-imagens');
+  v.ok(app.q('biblioteca-identifica').checked === true, '"mostra uma criança" vem marcado');
+  await porFoto(app, await pngDeTeste(app, '#2A7778'));
+  await esperar(async () => (await app.T.loja.listar('midia')).length === 1, 4000, 'foto guardada');
+  const [[idMidia, midia]] = await app.T.loja.listar('midia');
+  v.igual([midia.dono, midia.identifica, midia.tipo], [A, true, 'jpeg'], 'a foto fica com dono Teste A, marcada como identificadora, recodificada em JPEG');
+  await esperar(async () => (await app.T.api.lerPerfil(A)).rascunho.comunicar.cartoesRapidos[1].figura === 'midia:' + idMidia, 2000, 'foto no cartão');
+  v.ok(true, 'a foto mandada vira a figura do cartão');
+  await app.tocar('rapido-2-biblioteca');
+  await app.tocar('biblioteca-aba-imagens');
+  await app.achar('biblioteca-midia-' + idMidia);
+  v.ok(true, 'a foto aparece em "Minhas imagens" de Teste A');
+  await app.tocar('biblioteca-cancelar');
+  // na biblioteca de B, a foto de A não aparece
+  await app.tocar('editor-voltar');
+  await app.tocar('editar-' + B);
+  await app.achar('editor');
+  await app.tocar('aba-comunicar');
+  await app.tocar('rapido-0-biblioteca');
+  await app.tocar('biblioteca-aba-imagens');
+  await dormir(200);
+  v.ok(!app.existe('biblioteca-midia-' + idMidia), 'a imagem de Teste A não aparece na biblioteca de Teste B');
 });
 
 /* ---------- Tarefa 16: Eu Preciso e Comunicar ---------- */
@@ -845,6 +915,9 @@ caso('rotina', async v => {
   const opcao = app.q('rotina-escolha').querySelector('button');
   const novoTexto = opcao.textContent;
   await app.tocar(opcao);
+  await dormir(150);
+  v.ok(!/Mudou/.test(app.q('rotina-item-0').textContent), 'a escolha do adulto não vale com toque rápido (a criança não troca o item)');
+  await app.segurar(opcao, 1100);
   await esperar(() => /Mudou/.test(app.q('rotina-item-0').textContent), 2000, 'Mudou');
   v.ok(app.q('rotina-item-0').querySelector('s') && app.q('rotina-item-0').querySelector('s').textContent === 'Acordar',
     `o item trocado mostra "Mudou" e o antigo riscado (agora: ${novoTexto})`);

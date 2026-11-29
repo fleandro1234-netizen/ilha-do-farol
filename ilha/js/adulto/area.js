@@ -18,10 +18,13 @@ export function criarArea({ telas, loja, voltasPin, primeiraTela, abrirEditor, s
   const editor = opcoes.abrirEditor || abrirEditor || (id => abrirEditorPadrao({ telas, loja, perfilId: id, servico, voltar: () => mostrarArea('profissional') }));
 
   async function abrir(motivo) {
-    if (motivo === 'faixa') { const f = telas.faixa.ativa(); if (f) await mostrarArea(f.papel); return; }
+    // a janela que não tem a trava de escrita não grava nada, nem a contagem de PIN errado: sem área do adulto nela
+    if (loja.sobreposta) { telas.avisar('Feche a outra janela da Ilha para entrar na área do adulto.', 'segunda-janela-adulto'); return; }
     const semPin = !(await temPin(loja, 'profissional')) && !(await temPin(loja, 'responsavel'));
     if (semPin) { if (telas.app.modo === 'familia') await receberPerfil(); else await primeiraAbertura(); return; }
-    if (!telas.app.modo) { await primeiraAbertura(); return; }
+    // a área inteira (perfis, trocar PIN, apagar tudo) sempre pede o PIN, mesmo vindo da faixa
+    if (motivo === 'faixa') { const r = await pedirPin(telas, loja); if (r) await mostrarArea(r.papel); return; }
+    if (!telas.app.modo) { const r = await pedirPin(telas, loja); if (r) await primeiraAbertura(); return; }
     const r = await pedirPin(telas, loja);
     if (!r) return;
     const naCrianca = telas.app.perfilId && !['neutra', 'quem'].includes(telas.app.rota);

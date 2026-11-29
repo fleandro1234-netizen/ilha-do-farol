@@ -14,12 +14,15 @@ try {
   # varredura dos 20 itens no repositório inteiro; a única falha aceita é a do item 15 apontando só para a 0.4.2
   # em docs/jogo (que não vai nesta publicação e não muda nesta frente; o teste da casca proíbe innerHTML em ilha/)
   $json = Join-Path ([IO.Path]::GetTempPath()) "varre-ilha-v2.json"
+  Remove-Item $json -ErrorAction SilentlyContinue   # nunca ler o resultado de uma rodada velha
   py -3 -I "$HOME\.claude\skills\protocolo-criacao-sistema\scripts\varre_20_itens.py" --pasta "$raiz" --sem-rede --json $json
+  if ($LASTEXITCODE -gt 1 -or -not (Test-Path $json)) { throw "a varredura dos 20 itens não rodou." }
   $falhas = @(Get-Content $json -Raw | ConvertFrom-Json | Where-Object {
     $_.status -eq 'FALHA' -and -not ($_.num -eq 15 -and @($_.evid | Where-Object { $_ -notlike 'docs/jogo/*' }).Count -eq 0) })
   if ($falhas.Count) { throw "varredura dos 20 itens com falha na V2: item(ns) $($falhas.num -join ', ')." }
-  git diff --quiet HEAD -- ilha
-  if ($LASTEXITCODE -ne 0) { throw "há mudança não commitada em ilha/: commit e etiqueta antes de publicar." }
+  # o wrangler sobe a pasta inteira: nem mudança nem arquivo solto (não rastreado) em ilha/
+  $sujo = git status --porcelain -- ilha
+  if ($sujo) { throw "há mudança ou arquivo solto em ilha/: commit e etiqueta antes de publicar.`n$sujo" }
   if ($Subir) {
     $env:WRANGLER_SEND_METRICS = "false"
     npx -y wrangler@4.152.0 pages deploy ilha --project-name ilha-do-farol --branch main --commit-dirty=true --commit-message $Mensagem

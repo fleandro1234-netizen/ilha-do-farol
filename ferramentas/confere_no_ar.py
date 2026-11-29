@@ -17,15 +17,25 @@ RAIZ = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 ILHA = os.path.join(RAIZ, 'ilha')
 BASE = (sys.argv[1] if len(sys.argv) > 1 else 'https://ilha-do-farol.pages.dev').rstrip('/')
 
-CABECALHOS = {
-    'content-security-policy': "frame-ancestors 'none'",
-    'x-frame-options': 'DENY',
-    'x-content-type-options': 'nosniff',
-    'referrer-policy': 'no-referrer',
-    'permissions-policy': 'camera=()',
-    'strict-transport-security': 'max-age=31536000',
-    'cross-origin-opener-policy': 'same-origin',
-}
+NOMES = ['content-security-policy', 'x-frame-options', 'x-content-type-options', 'referrer-policy',
+         'permissions-policy', 'strict-transport-security', 'cross-origin-opener-policy']
+
+
+def cabecalhos_do_arquivo():
+    """Os 7 cabeçalhos do bloco /* do ilha/_headers, com o valor inteiro: o que vai ao ar tem de ser igual."""
+    valores, bloco = {}, None
+    for linha in open(os.path.join(ILHA, '_headers'), encoding='utf-8'):
+        if not linha.strip():
+            continue
+        if not linha[0].isspace():
+            bloco = linha.strip()
+        elif bloco == '/*' and ':' in linha:
+            k, v = linha.strip().split(':', 1)
+            valores[k.strip().lower()] = v.strip()
+    return {k: valores[k] for k in NOMES}
+
+
+CABECALHOS = cabecalhos_do_arquivo()
 
 
 def curl(url, destino=os.devnull):
@@ -67,9 +77,9 @@ def main():
     print(f'{iguais} de {len(caminhos)} arquivos no ar iguais aos locais')
     for pagina in ('/', '/js/principal.js'):
         codigo, _, cab = curl(f'{BASE}{pagina}')
-        for nome, trecho in CABECALHOS.items():
-            if trecho not in cab.get(nome, ''):
-                falhas.append(f'{pagina}: cabeçalho {nome} ausente ou sem "{trecho}"')
+        for nome, valor in CABECALHOS.items():
+            if cab.get(nome, '') != valor:
+                falhas.append(f'{pagina}: cabeçalho {nome} diferente do _headers (no ar: "{cab.get(nome, "")}")')
     host = BASE.split('://', 1)[1]
     codigo, para, _ = curl(f'http://{host}/')
     if codigo not in ('301', '302', '307', '308') or not para.startswith('https://'):

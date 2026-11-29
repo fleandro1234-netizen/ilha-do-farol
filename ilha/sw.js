@@ -3,7 +3,7 @@
    antes de valer, num cache só dela, então nunca há arquivos de versões diferentes misturados. A versão nova espera
    o "Atualizar agora" do adulto (ou a próxima abertura) e o cache velho sai depois da troca.
    A linha VERSAO é escrita por ferramentas/lista_recursos.mjs: muda sempre que muda algum arquivo do app. */
-const VERSAO = 'aefe8be74c10';
+const VERSAO = 'f057a95cc63d';
 const CACHE = 'ilha-v2-' + VERSAO;
 
 async function avisar(msg) {
@@ -23,7 +23,9 @@ async function guardarTudo() {
     for (const a of lista.arquivos) {
       const r = await fetch(a.caminho, { cache: 'reload' });
       if (!r.ok) throw new Error('arquivo ' + a.caminho + ' ' + r.status);
-      await cache.put(a.caminho, r);
+      // o Cloudflare manda /index.html para /: resposta redirecionada não pode responder a uma navegação
+      const limpa = r.redirected ? new Response(await r.blob(), { status: r.status, statusText: r.statusText, headers: r.headers }) : r;
+      await cache.put(a.caminho, limpa);
       feito++;
       if (feito === total || feito % 10 === 0) await avisar({ tipo: 'guardando', feito, total });
     }

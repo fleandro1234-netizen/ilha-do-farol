@@ -35,7 +35,11 @@ export function criarFaixa({ el: faixaEl, app, aoMudar }) {
       const botoes = visiveis.map(c => {
         const b = el('button', { type: 'button', class: 'controle-adulto', 'data-teste': 'faixa-' + c.id, 'aria-label': c.rotulo + ' (segure)' },
           el('span', { class: 'rotulo' }, c.rotulo));
-        return segurarParaValer(b, 1000, () => { Promise.resolve(c.fazer()).catch(e => { if (app.aoErroDaFaixa) app.aoErroDaFaixa(e); }); });
+        return segurarParaValer(b, 1000, () => {
+          const viva = faixa.ativa();
+          if (!viva || viva.papel !== papel || !pode(papel, c.acesso, perfil)) return; // a faixa venceu durante o segurar
+          Promise.resolve(c.fazer()).catch(e => { if (app.aoErroDaFaixa) app.aoErroDaFaixa(e); });
+        });
       });
       limpar(faixaEl).append(
         contagem,
