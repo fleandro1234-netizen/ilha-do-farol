@@ -10,7 +10,7 @@ export const FIGURAS_DA_ILHA = [
   ['arte:cartao-banheiro', 'Banheiro'], ['arte:cartao-dor', 'Dor'], ['arte:bau', 'Baú'], ['arte:estrela', 'Estrela'],
 ];
 
-export function editorDeCartoes({ cartoes, minimo = 0, maximo = 8, figuras = FIGURAS_DA_ILHA, dataTeste, aoMudar }) {
+export function editorDeCartoes({ cartoes, minimo = 0, maximo = 8, figuras = FIGURAS_DA_ILHA, dataTeste, aoMudar, escolherFigura }) {
   let lista = (cartoes || []).map(cartao);
   const raiz = el('div', { class: 'editor-cartoes', 'data-teste': dataTeste + '-cartoes' });
   const avisar = proxima => aoMudar(proxima.map(cartao));
@@ -26,7 +26,10 @@ export function editorDeCartoes({ cartoes, minimo = 0, maximo = 8, figuras = FIG
       raiz.append(el('div', { class: 'cartao-editor', 'data-teste': dataTeste + '-' + i },
         campo({ rotulo: 'Texto', tipo: 'texto', valor: item.texto, maximo: 40, dataTeste: dataTeste + '-' + i + '-texto', aoMudar: v => mudar('texto', v) }),
         campo({ rotulo: 'Tipo', tipo: 'opcao', valor: item.tipo, dataTeste: dataTeste + '-' + i + '-tipo', opcoes: [['recusa', 'Recusa'], ['pausa', 'Pausa'], ['ajuda', 'Ajuda'], ['necessidade', 'Necessidade'], ['outro', 'Outro']], aoMudar: v => mudar('tipo', v) }),
-        campo({ rotulo: 'Figura', tipo: 'opcao', valor: item.figura || '', dataTeste: dataTeste + '-' + i + '-figura', opcoes: opcoesFigura, aoMudar: v => mudar('figura', v || null) }),
+        el('div', { class: 'campo' },
+          campo({ rotulo: 'Figura', tipo: 'opcao', valor: item.figura || '', dataTeste: dataTeste + '-' + i + '-figura', opcoes: opcoesFigura, aoMudar: v => mudar('figura', v || null) }),
+          escolherFigura ? botao('Biblioteca', async () => { const referencia = await escolherFigura(item.figura || ''); if (referencia !== null) { mudar('figura', referencia || null); desenhar(); } }, { dataTeste: dataTeste + '-' + i + '-biblioteca' }) : null,
+        ),
         campo({ rotulo: 'Voz', tipo: 'opcao', valor: item.voz, dataTeste: dataTeste + '-' + i + '-voz', opcoes: [['padrao', 'Fala'], ['calado', 'Calado']], aoMudar: v => mudar('voz', v) }),
         el('div', { class: 'linha-botoes' },
           botao('Subir', () => { if (i) { [lista[i - 1], lista[i]] = [lista[i], lista[i - 1]]; avisar(lista); desenhar(); } }, { dataTeste: dataTeste + '-' + i + '-subir', desligado: i === 0 }),

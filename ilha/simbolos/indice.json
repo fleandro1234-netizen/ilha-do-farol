@@ -1,0 +1,1080 @@
+[
+  {
+    "id": "acabou",
+    "palavra": "Acabou",
+    "categoria": "essencial",
+    "arquivo": "acabou.webp",
+    "arasaac": 28429
+  },
+  {
+    "id": "achocolatado",
+    "palavra": "Achocolatado",
+    "categoria": "beber",
+    "arquivo": "achocolatado.webp",
+    "arasaac": 8503
+  },
+  {
+    "id": "acordar",
+    "palavra": "Acordar",
+    "categoria": "rotina",
+    "arquivo": "acordar.webp",
+    "arasaac": 8988
+  },
+  {
+    "id": "agitado",
+    "palavra": "Agitado",
+    "categoria": "sentimentos",
+    "arquivo": "agitado.webp",
+    "arasaac": 30391
+  },
+  {
+    "id": "agora",
+    "palavra": "Agora",
+    "categoria": "essencial",
+    "arquivo": "agora.webp",
+    "arasaac": 13026
+  },
+  {
+    "id": "agua",
+    "palavra": "Água",
+    "categoria": "cartoes",
+    "arquivo": "agua.webp",
+    "arasaac": 2248
+  },
+  {
+    "id": "ajuda",
+    "palavra": "Ajuda",
+    "categoria": "cartoes",
+    "arquivo": "ajuda.webp",
+    "arasaac": 12252
+  },
+  {
+    "id": "ali",
+    "palavra": "Ali",
+    "categoria": "essencial",
+    "arquivo": "ali.webp",
+    "arasaac": 5375
+  },
+  {
+    "id": "amiga",
+    "palavra": "Amiga",
+    "categoria": "pessoas",
+    "arquivo": "amiga.webp",
+    "arasaac": 8486
+  },
+  {
+    "id": "amigo",
+    "palavra": "Amigo",
+    "categoria": "pessoas",
+    "arquivo": "amigo.webp",
+    "arasaac": 8487
+  },
+  {
+    "id": "animado",
+    "palavra": "Animado",
+    "categoria": "sentimentos",
+    "arquivo": "animado.webp",
+    "arasaac": 35547
+  },
+  {
+    "id": "aqui",
+    "palavra": "Aqui",
+    "categoria": "essencial",
+    "arquivo": "aqui.webp",
+    "arasaac": 5382
+  },
+  {
+    "id": "arroz",
+    "palavra": "Arroz",
+    "categoria": "comer",
+    "arquivo": "arroz.webp",
+    "arasaac": 6911
+  },
+  {
+    "id": "avo",
+    "palavra": "Avó",
+    "categoria": "pessoas",
+    "arquivo": "avo.webp",
+    "arasaac": 2243
+  },
+  {
+    "id": "avo-homem",
+    "palavra": "Avô",
+    "categoria": "pessoas",
+    "arquivo": "avo-homem.webp",
+    "arasaac": 2244
+  },
+  {
+    "id": "balanco",
+    "palavra": "Balanço",
+    "categoria": "brincar",
+    "arquivo": "balanco.webp",
+    "arasaac": 4608
+  },
+  {
+    "id": "banana",
+    "palavra": "Banana",
+    "categoria": "comer",
+    "arquivo": "banana.webp",
+    "arasaac": 2530
+  },
+  {
+    "id": "banheiro",
+    "palavra": "Banheiro",
+    "categoria": "cartoes",
+    "arquivo": "banheiro.webp",
+    "arasaac": 5921
+  },
+  {
+    "id": "barriga",
+    "palavra": "Barriga",
+    "categoria": "corpo",
+    "arquivo": "barriga.webp",
+    "arasaac": 2786
+  },
+  {
+    "id": "batata",
+    "palavra": "Batata",
+    "categoria": "comer",
+    "arquivo": "batata.webp",
+    "arasaac": 2503
+  },
+  {
+    "id": "beber",
+    "palavra": "Beber",
+    "categoria": "essencial",
+    "arquivo": "beber.webp",
+    "arasaac": 2276
+  },
+  {
+    "id": "biscoito",
+    "palavra": "Biscoito",
+    "categoria": "comer",
+    "arquivo": "biscoito.webp",
+    "arasaac": 8295
+  },
+  {
+    "id": "blocos",
+    "palavra": "Blocos",
+    "categoria": "brincar",
+    "arquivo": "blocos.webp",
+    "arasaac": 4921
+  },
+  {
+    "id": "bola",
+    "palavra": "Bola",
+    "categoria": "brincar",
+    "arquivo": "bola.webp",
+    "arasaac": 2269
+  },
+  {
+    "id": "bolo",
+    "palavra": "Bolo",
+    "categoria": "comer",
+    "arquivo": "bolo.webp",
+    "arasaac": 2502
+  },
+  {
+    "id": "boneca",
+    "palavra": "Boneca",
+    "categoria": "brincar",
+    "arquivo": "boneca.webp",
+    "arasaac": 2482
+  },
+  {
+    "id": "bravo",
+    "palavra": "Bravo",
+    "categoria": "sentimentos",
+    "arquivo": "bravo.webp",
+    "arasaac": 35539
+  },
+  {
+    "id": "brincar",
+    "palavra": "Brincar",
+    "categoria": "brincar",
+    "arquivo": "brincar.webp",
+    "arasaac": 2439
+  },
+  {
+    "id": "cabeca",
+    "palavra": "Cabeça",
+    "categoria": "corpo",
+    "arquivo": "cabeca.webp",
+    "arasaac": 2673
+  },
+  {
+    "id": "calmo",
+    "palavra": "Calmo",
+    "categoria": "sentimentos",
+    "arquivo": "calmo.webp",
+    "arasaac": 31310
+  },
+  {
+    "id": "calor",
+    "palavra": "Calor",
+    "categoria": "corpo",
+    "arquivo": "calor.webp",
+    "arasaac": 35561
+  },
+  {
+    "id": "cansado",
+    "palavra": "Cansado",
+    "categoria": "sentimentos",
+    "arquivo": "cansado.webp",
+    "arasaac": 2314
+  },
+  {
+    "id": "carne",
+    "palavra": "Carne",
+    "categoria": "comer",
+    "arquivo": "carne.webp",
+    "arasaac": 2316
+  },
+  {
+    "id": "carrinho",
+    "palavra": "Carrinho",
+    "categoria": "brincar",
+    "arquivo": "carrinho.webp",
+    "arasaac": 5948
+  },
+  {
+    "id": "carro",
+    "palavra": "Carro",
+    "categoria": "lugares",
+    "arquivo": "carro.webp",
+    "arasaac": 2339
+  },
+  {
+    "id": "casa",
+    "palavra": "Casa",
+    "categoria": "lugares",
+    "arquivo": "casa.webp",
+    "arasaac": 2317
+  },
+  {
+    "id": "casinha",
+    "palavra": "Casinha",
+    "categoria": "brincar",
+    "arquivo": "casinha.webp",
+    "arasaac": 33988
+  },
+  {
+    "id": "celular",
+    "palavra": "Celular",
+    "categoria": "brincar",
+    "arquivo": "celular.webp",
+    "arasaac": 25269
+  },
+  {
+    "id": "cha",
+    "palavra": "Chá",
+    "categoria": "beber",
+    "arquivo": "cha.webp",
+    "arasaac": 2429
+  },
+  {
+    "id": "chocolate",
+    "palavra": "Chocolate",
+    "categoria": "comer",
+    "arquivo": "chocolate.webp",
+    "arasaac": 2334
+  },
+  {
+    "id": "clinica",
+    "palavra": "Clínica",
+    "categoria": "lugares",
+    "arquivo": "clinica.webp",
+    "arasaac": 6523
+  },
+  {
+    "id": "com-medo",
+    "palavra": "Com medo",
+    "categoria": "sentimentos",
+    "arquivo": "com-medo.webp",
+    "arasaac": 10261
+  },
+  {
+    "id": "comer",
+    "palavra": "Comer",
+    "categoria": "essencial",
+    "arquivo": "comer.webp",
+    "arasaac": 2349
+  },
+  {
+    "id": "comida",
+    "palavra": "Comida",
+    "categoria": "comer",
+    "arquivo": "comida.webp",
+    "arasaac": 4610
+  },
+  {
+    "id": "consultorio",
+    "palavra": "Consultório",
+    "categoria": "lugares",
+    "arquivo": "consultorio.webp",
+    "arasaac": 38875
+  },
+  {
+    "id": "copo",
+    "palavra": "Copo",
+    "categoria": "beber",
+    "arquivo": "copo.webp",
+    "arasaac": 2356
+  },
+  {
+    "id": "cozinha",
+    "palavra": "Cozinha",
+    "categoria": "lugares",
+    "arquivo": "cozinha.webp",
+    "arasaac": 5965
+  },
+  {
+    "id": "cuidador",
+    "palavra": "Cuidador",
+    "categoria": "pessoas",
+    "arquivo": "cuidador.webp",
+    "arasaac": 7163
+  },
+  {
+    "id": "dar",
+    "palavra": "Dar",
+    "categoria": "essencial",
+    "arquivo": "dar.webp",
+    "arasaac": 17038
+  },
+  {
+    "id": "de-novo",
+    "palavra": "De novo",
+    "categoria": "essencial",
+    "arquivo": "de-novo.webp",
+    "arasaac": 37163
+  },
+  {
+    "id": "dente",
+    "palavra": "Dente",
+    "categoria": "corpo",
+    "arquivo": "dente.webp",
+    "arasaac": 10267
+  },
+  {
+    "id": "depois",
+    "palavra": "Depois",
+    "categoria": "essencial",
+    "arquivo": "depois.webp",
+    "arasaac": 13080
+  },
+  {
+    "id": "desenhar",
+    "palavra": "Desenhar",
+    "categoria": "brincar",
+    "arquivo": "desenhar.webp",
+    "arasaac": 5506
+  },
+  {
+    "id": "dor",
+    "palavra": "Dor",
+    "categoria": "cartoes",
+    "arquivo": "dor.webp",
+    "arasaac": 2367
+  },
+  {
+    "id": "dormir",
+    "palavra": "Dormir",
+    "categoria": "rotina",
+    "arquivo": "dormir.webp",
+    "arasaac": 2369
+  },
+  {
+    "id": "envergonhado",
+    "palavra": "Envergonhado",
+    "categoria": "sentimentos",
+    "arquivo": "envergonhado.webp",
+    "arasaac": 6922
+  },
+  {
+    "id": "escola",
+    "palavra": "Escola",
+    "categoria": "lugares",
+    "arquivo": "escola.webp",
+    "arasaac": 3082
+  },
+  {
+    "id": "escorregador",
+    "palavra": "Escorregador",
+    "categoria": "brincar",
+    "arquivo": "escorregador.webp",
+    "arasaac": 4759
+  },
+  {
+    "id": "escovar-os-dentes",
+    "palavra": "Escovar os dentes",
+    "categoria": "rotina",
+    "arquivo": "escovar-os-dentes.webp",
+    "arasaac": 2326
+  },
+  {
+    "id": "eu",
+    "palavra": "Eu",
+    "categoria": "essencial",
+    "arquivo": "eu.webp",
+    "arasaac": 2617
+  },
+  {
+    "id": "familia",
+    "palavra": "Família",
+    "categoria": "pessoas",
+    "arquivo": "familia.webp",
+    "arasaac": 2392
+  },
+  {
+    "id": "farmacia",
+    "palavra": "Farmácia",
+    "categoria": "lugares",
+    "arquivo": "farmacia.webp",
+    "arasaac": 3313
+  },
+  {
+    "id": "fazer",
+    "palavra": "Fazer",
+    "categoria": "essencial",
+    "arquivo": "fazer.webp",
+    "arasaac": 11749
+  },
+  {
+    "id": "feijao",
+    "palavra": "Feijão",
+    "categoria": "comer",
+    "arquivo": "feijao.webp",
+    "arasaac": 3294
+  },
+  {
+    "id": "feliz",
+    "palavra": "Feliz",
+    "categoria": "sentimentos",
+    "arquivo": "feliz.webp",
+    "arasaac": 9907
+  },
+  {
+    "id": "fome",
+    "palavra": "Fome",
+    "categoria": "corpo",
+    "arquivo": "fome.webp",
+    "arasaac": 35559
+  },
+  {
+    "id": "frango",
+    "palavra": "Frango",
+    "categoria": "comer",
+    "arquivo": "frango.webp",
+    "arasaac": 2533
+  },
+  {
+    "id": "frio",
+    "palavra": "Frio",
+    "categoria": "corpo",
+    "arquivo": "frio.webp",
+    "arasaac": 4652
+  },
+  {
+    "id": "fruta",
+    "palavra": "Fruta",
+    "categoria": "comer",
+    "arquivo": "fruta.webp",
+    "arasaac": 4653
+  },
+  {
+    "id": "garrafa",
+    "palavra": "Garrafa",
+    "categoria": "beber",
+    "arquivo": "garrafa.webp",
+    "arasaac": 2288
+  },
+  {
+    "id": "gostar",
+    "palavra": "Gostar",
+    "categoria": "essencial",
+    "arquivo": "gostar.webp",
+    "arasaac": 2418
+  },
+  {
+    "id": "hospital",
+    "palavra": "Hospital",
+    "categoria": "lugares",
+    "arquivo": "hospital.webp",
+    "arasaac": 3116
+  },
+  {
+    "id": "iogurte",
+    "palavra": "Iogurte",
+    "categoria": "comer",
+    "arquivo": "iogurte.webp",
+    "arasaac": 2618
+  },
+  {
+    "id": "ir",
+    "palavra": "Ir",
+    "categoria": "essencial",
+    "arquivo": "ir.webp",
+    "arasaac": 2432
+  },
+  {
+    "id": "ir-a-escola",
+    "palavra": "Ir à escola",
+    "categoria": "rotina",
+    "arquivo": "ir-a-escola.webp",
+    "arasaac": 36473
+  },
+  {
+    "id": "irma",
+    "palavra": "Irmã",
+    "categoria": "pessoas",
+    "arquivo": "irma.webp",
+    "arasaac": 2422
+  },
+  {
+    "id": "irmao",
+    "palavra": "Irmão",
+    "categoria": "pessoas",
+    "arquivo": "irmao.webp",
+    "arasaac": 2423
+  },
+  {
+    "id": "junto",
+    "palavra": "Junto",
+    "categoria": "essencial",
+    "arquivo": "junto.webp",
+    "arasaac": 5367
+  },
+  {
+    "id": "lanchar",
+    "palavra": "Lanchar",
+    "categoria": "rotina",
+    "arquivo": "lanchar.webp",
+    "arasaac": 4694
+  },
+  {
+    "id": "lanche",
+    "palavra": "Lanche",
+    "categoria": "comer",
+    "arquivo": "lanche.webp",
+    "arasaac": 4695
+  },
+  {
+    "id": "legal",
+    "palavra": "Legal",
+    "categoria": "essencial",
+    "arquivo": "legal.webp",
+    "arasaac": 4581
+  },
+  {
+    "id": "leite",
+    "palavra": "Leite",
+    "categoria": "beber",
+    "arquivo": "leite.webp",
+    "arasaac": 2445
+  },
+  {
+    "id": "livro",
+    "palavra": "Livro",
+    "categoria": "brincar",
+    "arquivo": "livro.webp",
+    "arasaac": 2450
+  },
+  {
+    "id": "maca",
+    "palavra": "Maçã",
+    "categoria": "comer",
+    "arquivo": "maca.webp",
+    "arasaac": 2462
+  },
+  {
+    "id": "macarrao",
+    "palavra": "Macarrão",
+    "categoria": "comer",
+    "arquivo": "macarrao.webp",
+    "arasaac": 2455
+  },
+  {
+    "id": "machucado",
+    "palavra": "Machucado",
+    "categoria": "corpo",
+    "arquivo": "machucado.webp",
+    "arasaac": 5484
+  },
+  {
+    "id": "mae",
+    "palavra": "Mãe",
+    "categoria": "pessoas",
+    "arquivo": "mae.webp",
+    "arasaac": 2458
+  },
+  {
+    "id": "mais",
+    "palavra": "Mais",
+    "categoria": "essencial",
+    "arquivo": "mais.webp",
+    "arasaac": 3220
+  },
+  {
+    "id": "mais-tempo",
+    "palavra": "Mais tempo",
+    "categoria": "cartoes",
+    "arquivo": "mais-tempo.webp",
+    "arasaac": 39393
+  },
+  {
+    "id": "mao",
+    "palavra": "Mão",
+    "categoria": "corpo",
+    "arquivo": "mao.webp",
+    "arasaac": 2928
+  },
+  {
+    "id": "massinha",
+    "palavra": "Massinha",
+    "categoria": "brincar",
+    "arquivo": "massinha.webp",
+    "arasaac": 2529
+  },
+  {
+    "id": "medico",
+    "palavra": "Médico",
+    "categoria": "pessoas",
+    "arquivo": "medico.webp",
+    "arasaac": 2467
+  },
+  {
+    "id": "mercado",
+    "palavra": "Mercado",
+    "categoria": "lugares",
+    "arquivo": "mercado.webp",
+    "arasaac": 32942
+  },
+  {
+    "id": "meu",
+    "palavra": "Meu",
+    "categoria": "essencial",
+    "arquivo": "meu.webp",
+    "arasaac": 12264
+  },
+  {
+    "id": "musica",
+    "palavra": "Música",
+    "categoria": "brincar",
+    "arquivo": "musica.webp",
+    "arasaac": 11311
+  },
+  {
+    "id": "nao",
+    "palavra": "Não",
+    "categoria": "essencial",
+    "arquivo": "nao.webp",
+    "arasaac": 5525
+  },
+  {
+    "id": "nao-quero",
+    "palavra": "Não quero",
+    "categoria": "cartoes",
+    "arquivo": "nao-quero.webp",
+    "arasaac": 6156
+  },
+  {
+    "id": "nao-sei",
+    "palavra": "Não sei",
+    "categoria": "sentimentos",
+    "arquivo": "nao-sei.webp",
+    "arasaac": 7180
+  },
+  {
+    "id": "o-que",
+    "palavra": "O quê",
+    "categoria": "essencial",
+    "arquivo": "o-que.webp",
+    "arasaac": 22620
+  },
+  {
+    "id": "obrigado",
+    "palavra": "Obrigado",
+    "categoria": "essencial",
+    "arquivo": "obrigado.webp",
+    "arasaac": 8129
+  },
+  {
+    "id": "oi",
+    "palavra": "Oi",
+    "categoria": "essencial",
+    "arquivo": "oi.webp",
+    "arasaac": 6522
+  },
+  {
+    "id": "olha",
+    "palavra": "Olha",
+    "categoria": "essencial",
+    "arquivo": "olha.webp",
+    "arasaac": 6564
+  },
+  {
+    "id": "onde",
+    "palavra": "Onde",
+    "categoria": "essencial",
+    "arquivo": "onde.webp",
+    "arasaac": 7764
+  },
+  {
+    "id": "ouvido",
+    "palavra": "Ouvido",
+    "categoria": "corpo",
+    "arquivo": "ouvido.webp",
+    "arasaac": 39498
+  },
+  {
+    "id": "ovo",
+    "palavra": "Ovo",
+    "categoria": "comer",
+    "arquivo": "ovo.webp",
+    "arasaac": 2427
+  },
+  {
+    "id": "padaria",
+    "palavra": "Padaria",
+    "categoria": "lugares",
+    "arquivo": "padaria.webp",
+    "arasaac": 2864
+  },
+  {
+    "id": "pai",
+    "palavra": "Pai",
+    "categoria": "pessoas",
+    "arquivo": "pai.webp",
+    "arasaac": 2497
+  },
+  {
+    "id": "pao",
+    "palavra": "Pão",
+    "categoria": "comer",
+    "arquivo": "pao.webp",
+    "arasaac": 2494
+  },
+  {
+    "id": "pare",
+    "palavra": "Pare",
+    "categoria": "essencial",
+    "arquivo": "pare.webp",
+    "arasaac": 7196
+  },
+  {
+    "id": "parque",
+    "palavra": "Parque",
+    "categoria": "brincar",
+    "arquivo": "parque.webp",
+    "arasaac": 2859
+  },
+  {
+    "id": "passear",
+    "palavra": "Passear",
+    "categoria": "rotina",
+    "arquivo": "passear.webp",
+    "arasaac": 8649
+  },
+  {
+    "id": "pausa",
+    "palavra": "Pausa",
+    "categoria": "cartoes",
+    "arquivo": "pausa.webp",
+    "arasaac": 36109
+  },
+  {
+    "id": "pe",
+    "palavra": "Pé",
+    "categoria": "corpo",
+    "arquivo": "pe.webp",
+    "arasaac": 2841
+  },
+  {
+    "id": "peixe",
+    "palavra": "Peixe",
+    "categoria": "comer",
+    "arquivo": "peixe.webp",
+    "arasaac": 2520
+  },
+  {
+    "id": "pintar",
+    "palavra": "Pintar",
+    "categoria": "brincar",
+    "arquivo": "pintar.webp",
+    "arasaac": 2348
+  },
+  {
+    "id": "pipoca",
+    "palavra": "Pipoca",
+    "categoria": "comer",
+    "arquivo": "pipoca.webp",
+    "arasaac": 5534
+  },
+  {
+    "id": "por-favor",
+    "palavra": "Por favor",
+    "categoria": "essencial",
+    "arquivo": "por-favor.webp",
+    "arasaac": 8194
+  },
+  {
+    "id": "pracinha",
+    "palavra": "Pracinha",
+    "categoria": "lugares",
+    "arquivo": "pracinha.webp",
+    "arasaac": 2859
+  },
+  {
+    "id": "preocupado",
+    "palavra": "Preocupado",
+    "categoria": "sentimentos",
+    "arquivo": "preocupado.webp",
+    "arasaac": 26985
+  },
+  {
+    "id": "professor",
+    "palavra": "Professor",
+    "categoria": "pessoas",
+    "arquivo": "professor.webp",
+    "arasaac": 2457
+  },
+  {
+    "id": "professora",
+    "palavra": "Professora",
+    "categoria": "pessoas",
+    "arquivo": "professora.webp",
+    "arasaac": 2456
+  },
+  {
+    "id": "psicologa",
+    "palavra": "Psicóloga",
+    "categoria": "pessoas",
+    "arquivo": "psicologa.webp",
+    "arasaac": 11350
+  },
+  {
+    "id": "quarto",
+    "palavra": "Quarto",
+    "categoria": "lugares",
+    "arquivo": "quarto.webp",
+    "arasaac": 5988
+  },
+  {
+    "id": "quebra-cabeca",
+    "palavra": "Quebra-cabeça",
+    "categoria": "brincar",
+    "arquivo": "quebra-cabeca.webp",
+    "arasaac": 2540
+  },
+  {
+    "id": "queijo",
+    "palavra": "Queijo",
+    "categoria": "comer",
+    "arquivo": "queijo.webp",
+    "arasaac": 2541
+  },
+  {
+    "id": "quem",
+    "palavra": "Quem",
+    "categoria": "essencial",
+    "arquivo": "quem.webp",
+    "arasaac": 9853
+  },
+  {
+    "id": "quero",
+    "palavra": "Quero",
+    "categoria": "essencial",
+    "arquivo": "quero.webp",
+    "arasaac": 5441
+  },
+  {
+    "id": "refrigerante",
+    "palavra": "Refrigerante",
+    "categoria": "beber",
+    "arquivo": "refrigerante.webp",
+    "arasaac": 4732
+  },
+  {
+    "id": "restaurante",
+    "palavra": "Restaurante",
+    "categoria": "lugares",
+    "arquivo": "restaurante.webp",
+    "arasaac": 10283
+  },
+  {
+    "id": "rua",
+    "palavra": "Rua",
+    "categoria": "lugares",
+    "arquivo": "rua.webp",
+    "arasaac": 2299
+  },
+  {
+    "id": "sala",
+    "palavra": "Sala",
+    "categoria": "lugares",
+    "arquivo": "sala.webp",
+    "arasaac": 6211
+  },
+  {
+    "id": "salada",
+    "palavra": "Salada",
+    "categoria": "comer",
+    "arquivo": "salada.webp",
+    "arasaac": 2377
+  },
+  {
+    "id": "salgadinho",
+    "palavra": "Salgadinho",
+    "categoria": "comer",
+    "arquivo": "salgadinho.webp",
+    "arasaac": 5400
+  },
+  {
+    "id": "se-vestir",
+    "palavra": "Se vestir",
+    "categoria": "rotina",
+    "arquivo": "se-vestir.webp",
+    "arasaac": 36572
+  },
+  {
+    "id": "sede",
+    "palavra": "Sede",
+    "categoria": "corpo",
+    "arquivo": "sede.webp",
+    "arasaac": 7273
+  },
+  {
+    "id": "seu",
+    "palavra": "Seu",
+    "categoria": "essencial",
+    "arquivo": "seu.webp",
+    "arasaac": 12272
+  },
+  {
+    "id": "sim",
+    "palavra": "Sim",
+    "categoria": "essencial",
+    "arquivo": "sim.webp",
+    "arasaac": 5584
+  },
+  {
+    "id": "sono",
+    "palavra": "Sono",
+    "categoria": "corpo",
+    "arquivo": "sono.webp",
+    "arasaac": 37682
+  },
+  {
+    "id": "sopa",
+    "palavra": "Sopa",
+    "categoria": "comer",
+    "arquivo": "sopa.webp",
+    "arasaac": 2573
+  },
+  {
+    "id": "sozinho",
+    "palavra": "Sozinho",
+    "categoria": "essencial",
+    "arquivo": "sozinho.webp",
+    "arasaac": 39247
+  },
+  {
+    "id": "suco",
+    "palavra": "Suco",
+    "categoria": "beber",
+    "arquivo": "suco.webp",
+    "arasaac": 11461
+  },
+  {
+    "id": "surpreso",
+    "palavra": "Surpreso",
+    "categoria": "sentimentos",
+    "arquivo": "surpreso.webp",
+    "arasaac": 35529
+  },
+  {
+    "id": "tablet",
+    "palavra": "Tablet",
+    "categoria": "brincar",
+    "arquivo": "tablet.webp",
+    "arasaac": 9165
+  },
+  {
+    "id": "tchau",
+    "palavra": "Tchau",
+    "categoria": "essencial",
+    "arquivo": "tchau.webp",
+    "arasaac": 6028
+  },
+  {
+    "id": "ter",
+    "palavra": "Ter",
+    "categoria": "essencial",
+    "arquivo": "ter.webp",
+    "arasaac": 7271
+  },
+  {
+    "id": "tia",
+    "palavra": "Tia",
+    "categoria": "pessoas",
+    "arquivo": "tia.webp",
+    "arasaac": 30271
+  },
+  {
+    "id": "tio",
+    "palavra": "Tio",
+    "categoria": "pessoas",
+    "arquivo": "tio.webp",
+    "arasaac": 30255
+  },
+  {
+    "id": "tomar-banho",
+    "palavra": "Tomar banho",
+    "categoria": "rotina",
+    "arquivo": "tomar-banho.webp",
+    "arasaac": 2271
+  },
+  {
+    "id": "tomar-cafe",
+    "palavra": "Tomar café",
+    "categoria": "rotina",
+    "arquivo": "tomar-cafe.webp",
+    "arasaac": 7012
+  },
+  {
+    "id": "triste",
+    "palavra": "Triste",
+    "categoria": "sentimentos",
+    "arquivo": "triste.webp",
+    "arasaac": 2606
+  },
+  {
+    "id": "ver",
+    "palavra": "Ver",
+    "categoria": "essencial",
+    "arquivo": "ver.webp",
+    "arasaac": 2474
+  },
+  {
+    "id": "video-game",
+    "palavra": "Videogame",
+    "categoria": "brincar",
+    "arquivo": "video-game.webp",
+    "arasaac": 21945
+  },
+  {
+    "id": "vitamina",
+    "palavra": "Vitamina",
+    "categoria": "beber",
+    "arquivo": "vitamina.webp",
+    "arasaac": 35795
+  },
+  {
+    "id": "voce",
+    "palavra": "Você",
+    "categoria": "essencial",
+    "arquivo": "voce.webp",
+    "arasaac": 2608
+  }
+]

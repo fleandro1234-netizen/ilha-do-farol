@@ -1,0 +1,4 @@
+body{font-family:system-ui,sans-serif;margin:12px}h1{font-size:14px}
+#folha{display:grid;grid-template-columns:repeat(auto-fill,minmax(92px,1fr));gap:6px}
+figure{margin:0;border:1px solid #ccc;border-radius:8px;padding:4px;text-align:center;font-size:11px}
+figure img{width:64px;height:64px}figcaption b{display:block}

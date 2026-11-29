@@ -23,15 +23,15 @@ export const ESQ_CARTAO = {
 
 export function cartao(c) { return sanear(ESQ_CARTAO, c); }
 
-// Cartões de fábrica. As figuras são da arte da Ilha; a chave que ainda não tem arte usa o desenho de reserva.
+// Cartões de fábrica. Figura da arte da Ilha quando ela existe; senão, o pictograma ARASAAC.
 export const CARTOES = {
   naoQuero: cartao({ id: 'naoQuero', texto: 'Não quero', tipo: 'recusa', figura: 'arte:carta-naoobrigado' }),
   pausa: cartao({ id: 'pausa', texto: 'Pausa', tipo: 'pausa', figura: 'arte:ferramenta-onda' }),
   ajuda: cartao({ id: 'ajuda', texto: 'Me ajuda', tipo: 'ajuda', figura: 'arte:carta-ajuda' }),
-  maisTempo: cartao({ id: 'maisTempo', texto: 'Mais tempo', tipo: 'outro', figura: 'arte:ferr-tempo' }),
-  agua: cartao({ id: 'agua', texto: 'Água', tipo: 'necessidade', figura: 'arte:cartao-agua' }),
-  banheiro: cartao({ id: 'banheiro', texto: 'Banheiro', tipo: 'necessidade', figura: 'arte:cartao-banheiro' }),
-  dor: cartao({ id: 'dor', texto: 'Dor', tipo: 'necessidade', figura: 'arte:cartao-dor' }),
+  maisTempo: cartao({ id: 'maisTempo', texto: 'Mais tempo', tipo: 'outro', figura: 'simbolo:mais-tempo' }),
+  agua: cartao({ id: 'agua', texto: 'Água', tipo: 'necessidade', figura: 'simbolo:agua' }),
+  banheiro: cartao({ id: 'banheiro', texto: 'Banheiro', tipo: 'necessidade', figura: 'simbolo:banheiro' }),
+  dor: cartao({ id: 'dor', texto: 'Dor', tipo: 'necessidade', figura: 'simbolo:dor' }),
 };
 
 export const PAINEL_RAPIDO_PADRAO = ['naoQuero', 'pausa', 'ajuda', 'agua', 'banheiro', 'dor'];
