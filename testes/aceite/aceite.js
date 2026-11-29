@@ -147,6 +147,7 @@ async function rodarCaso(c) {
     await c.fn(v);
     for (const a of v.apps) {
       try { v.ok(a.violacoes() === 0, `0 violação de CSP em ${a.banco} (veio ${a.violacoes()})`); } catch (e) { /* quadro fechado */ }
+      try { const er = a.w.__ilhaTeste.erros || []; v.ok(er.length === 0, `0 erro de JavaScript em ${a.banco}` + (er.length ? ': ' + er.join(' | ').slice(0, 300) : '')); } catch (e) { /* quadro fechado */ }
     }
   } catch (e) {
     v.falhas.push('erro: ' + (e && e.stack || e));
@@ -294,6 +295,7 @@ caso('camadas', async v => {
   const app = await v.abrirApp();
   const ids = await app.semear({ perfis: [{ apelido: 'Teste A', ligadas: [CONTADOR, 'comoestou', 'tesouro'] }] });
   await app.T.telas.trocarPerfil(ids['Teste A']);
+  await app.d.fonts.ready; // a largura do botão muda quando a Lexend termina de carregar
   const r0 = app.rect('comunicar');
   const mesmo = r => Math.abs(r.x - r0.x) <= 1 && Math.abs(r.y - r0.y) <= 1 && Math.abs(r.width - r0.width) <= 1 && Math.abs(r.height - r0.height) <= 1;
   v.ok(!cruza(r0, app.rect('area')), 'o Comunicar não cruza a área no painel');
@@ -463,6 +465,9 @@ caso('perfis', async v => {
   app.q('novo-partida').value = 'rotinaFichas';
   app.q('novo-partida').dispatchEvent(new (app.w.Event)('change', { bubbles: true }));
   await app.tocar('novo-criar');
+  await app.achar('editor');
+  v.ok(true, '"Criar" abre o editor do perfil novo');
+  await app.tocar('editor-voltar');
   await app.achar('area-perfis');
   const perfis = await app.T.api.listarPerfis();
   v.igual(perfis.map(p => [p.apelido, p.personagem, p.publicado]), [['Teste A', 'tuca', false]], 'perfil criado, ainda não publicado');
@@ -770,6 +775,97 @@ caso('tesouro', async v => {
   await app.segurar('faixa-comecar-tempo', 1100);
   await esperar(() => estadoDe(app, 'tempo') && estadoDe(app, 'tempo').timer, 2000, 'tempo começado');
   v.igual(estadoDe(app, 'tempo').timer.duracaoMs, 5 * 60000, '"Começar o tempo" do Tesouro liga o Meu Tempo com a duração do item');
+});
+
+caso('editor-tesouro', async v => {
+  const app = await v.abrirApp();
+  const ids = await app.semear({ pins: { profissional: '2468' }, perfis: [{ apelido: 'Teste A', ligadas: ['tesouro'] }] });
+  const A = ids['Teste A'];
+  await abrirEditorDe(app, A);
+  await app.tocar('aba-tesouro');
+  await app.achar('tesouro-editor');
+  v.ok(app.q('tesouro-permitirRetirar').checked === false, '"Permitir retirar ficha" vem desligado');
+  await app.digitar('tesouro-alvo', 'TESTE-ALVO-123');
+  await app.tocar('tesouro-item-adicionar');
+  await app.digitar('tesouro-item-0-texto', 'Blocos');
+  await app.tocar('tesouro-simbolo-arte:estrela');
+  await esperar(async () => { const c = (await app.T.api.lerPerfil(A)).rascunho.cfg.tesouro; return c.catalogo.length === 1 && c.catalogo[0].texto === 'Blocos' && c.simbolo === 'arte:estrela'; }, 2000, 'rascunho');
+  v.ok(app.q('tesouro-simbolo-arte:estrela').getAttribute('aria-checked') === 'true', 'a escolha do símbolo aparece marcada');
+  await app.tocar('publicar');
+  await app.tocar('publicar-confirmar');
+  await app.achar('publicado-ok');
+  app.T.telas.fecharCamadaAdulto();
+  await app.T.telas.trocarPerfil(A);
+  await app.tocar('abrir-tesouro');
+  await app.tocar('tesouro-escolher');
+  await app.achar('tesouro-catalogo');
+  v.ok(/Blocos/.test(app.q('tesouro-catalogo').textContent), 'o item criado no editor aparece para a criança escolher');
+  v.ok(!app.d.documentElement.outerHTML.includes('TESTE-ALVO-123'), 'o alvo escrito no editor não chega à criança');
+});
+
+caso('editor-abas', async v => {
+  const app = await v.abrirApp();
+  const ids = await app.semear({ pins: { profissional: '2468' }, perfis: [{ apelido: 'Teste A', ligadas: ['tesouro', 'rotina', 'preciso', 'tempo'] }] });
+  await abrirEditorDe(app, ids['Teste A']);
+  for (const aba of ['ferramentas', 'comunicar', 'aparencia', 'tesouro', 'rotina', 'preciso', 'tempo', 'familia', 'versoes']) {
+    await app.tocar('aba-' + aba);
+    await dormir(80);
+    v.ok(app.q('aba-' + aba).classList.contains('ativa') && app.existe('editor'), 'a aba ' + aba + ' abre');
+  }
+  await app.tocar('aba-aparencia');
+  const faixa = app.q('ap-cartao-grande');
+  faixa.value = '0'; faixa.dispatchEvent(new (app.w.Event)('input', { bubbles: true }));
+  await esperar(async () => (await app.T.api.lerPerfil(ids['Teste A'])).rascunho.aparencia.cartaoGrandeMs === 0, 2000, 'cartão grande 0');
+  v.ok(true, 'o campo de faixa da Aparência grava no rascunho');
+});
+
+/* ---------- Tarefa 19: Minha Rotina ---------- */
+const restante = (app, t) => Math.max(0, t.duracaoMs + t.extensoesMs - (app.T.agora() - t.inicio - t.pausadoTotalMs));
+caso('rotina', async v => {
+  const app = await v.abrirApp();
+  const ids = await app.semear({ modo: 'familia', pins: { responsavel: '1357' }, perfis: [
+    { apelido: 'Teste A', ligadas: ['rotina', 'tempo'] },
+  ] });
+  await app.recarregar();
+  // aceite 3: timer com 90 s restantes, mudar a rotina, o timer continua de onde estava
+  await app.T.telas.mudar('tempo', 'comecar', { ms: 120000 });
+  app.T.adiantar(30000);
+  const timerAntes = structuredClone(estadoDe(app, 'tempo').timer);
+  const antes = restante(app, timerAntes);
+  const t0 = performance.now();
+  v.ok(Math.abs(antes - 90000) <= 1000, `timer com ${Math.round(antes / 1000)} s restantes`);
+  await app.tocar('abrir-rotina');
+  await app.achar('rotina-item-0');
+  v.ok(/Acordar/.test(app.q('rotina-item-0').textContent), 'rotina de fábrica: Acordar primeiro');
+  await app.segurar('adulto', 1700);
+  await app.pin('1357');
+  await app.achar('faixa-trocar-item');
+  await app.segurar('faixa-trocar-item', 1100);
+  await app.achar('rotina-escolha');
+  const opcao = app.q('rotina-escolha').querySelector('button');
+  const novoTexto = opcao.textContent;
+  await app.tocar(opcao);
+  await esperar(() => /Mudou/.test(app.q('rotina-item-0').textContent), 2000, 'Mudou');
+  v.ok(app.q('rotina-item-0').querySelector('s') && app.q('rotina-item-0').querySelector('s').textContent === 'Acordar',
+    `o item trocado mostra "Mudou" e o antigo riscado (agora: ${novoTexto})`);
+  const timerDepois = estadoDe(app, 'tempo').timer;
+  const depois = restante(app, timerDepois);
+  const passou = performance.now() - t0;
+  v.ok(timerDepois.inicio === timerAntes.inicio && timerDepois.duracaoMs === timerAntes.duracaoMs && Math.abs((antes - depois) - passou) <= 1000,
+    `aceite 3: mudar a rotina não reiniciou o timer (mesmo início; ${Math.round(antes / 1000)} s para ${Math.round(depois / 1000)} s em ${Math.round(passou / 1000)} s de relógio)`);
+  await app.segurar('faixa-feito', 1100);
+  await esperar(() => /Feito/.test(app.q('rotina-item-0').textContent), 2000, 'feito');
+  v.ok(app.q('rotina-item-1').classList.contains('agora'), '"Feito" no primeiro: o segundo vira o agora');
+  // vista "agora e depois" fala com as frases gravadas da 0.4.2
+  const reg = await app.T.api.lerPerfil(ids['Teste A']);
+  const { sobrepor } = await import('/ilha/js/nucleo/loja.js');
+  const rascunho = structuredClone(reg.rascunho);
+  rascunho.cfg.rotina.vista = 'agoraDepois';
+  await app.T.telas.trocarPerfil(ids['Teste A'], { previa: { papel: 'crianca', loja: sobrepor(app.T.loja), perfil: rascunho } });
+  await app.tocar('abrir-rotina');
+  await app.tocar('rotina-agora');
+  await esperar(() => /^Primeiro: /.test(app.q('legenda').textContent), 2000, 'fala do agora');
+  v.ok(true, 'vista "agora e depois": tocar o Agora fala "' + app.q('legenda').textContent + '"');
 });
 
 /* ---------- Tarefa 15: instalação, sem internet e versão nova ---------- */

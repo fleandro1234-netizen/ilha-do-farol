@@ -17,10 +17,15 @@ const params = new URLSearchParams(location.search);
 const LOCAL = ['localhost', '127.0.0.1'].includes(location.hostname);
 const TESTE = LOCAL && params.get('teste') === '1';
 const violacoes = [];
-if (TESTE) document.addEventListener('securitypolicyviolation', e => violacoes.push({ diretiva: e.violatedDirective, bloqueado: e.blockedURI }));
+const erros = [];
+if (TESTE) {
+  document.addEventListener('securitypolicyviolation', e => violacoes.push({ diretiva: e.violatedDirective, bloqueado: e.blockedURI }));
+  addEventListener('error', e => erros.push(String(e.message)));
+  addEventListener('unhandledrejection', e => erros.push(String(e.reason && e.reason.stack || e.reason)));
+}
 let soltarPronto;
 const pronto = new Promise(r => { soltarPronto = r; });
-if (TESTE) window.__ilhaTeste = { pronto, violacoes, adiantar, agora, versao: VERSAO };
+if (TESTE) window.__ilhaTeste = { pronto, violacoes, erros, adiantar, agora, versao: VERSAO };
 
 function pegarTrava() {
   if (!navigator.locks || !navigator.locks.request) return Promise.resolve(true);

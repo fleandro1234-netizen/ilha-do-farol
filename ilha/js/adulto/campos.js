@@ -18,10 +18,10 @@ export function campo({ rotulo, tipo, valor, opcoes = [], min, max, passo, sufix
       el('input', { id, type: 'checkbox', checked: !!valor, 'data-teste': dataTeste, onchange: e => aoMudar(e.target.checked) }), el('span', {}));
   } else if (tipo === 'faixa') {
     const saida = el('output', { for: id }, String(valor) + sufixo);
-    controle = [el('input', { id, type: 'range', value, min, max, step: passo, 'data-teste': dataTeste,
+    controle = [el('input', { id, type: 'range', value: valor, min, max, step: passo, 'data-teste': dataTeste,
       oninput: e => { const n = Number(e.target.value); saida.value = String(n) + sufixo; aoMudar(n); } }), saida];
   } else if (tipo === 'numero') {
-    controle = el('input', { id, type: 'number', value, min, max, step: passo, 'data-teste': dataTeste,
+    controle = el('input', { id, type: 'number', value: valor, min, max, step: passo, 'data-teste': dataTeste,
       oninput: e => aoMudar(Number(e.target.value)) });
   } else throw new Error('tipo-de-campo-invalido');
   return el('div', { class: 'campo' }, el('label', { for: id }, rotulo), el('div', { class: 'controle' }, controle),
@@ -32,7 +32,8 @@ export function escolhaComFiguras({ opcoes, valor, nome, dataTeste, aoMudar }) {
   return el('div', { class: 'escolha-figuras', role: 'radiogroup', 'data-teste': dataTeste }, opcoes.map(opcao => {
     const marcada = opcao.valor === valor;
     return el('button', { type: 'button', class: 'escolha-figura', role: 'radio', 'aria-checked': String(marcada),
-      'data-teste': dataTeste + '-' + opcao.valor, onclick: () => aoMudar(opcao.valor), name },
+      'data-teste': dataTeste + '-' + opcao.valor, name,
+      onclick: e => { for (const irmao of e.currentTarget.parentElement.children) irmao.setAttribute('aria-checked', String(irmao === e.currentTarget)); aoMudar(opcao.valor); } },
     opcao.figura ? figura(opcao.figura, opcao.rotulo) : null, el('span', {}, opcao.rotulo));
   }));
 }

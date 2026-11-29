@@ -1,0 +1,78 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
+import { FERRAMENTA as ROTINA, modeloDoDia, itensDoDia, agoraEDepois } from '../ilha/js/ferramentas/rotina.js';
+import { ferramenta } from '../ilha/js/ferramentas/indice.js';
+
+const agora = new Date(2026, 10, 30).getTime();
+const cfgCom = () => {
+  const c = ROTINA.padrao();
+  c.modelos[0].id = 'm1';
+  c.modelos[0].itens = ['A', 'B', 'C'].map((texto, n) => ({ id: 'r' + n, texto, figura: null, horario: '', duracaoMin: 0 }));
+  return ROTINA.sanear(c);
+};
+
+test('índice usa Minha Rotina e marcar o primeiro avança agora e depois', () => {
+  const c = cfgCom();
+  const e = ROTINA.acoes.marcarFeito(ROTINA.estadoInicial(), c, { i: 0, agora });
+  const par = agoraEDepois(itensDoDia(e, c, new Date(agora)));
+  assert.equal(ferramenta('rotina'), ROTINA);
+  assert.deepEqual([par.agora.texto, par.depois.texto], ['B', 'C']);
+});
+
+test('substituir guarda o item antigo e identifica a mudança', () => {
+  const c = cfgCom();
+  const e = ROTINA.acoes.substituir(ROTINA.estadoInicial(), c, { i: 1, item: { texto: 'Teste A', figura: 'arte:estrela' }, agora });
+  const item = itensDoDia(e, c, new Date(agora))[1];
+  assert.equal(item.mudou, true);
+  assert.deepEqual(item.antigo, { texto: 'B', figura: null });
+  assert.equal(item.texto, 'Teste A');
+});
+
+test('viraDia zera feitos e mudanças e modeloDoDia encontra segunda', () => {
+  const c = cfgCom();
+  const e = ROTINA.acoes.substituir(ROTINA.acoes.marcarFeito(ROTINA.estadoInicial(), c, { i: 0, agora }), c, { i: 1, item: { texto: 'Teste A', figura: null }, agora });
+  assert.deepEqual(ROTINA.viraDia(e, c), { dia: null, modelo: null, ordem: null, feitos: [], mudancas: {} });
+  const segunda = { id: 'm-seg', dias: [1] }, domingo = { id: 'm-dom', dias: [0] };
+  assert.equal(modeloDoDia({ modelos: [domingo, segunda] }, new Date(2026, 10, 30)), segunda);
+});
+
+test('item não feito no fim do dia não gera estado de erro ou pendência', () => {
+  const e = ROTINA.viraDia(ROTINA.estadoInicial(), cfgCom());
+  assert.deepEqual(Object.keys(e), ['dia', 'modelo', 'ordem', 'feitos', 'mudancas']);
+  assert.equal(JSON.stringify(e).includes('erro'), false);
+  assert.equal(JSON.stringify(e).includes('pendencia'), false);
+});
+
+test('adiar vai ao fim, mudarOrdem troca e trocarModelo zera uso', () => {
+  const c = cfgCom();
+  c.modelos.push({ id: 'm2', nome: 'Teste A', ambiente: 'casa', dias: [1], aviso: '', itens: [{ id: 'r9', texto: 'Z', figura: null, horario: '', duracaoMin: 0 }] });
+  let e = ROTINA.acoes.adiar(ROTINA.estadoInicial(), c, { i: 0, agora });
+  assert.deepEqual(e.ordem, ['r1', 'r2', 'r0']);
+  e = ROTINA.acoes.mudarOrdem(e, c, { de: 0, para: 1, agora });
+  assert.deepEqual(e.ordem, ['r2', 'r1', 'r0']);
+  e = ROTINA.acoes.trocarModelo({ ...e, feitos: ['r2'], mudancas: { r2: {} } }, c, { id: 'm2', agora });
+  assert.deepEqual([e.modelo, e.ordem, e.feitos, e.mudancas], ['m2', null, [], {}]);
+});
+
+test('reconciliar remove item apagado e modelo apagado volta a null', () => {
+  const c = cfgCom();
+  const e = { dia: '2026-11-30', modelo: 'm1', ordem: ['r0', 'r1'], feitos: ['r1'], mudancas: { r1: { antigo: {}, novo: {} } } };
+  c.modelos[0].itens = c.modelos[0].itens.filter(i => i.id !== 'r1');
+  const semItem = ROTINA.reconciliar(e, c);
+  assert.deepEqual([semItem.feitos, semItem.ordem, semItem.mudancas], [[], ['r0'], {}]);
+  assert.equal(ROTINA.reconciliar(e, { modelos: [] }).modelo, null);
+});
+
+test('cfgParaCrianca preserva quem marca e problemas cobrem modelo vazio e sem modelo', () => {
+  const c = cfgCom();
+  assert.deepEqual(ROTINA.cfgParaCrianca(c).quemMarca, ['adulto']);
+  assert.deepEqual(ROTINA.problemas({ ...c, modelos: [{ ...c.modelos[0], itens: [] }] }), ['rotina-modelo-vazio']);
+  assert.deepEqual(ROTINA.problemas({ ...c, modelos: [] }), ['rotina-sem-modelo']);
+});
+
+test('Meu Tempo só é chamado no controle de começar o tempo', () => {
+  const fonte = readFileSync(fileURLToPath(new URL('../ilha/js/ferramentas/rotina.js', import.meta.url)), 'utf8');
+  assert.equal((fonte.match(/mudarEm\('tempo'/g) || []).length, 1);
+});

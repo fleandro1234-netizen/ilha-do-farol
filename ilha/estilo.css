@@ -213,3 +213,12 @@ textarea{font:inherit;border-radius:10px;border:1px solid var(--linha);padding:8
 .ferramenta-editor .figura{width:42px;height:42px}
 .ferramenta-editor .campo,.ferramenta-editor .linha-botoes{grid-column:1/-1}
 .aviso-lugar{padding:12px;border-radius:12px;background:var(--teal-claro);color:var(--tinta)}
+
+/* ---------- Minha Rotina ---------- */
+.rotina{display:grid;justify-items:center;align-content:center;gap:16px;min-height:100%}
+.rotina-lista{display:grid;gap:8px;width:min(100%,640px)}
+.rotina-item{display:flex;align-items:center;gap:10px;padding:10px 14px;border:2px solid var(--linha);border-radius:14px;background:var(--superficie);font-weight:600}
+.rotina-item.agora{border-color:var(--teal);background:var(--teal-claro)}
+.rotina-item .figura,.rotina-cartao .figura{width:56px;height:56px}
+.rotina-item s{font-size:.85em;color:var(--tinta2)}
+.rotina-cartao{min-height:190px}

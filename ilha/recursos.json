@@ -1,5 +1,5 @@
 {
- "versao": "5289685d2928",
+ "versao": "aefe8be74c10",
  "arquivos": [
   {
    "caminho": "audio/falas.json",
@@ -79,7 +79,7 @@
   },
   {
    "caminho": "estilo.css",
-   "hash": "b42c290a23eaba8d"
+   "hash": "30cb0aecc1947ad0"
   },
   {
    "caminho": "fontes/OFL.txt",
@@ -119,7 +119,7 @@
   },
   {
    "caminho": "img/arte.json",
-   "hash": "1199fa17613d59f6"
+   "hash": "2d980f69b34e03f2"
   },
   {
    "caminho": "img/atividade-banho.webp",
@@ -162,16 +162,60 @@
    "hash": "63bdbea9bd1ee43a"
   },
   {
+   "caminho": "img/carta-embora.webp",
+   "hash": "1f0a17d089c0427e"
+  },
+  {
+   "caminho": "img/carta-euquero.webp",
+   "hash": "fb607e7ff714ffed"
+  },
+  {
+   "caminho": "img/carta-maisbaixo.webp",
+   "hash": "4ccb97307b16f47d"
+  },
+  {
    "caminho": "img/carta-naoobrigado.webp",
    "hash": "958eddd9e045050e"
+  },
+  {
+   "caminho": "img/carta-tchau.webp",
+   "hash": "088e4cd8ee2cd48b"
+  },
+  {
+   "caminho": "img/concha-amarela.webp",
+   "hash": "1d51c1a64ae23f08"
+  },
+  {
+   "caminho": "img/concha-azul.webp",
+   "hash": "4a584da2e3042cb4"
+  },
+  {
+   "caminho": "img/concha-rosa.webp",
+   "hash": "0591cd1b033a9b13"
+  },
+  {
+   "caminho": "img/estrela.webp",
+   "hash": "d0bca814139a91e9"
   },
   {
    "caminho": "img/farol.webp",
    "hash": "0dc929af69a975f1"
   },
   {
+   "caminho": "img/ferramenta-apertar.webp",
+   "hash": "1ef00e34bf319276"
+  },
+  {
+   "caminho": "img/ferramenta-cantinho.webp",
+   "hash": "c77bcbfc2ee0b805"
+  },
+  {
    "caminho": "img/ferramenta-onda.webp",
    "hash": "aa3e43868dcdb841"
+  },
+  {
+   "caminho": "img/ferramenta-silencio.webp",
+   "hash": "6805e4f2f2a266c2"
   },
   {
    "caminho": "img/fifi.webp",
@@ -200,6 +244,10 @@
   {
    "caminho": "img/passo-maos-1.webp",
    "hash": "d440901ce0ea964d"
+  },
+  {
+   "caminho": "img/peixe.webp",
+   "hash": "ef7961722e099d7c"
   },
   {
    "caminho": "img/rotina-acordar.webp",
@@ -235,7 +283,7 @@
   },
   {
    "caminho": "js/adulto/campos.js",
-   "hash": "e53b99b756b5e8f4"
+   "hash": "08d6435dde3aacba"
   },
   {
    "caminho": "js/adulto/editor-cartoes.js",
@@ -255,11 +303,15 @@
   },
   {
    "caminho": "js/ferramentas/indice.js",
-   "hash": "b2988751207907ec"
+   "hash": "418508a6ece878ef"
   },
   {
    "caminho": "js/ferramentas/preciso.js",
    "hash": "819675da5cbebac9"
+  },
+  {
+   "caminho": "js/ferramentas/rotina.js",
+   "hash": "ccdfc69f8d0bf8a0"
   },
   {
    "caminho": "js/ferramentas/tempo.js",
@@ -267,7 +319,7 @@
   },
   {
    "caminho": "js/ferramentas/tesouro.js",
-   "hash": "e35d87c47f5f1fce"
+   "hash": "e0c77432a11d4e96"
   },
   {
    "caminho": "js/nucleo/acesso.js",
@@ -355,7 +407,7 @@
   },
   {
    "caminho": "js/principal.js",
-   "hash": "54da866b53828f75"
+   "hash": "564a7344fd37a2b1"
   },
   {
    "caminho": "js/versao.js",
