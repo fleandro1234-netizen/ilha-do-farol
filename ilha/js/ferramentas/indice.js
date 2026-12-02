@@ -4,6 +4,7 @@ import { FERRAMENTA as preciso } from './preciso.js';
 import { FERRAMENTA as tempo } from './tempo.js';
 import { FERRAMENTA as tesouro } from './tesouro.js';
 import { FERRAMENTA as rotina } from './rotina.js';
+import { FERRAMENTA as voz } from './voz.js';
 
 const vazia = (id, nome, arte, guardaEstado, aoSair = 'manter') => definirFerramenta({ id, nome, arte, guardaEstado, aoSair });
 
@@ -12,7 +13,7 @@ const LISTA = [
   tesouro,
   rotina,
   preciso,
-  vazia('voz', 'Minha Voz', 'arte:ferr-voz', false),
+  voz,
   vazia('comoestou', 'Como Estou', 'arte:lume-calmo', false, 'desmontar'),
   tempo,
   vazia('historias', 'Minhas Histórias', 'arte:ferr-historias', true),
