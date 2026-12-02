@@ -86,6 +86,34 @@ export async function apagarModelo(loja, tipo, id) {
   });
 }
 
+// Cópia de segurança: cada arquivo da cópia leva os modelos (já sem foto). Na restauração entram os que o aparelho não
+// tem (pelo id), até o máximo por tipo; os do aparelho ficam como estão. Tipo desconhecido e id estranho ficam fora.
+const ID_MODELO = /^[A-Za-z0-9_-]{1,40}$/;
+export async function modelosParaCopia(loja) { return lerTudo(loja); }
+
+export async function juntarModelos(loja, recebidos) {
+  return naFila(loja, 'aparelho:' + CHAVE, async () => {
+    const tudo = await lerTudo(loja);
+    let entraram = 0;
+    for (const r of recebidos) {
+      if (!r || typeof r !== 'object') continue;
+      for (const [tipo, def] of Object.entries(TIPOS_DE_MODELO)) {
+        const ids = new Set(tudo[tipo].map(m => m.id));
+        for (const m of Array.isArray(r[tipo]) ? r[tipo] : []) {
+          if (tudo[tipo].length >= MAXIMO_POR_TIPO) break;
+          if (!m || typeof m.id !== 'string' || !ID_MODELO.test(m.id) || ids.has(m.id)) continue;
+          const valor = sanear(def.esquema, limpar(m.valor, false));
+          ids.add(m.id);
+          tudo[tipo].push({ id: m.id, nome: ate60(m.nome) || ate60(def.nomeDe(valor)) || 'Modelo', valor });
+          entraram++;
+        }
+      }
+    }
+    if (entraram) await loja.gravar('aparelho', CHAVE, tudo);
+    return entraram;
+  });
+}
+
 // cópia para pôr num perfil: ids novos em tudo
 export function copiaDoModelo(tipo, modelo) {
   return sanear(tipoDe(tipo).esquema, limpar(modelo.valor, true));

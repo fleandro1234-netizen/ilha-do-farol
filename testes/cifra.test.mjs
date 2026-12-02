@@ -1,4 +1,5 @@
-// Tarefa 21: arquivo .ilha (cabeçalho de 41 bytes autenticado, AES-256-GCM, PBKDF2-SHA256) e senha de 4 palavras.
+// Tarefa 21: arquivo .ilha (cabeçalho de 41 bytes autenticado, AES-256-GCM, PBKDF2-SHA256) e senha de 5 palavras
+// (eram 4 até a 2.2.0; decisão dele em 02/12).
 // Testes com 1.000 voltas, liberadas só por parâmetro (minimo: 1000); o padrão do app recusa abaixo de 100 mil.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
@@ -38,11 +39,11 @@ test('PALAVRAS: 1.024 palavras de 3 a 10 letras, só de a a z, sem repetição',
   assert.ok(Object.isFrozen(PALAVRAS));
 });
 
-test('gerarSenha com aleatório fixo [0, 1, 2, 3] dá as 4 primeiras palavras da lista', () => {
-  assert.equal(gerarSenha(() => [0, 1, 2, 3]), PALAVRAS.slice(0, 4).join('-'));
-  assert.equal(gerarSenha(() => [1024, 1025, 2047, 4294967295]), [PALAVRAS[0], PALAVRAS[1], PALAVRAS[1023], PALAVRAS[1023]].join('-'));
+test('gerarSenha com aleatório fixo [0, 1, 2, 3, 4] dá as 5 primeiras palavras da lista', () => {
+  assert.equal(gerarSenha(() => [0, 1, 2, 3, 4]), PALAVRAS.slice(0, 5).join('-'));
+  assert.equal(gerarSenha(() => [1024, 1025, 2047, 4294967295, 3]), [PALAVRAS[0], PALAVRAS[1], PALAVRAS[1023], PALAVRAS[1023], PALAVRAS[3]].join('-'));
   const sorteada = gerarSenha();
-  assert.match(sorteada, /^[a-z]+(-[a-z]+){3}$/);
+  assert.match(sorteada, /^[a-z]+(-[a-z]+){4}$/);
   for (const p of sorteada.split('-')) assert.ok(PALAVRAS.includes(p), p);
 });
 

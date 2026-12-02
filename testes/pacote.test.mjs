@@ -8,6 +8,7 @@ import { guardarMidia } from '../ilha/js/nucleo/midia.js';
 import { mudarEstado, lerEstado } from '../ilha/js/nucleo/estado.js';
 import { criarPin, conferirPin } from '../ilha/js/nucleo/pin.js';
 import { cifrar } from '../ilha/js/nucleo/cifra.js';
+import { guardarModelo, listarModelos } from '../ilha/js/nucleo/modelos.js';
 import {
   FORMATO_PACOTE, empacotar, exportarPerfil, exportarTudo, importarPacote, restaurarTudo, conferirArquivoParaPin,
 } from '../ilha/js/nucleo/pacote.js';
@@ -304,4 +305,42 @@ test('restaurar a mesma cópia duas vezes não duplica a mídia do aparelho', as
   await restaurarTudo(nova, arquivos, SENHA, O);
   assert.equal(antes, 4);
   assert.equal((await nova.listar('midia')).length, antes, 'a segunda restauração não deixa cópia da mídia do aparelho');
+});
+
+test('cópia de segurança leva os modelos do aparelho; restaurar junta pelo id, sem duplicar e sem trocar os de lá', async () => {
+  const p = await aparelhoDaProfissional();
+  await guardarModelo(p.loja, 'cartao', { texto: 'Teste água', figura: 'simbolo:agua' });
+  await guardarModelo(p.loja, 'cartao', { texto: 'Teste foto', figura: 'midia:' + p.m1 });
+  await guardarModelo(p.loja, 'historia', { id: 'h-x', titulo: 'Teste história', capa: null, ativa: true,
+    paginas: [{ id: 'g-x', figura: null, texto: 'Eu vou ao parque.', voz: 'padrao' }] });
+  const arquivos = await Promise.all((await exportarTudo(p.loja, SENHA, O)).map(bytesDe));
+  const nomes = async (loja, tipo) => (await listarModelos(loja, tipo)).map(m => m.nome);
+
+  const nova = novaLoja();
+  await guardarModelo(nova, 'cartao', { texto: 'Teste do aparelho novo', figura: null });
+  await restaurarTudo(nova, arquivos, SENHA, O);
+  assert.deepEqual(await nomes(nova, 'cartao'), ['Teste do aparelho novo', 'Teste água', 'Teste foto']);
+  assert.deepEqual(await nomes(nova, 'historia'), ['Teste história']);
+  assert.equal((await listarModelos(nova, 'cartao'))[2].valor.figura, null, 'foto do perfil não vai para o modelo');
+  await restaurarTudo(nova, arquivos, SENHA, O);
+  assert.deepEqual(await nomes(nova, 'cartao'), ['Teste do aparelho novo', 'Teste água', 'Teste foto'], 'a segunda restauração não duplica');
+  await restaurarTudo(p.loja, arquivos, SENHA, O);
+  assert.deepEqual(await nomes(p.loja, 'cartao'), ['Teste água', 'Teste foto'], 'restaurar no mesmo aparelho não duplica');
+
+  // "não" na confirmação: nenhum modelo entra
+  const outra = novaLoja();
+  assert.deepEqual(await restaurarTudo(outra, arquivos, SENHA, { ...O, confirmar: async () => false }), []);
+  assert.deepEqual(await listarModelos(outra, 'cartao'), []);
+
+  // modelos de um arquivo de fora: id estranho e tipo desconhecido ficam fora; nome cortado em 60; foto vira null
+  const rascunho = (await lerPerfil(p.loja, p.idA)).rascunho;
+  const SENHA_F = 'pato-pato-pato-pato-pato';
+  const deFora = await cifrar(empacotar({ formato: 1, tipo: 'copia', perfilId: p.idA, rascunho, versoes: [], ultimaVersao: 0,
+    modelos: { cartao: [{ id: 'x"><img', nome: 'Teste mau', valor: { texto: 'Teste mau' } },
+      { id: 'mod-teste1', nome: 'n'.repeat(90), valor: { texto: 'Teste bom', figura: 'midia:zzz' } }],
+    desconhecido: [{ id: 'mod-teste2', nome: 'Teste C', valor: {} }] } }, []), SENHA_F, O);
+  const terceira = novaLoja();
+  await restaurarTudo(terceira, [deFora], SENHA_F, O);
+  const lista = await listarModelos(terceira, 'cartao');
+  assert.deepEqual(lista.map(m => [m.id, m.nome.length, m.valor.texto, m.valor.figura]), [['mod-teste1', 60, 'Teste bom', null]]);
 });

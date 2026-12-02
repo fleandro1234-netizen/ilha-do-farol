@@ -1,5 +1,6 @@
 // Lista de 1.024 palavras simples, sem acento e sem repetição, para a senha do arquivo .ilha.
-// Quatro palavras sorteadas dão 40 bits; o que segura a senha é o PBKDF2 de 600 mil voltas do arquivo.
+// Cinco palavras sorteadas dão 50 bits (eram 4, 40 bits, até a 2.2.0: o arquivo antigo abre do mesmo jeito); o PBKDF2
+// de 600 mil voltas do arquivo encarece cada tentativa.
 // A ordem não muda entre versões: um arquivo antigo continua abrindo com a mesma senha.
 export const PALAVRAS = Object.freeze([
   'gato', 'cachorro', 'cavalo', 'ovelha', 'cabra', 'galo', 'pato', 'ganso', 'peru', 'coelho', 'rato', 'esquilo',
@@ -95,13 +96,14 @@ export const PALAVRAS = Object.freeze([
   'resina', 'caixote', 'cuia', 'peixaria', 'navegar', 'pedalar', 'flutuar', 'mergulhar', 'boiar', 'campainha',
 ]);
 
-// Senha de 4 palavras separadas por hífen. O sorteio vem por parâmetro (teste) e, no aparelho, do
+// Senha de 5 palavras separadas por hífen. O sorteio vem por parâmetro (teste) e, no aparelho, do
 // crypto.getRandomValues chamado pelo próprio objeto (solto, ele dá ERR_INVALID_THIS). 1.024 = 2^10: o resto da
 // divisão não favorece nenhuma palavra.
+export const PALAVRAS_DA_SENHA = 5;
 export function gerarSenha(aleatorio = n => globalThis.crypto.getRandomValues(new Uint32Array(n))) {
-  const sorteio = aleatorio(4);
+  const sorteio = aleatorio(PALAVRAS_DA_SENHA);
   const palavras = [];
-  for (let i = 0; i < 4; i++) palavras.push(PALAVRAS[Number(sorteio[i]) % PALAVRAS.length]);
+  for (let i = 0; i < PALAVRAS_DA_SENHA; i++) palavras.push(PALAVRAS[Number(sorteio[i]) % PALAVRAS.length]);
   return palavras.join('-');
 }
 

@@ -425,7 +425,7 @@ caso('familia-importa', async v => {
   v.ok(pro.existe('exportar-preparar') && !pro.existe('exportar-compartilhar'), 'primeiro toque: só "Preparar arquivo"');
   await pro.tocar('exportar-preparar');
   const senha = (await pro.achar('exportar-senha', 10000)).textContent;
-  v.ok(/^[a-z]+( [a-z]+){3}$/.test(senha), 'a senha de 4 palavras aparece na tela');
+  v.ok(/^[a-z]+( [a-z]+){4}$/.test(senha), 'a senha de 5 palavras aparece na tela');
   await pro.tocar('exportar-compartilhar');
   await esperar(() => compartilhado, 3000, 'compartilhar');
   v.igual(compartilhado.name, 'Teste A.ilha', 'segundo toque: o compartilhar do aparelho recebe "Teste A.ilha"');

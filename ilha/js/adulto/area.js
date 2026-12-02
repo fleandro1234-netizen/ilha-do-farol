@@ -173,7 +173,7 @@ export function criarArea({ telas, loja, voltasPin, primeiraTela, abrirEditor, s
     } });
     telas.abrirCamadaAdulto(moldura('Receber um perfil', el('section', { class: 'bloco', 'data-teste': 'receber' },
       el('p', {}, 'Salve o arquivo recebido em Arquivos no iPad ou em Downloads no Android.'),
-      el('p', {}, 'Escolha o arquivo, digite as 4 palavras que a profissional passou e crie o PIN.'), form)));
+      el('p', {}, 'Escolha o arquivo, digite as palavras da senha que a profissional passou e crie o PIN.'), form)));
   }
 
   async function depoisDeReceber(perfilId) {
@@ -210,7 +210,7 @@ export function criarArea({ telas, loja, voltasPin, primeiraTela, abrirEditor, s
         : r.atualizado ? apelido + ' atualizado para a versão ' + r.versao + '.' : apelido + ' chegou neste aparelho.';
     } });
     telas.abrirCamadaAdulto(moldura('Arquivo novo', el('section', { class: 'bloco', 'data-teste': 'atualizar' },
-      el('p', {}, 'Escolha o arquivo novo e digite as 4 palavras dele.'), form, pergunta, feito,
+      el('p', {}, 'Escolha o arquivo novo e digite as palavras da senha dele.'), form, pergunta, feito,
       botao('Voltar', () => mostrarArea(papel), { dataTeste: 'atualizar-voltar' }))));
   }
 

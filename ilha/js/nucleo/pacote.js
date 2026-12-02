@@ -10,6 +10,7 @@ import { reconciliarTudo } from './estado.js';
 import { trocarPinPorArquivo } from './pin.js';
 import { naFila } from './fila.js';
 import { LIMITES } from './esquema.js';
+import { modelosParaCopia, juntarModelos } from './modelos.js';
 
 export const FORMATO_PACOTE = 1;
 const TIPOS = ['perfil', 'copia'];
@@ -136,10 +137,12 @@ export async function exportarPerfil(loja, perfilId, senha, opcoes = {}) {
 export async function exportarTudo(loja, senha, opcoes = {}) {
   const saida = [];
   const selo = await seloDoAparelho(loja);
+  // os modelos do aparelho vão em cada arquivo: qualquer um deles restaura os modelos
+  const modelos = await modelosParaCopia(loja);
   for (const [perfilId, reg] of await loja.listar('perfis')) {
     const versoes = (await loja.listar('versoes', perfilId + ':')).map(([, v]) => v);
     const conteudo = { formato: FORMATO_PACOTE, tipo: 'copia', perfilId, selo, ultimaVersao: reg.ultimaVersao || 0, criadoEm: reg.criadoEm || 0,
-      rascunho: reg.rascunho, publicado: reg.publicado || null, versoes };
+      rascunho: reg.rascunho, publicado: reg.publicado || null, versoes, modelos };
     const midias = await midiasDe(loja, [reg.rascunho, reg.publicado, ...versoes.map(v => v.perfil)]);
     const apelido = reg.rascunho && reg.rascunho.apelido;
     try {
@@ -218,7 +221,8 @@ async function prepararImportacao(loja, bytes, senha, opcoes) {
     for (const v of versoes) ops.push({ tipo: 'put', colecao: 'versoes', chave: chaveVersao(perfilId, v.n), valor: v });
   }
   const selo = conteudo.tipo === 'copia' && typeof conteudo.selo === 'string' && SELO.test(conteudo.selo) ? conteudo.selo : null;
-  return { perfilId, versao, versaoAntes, voltou, apelido, selo, atualizado: !!existente, tipo: conteudo.tipo, ops };
+  const modelos = conteudo.tipo === 'copia' && conteudo.modelos && typeof conteudo.modelos === 'object' ? conteudo.modelos : null;
+  return { perfilId, versao, versaoAntes, voltou, apelido, selo, modelos, atualizado: !!existente, tipo: conteudo.tipo, ops };
 }
 
 // Só as mídias DESTE perfil que nada mais usa (as da versão anterior). As de outro dono ficam, usadas ou não.
@@ -266,6 +270,7 @@ export async function restaurarTudo(loja, listaDeBytes, senha, opcoes = {}) {
     throw x;
   }
   await adotarSelos(loja, preparos.map(p => p.selo).filter(Boolean));
+  await juntarModelos(loja, preparos.map(p => p.modelos).filter(Boolean));
   // a mídia do aparelho vem com id novo a cada restauração: a de antes, sem uso, sai (como depois de publicar)
   await limparMidiasSemUso(loja);
   return saida;

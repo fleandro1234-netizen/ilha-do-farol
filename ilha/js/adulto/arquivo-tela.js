@@ -8,7 +8,7 @@ import { pareceArquivoIlha, TETO_ARQUIVO } from '../nucleo/cifra.js';
 import { exportarPerfil, exportarTudo, restaurarTudo, conferirArquivoParaPin } from '../nucleo/pacote.js';
 
 const FRASES = {
-  'senha-errada': 'As 4 palavras não abrem este arquivo. Confira e tente de novo.',
+  'senha-errada': 'Essas palavras não abrem este arquivo. Confira e tente de novo.',
   'arquivo-invalido': 'Este arquivo está com defeito ou incompleto. Peça outro.',
   'formato-novo': 'Este arquivo é de uma versão mais nova da Ilha. Atualize a Ilha e tente de novo.',
   'arquivo-grande': 'Este arquivo passa de 60 MB. Peça um arquivo menor.',
@@ -17,7 +17,7 @@ const FRASES = {
   'arquivo-de-outro-perfil': 'Este arquivo é de um perfil que não está neste aparelho.',
   'arquivo-da-familia': 'Este é o arquivo que vai para a família. Para trocar o PIN da profissional, use a cópia de segurança.',
   'sem-arquivo': 'Escolha o arquivo primeiro.',
-  'sem-senha': 'Digite as 4 palavras.',
+  'sem-senha': 'Digite as palavras da senha.',
   'perfil-nao-publicado': 'Publique o perfil antes de exportar.',
   'perfil-inexistente': 'Este perfil não está mais neste aparelho.',
   'copia-de-outro-aparelho': 'Esta cópia não foi feita neste aparelho nem restaurada nele. Use um arquivo da cópia de segurança deste aparelho.',
@@ -74,7 +74,7 @@ function moldura(titulo, dataTeste, voltar, ...conteudo) {
 }
 
 function campoSenha(dataTeste, aoMudar) {
-  const c = campo({ rotulo: 'As 4 palavras da senha', tipo: 'texto', valor: '', maximo: 80, dataTeste, aoMudar });
+  const c = campo({ rotulo: 'As palavras da senha', tipo: 'texto', valor: '', maximo: 80, dataTeste, aoMudar });
   const entrada = c.querySelector('input');
   entrada.setAttribute('autocapitalize', 'none');
   entrada.setAttribute('autocorrect', 'off');
@@ -93,7 +93,7 @@ async function lerArquivos(lista) {
   return saida;
 }
 
-// Escolher o arquivo (ou vários) e digitar as 4 palavras. aoAbrir(listaDeBytes, senha) faz o trabalho; erro vira frase.
+// Escolher o arquivo (ou vários) e digitar as palavras da senha. aoAbrir(listaDeBytes, senha) faz o trabalho; erro vira frase.
 export function formularioDeArquivo({ prefixo, multiplo = false, rotulo = 'Abrir', aoAbrir }) {
   let leitura = Promise.resolve([]);
   let senha = '';
@@ -122,7 +122,7 @@ export function formularioDeArquivo({ prefixo, multiplo = false, rotulo = 'Abrir
     campoSenha(prefixo + '-senha', v => { senha = v; }), erro, el('div', { class: 'linha-botoes' }, abrir));
 }
 
-// Profissional: o perfil publicado vai num arquivo com uma senha nova de 4 palavras.
+// Profissional: o perfil publicado vai num arquivo com uma senha nova de 5 palavras.
 export function exportarParaFamilia({ telas, loja, perfil, voltar }) {
   let arquivo = null;
   let senha = '';
@@ -146,13 +146,13 @@ export function exportarParaFamilia({ telas, loja, perfil, voltar }) {
   const desenhar = () => telas.abrirCamadaAdulto(moldura('Exportar para a família', 'exportar', voltar,
     el('section', { class: 'bloco' }, el('h2', {}, perfil.apelido),
       !arquivo ? [
-        el('p', {}, 'O arquivo leva a versão publicada deste perfil e as fotos que ela usa, protegido por uma senha de 4 palavras.'),
+        el('p', {}, 'O arquivo leva a versão publicada deste perfil e as fotos que ela usa, protegido por uma senha de 5 palavras.'),
         situacao, erro,
         el('div', { class: 'linha-botoes' }, botao('Preparar arquivo', preparar, { classe: 'botao-p cheio', dataTeste: 'exportar-preparar' })),
       ] : [
         el('p', {}, 'Senha deste arquivo:'),
         el('p', { class: 'senha-arquivo', 'data-teste': 'exportar-senha' }, senha.split('-').join(' ')),
-        el('p', {}, 'Anote as 4 palavras e passe à família por outro caminho: falando, por telefone ou numa mensagem separada do arquivo. A senha não fica guardada neste aparelho.'),
+        el('p', {}, 'Anote as 5 palavras e passe à família por outro caminho: falando, por telefone ou numa mensagem separada do arquivo. A senha não fica guardada neste aparelho.'),
         situacao, erro,
         el('div', { class: 'linha-botoes' }, botao('Compartilhar', compartilhar, { classe: 'botao-p cheio', dataTeste: 'exportar-compartilhar' })),
       ])));
@@ -208,19 +208,19 @@ export function copiaDeSeguranca({ telas, loja, voltar, aoRestaurar }) {
   const desenhar = () => telas.abrirCamadaAdulto(moldura('Cópia de segurança', 'copia', voltar,
     el('section', { class: 'bloco' }, el('h2', {}, 'Fazer a cópia'),
       !arquivos ? [
-        el('p', {}, 'Um arquivo por perfil, com o rascunho, a versão publicada, as versões anteriores e as fotos. Guarde os arquivos fora deste aparelho.'),
+        el('p', {}, 'Um arquivo por perfil, com o rascunho, a versão publicada, as versões anteriores e as fotos. Cada arquivo leva também os modelos guardados neste aparelho. Guarde os arquivos fora deste aparelho.'),
         situacao, erro,
         botao('Preparar a cópia', preparar, { classe: 'botao-p cheio', dataTeste: 'copia-preparar' }),
       ] : arquivos.length ? [
         el('p', {}, 'Senha da cópia:'),
         el('p', { class: 'senha-arquivo', 'data-teste': 'copia-senha' }, senha.split('-').join(' ')),
-        el('p', {}, 'Anote as 4 palavras num lugar seguro, longe dos arquivos. Sem elas, a cópia não abre.'),
+        el('p', {}, 'Anote as 5 palavras num lugar seguro, longe dos arquivos. Sem elas, a cópia não abre.'),
         situacao, erro,
         el('div', { class: 'linha-botoes', 'data-teste': 'copia-arquivos' }, arquivos.map((a, i) => botao('Guardar ' + a.name, guardar(a), { dataTeste: 'copia-guardar-' + i }))),
         avisoFora(),
       ] : fora.length ? avisoFora() : el('p', { class: 'vazio' }, 'Nenhum perfil neste aparelho.')),
     el('section', { class: 'bloco', 'data-teste': 'restaurar' }, el('h2', {}, 'Restaurar uma cópia'),
-      el('p', {}, 'Escolha os arquivos da cópia e digite as 4 palavras. Antes de gravar, a Ilha mostra o que muda. Cada perfil da cópia troca o mesmo perfil deste aparelho; os outros perfis ficam.'),
+      el('p', {}, 'Escolha os arquivos da cópia e digite as palavras da senha dela. Antes de gravar, a Ilha mostra o que muda. Cada perfil da cópia troca o mesmo perfil deste aparelho; os outros perfis ficam. Os modelos guardados na cópia entram junto com os deste aparelho.'),
       restaurar, pergunta, feito)));
   desenhar();
 }
@@ -229,8 +229,8 @@ export function copiaDeSeguranca({ telas, loja, voltar, aoRestaurar }) {
 export function esqueciPin({ telas, loja, papel, criarPinNovo }) {
   return new Promise(resolver => {
     const explicacao = papel === 'profissional'
-      ? 'Escolha um arquivo da cópia de segurança feita neste aparelho (ou restaurada nele) e digite as 4 palavras dela. Depois, crie o PIN novo.'
-      : 'Escolha o arquivo do perfil que a profissional mandou e digite as 4 palavras dele. Depois, crie o PIN novo. O que a criança tem neste aparelho continua.';
+      ? 'Escolha um arquivo da cópia de segurança feita neste aparelho (ou restaurada nele) e digite as palavras da senha dela. Depois, crie o PIN novo.'
+      : 'Escolha o arquivo do perfil que a profissional mandou e digite as palavras da senha dele. Depois, crie o PIN novo. O que a criança tem neste aparelho continua.';
     const form = formularioDeArquivo({ prefixo: 'esqueci', rotulo: 'Conferir', aoAbrir: async (lista, s) => {
       const prova = await conferirArquivoParaPin(loja, lista[0], s, { papel });
       const ok = await criarPinNovo(prova.trocar);
