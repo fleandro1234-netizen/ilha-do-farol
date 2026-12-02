@@ -2,10 +2,17 @@
 // mensagem no alto. A mensagem e a pasta aberta ficam só na memória enquanto o app está aberto (nada vai para a
 // loja). O Comunicar pode abrir a prancha principal; a trava do Comunicar conta só a principal.
 import { definirFerramenta } from './base.js';
-import { sanear, padraoDe } from '../nucleo/sanear.js';
+import { sanear, padraoDe, novoId } from '../nucleo/sanear.js';
 import { cartao } from '../nucleo/cartao.js';
+import { acrescentar, mover, redimensionar, cabe, minimoPara, criarToque, juntar, apagarUltima, limpar as limparMensagem } from '../nucleo/prancha.js';
 
 const TAMANHOS = ['P', 'M', 'G'];
+// limpa o nó e põe os filhos, pulando os vazios (o append do DOM escreveria "null" e não abre listas)
+function encher(no, ...filhos) {
+  while (no.firstChild) no.firstChild.remove();
+  for (const f of filhos.flat(Infinity)) if (f !== null && f !== undefined && f !== false) no.append(f);
+  return no;
+}
 const MAX_CASAS = 6 * 8;
 
 // As 19 palavras essenciais do desenho, nesta ordem, nas primeiras casas da prancha principal.
@@ -115,4 +122,244 @@ export const FERRAMENTA = definirFerramenta({
   },
   // o Comunicar pode abrir a Minha Voz: o primeiro nível é a prancha principal
   cartoesDoComunicar: cfg => (cfg ? cfg.principal.filter(c => c && c.texto.trim()) : []),
+  tela(ctx) {
+    const { el, figura, botao } = ctx.ui;
+    let mensagem = [];
+    let pastaAberta = null;
+    let relogioSegurar = null;
+    let ultimoPonteiro = -Infinity;
+    const toque = criarToque(ctx.cfg.motor);
+    const barra = el('div', { class: 'voz-mensagem', 'data-teste': 'voz-mensagem' });
+    const filaPastas = el('div', { class: 'voz-pastas', 'data-teste': 'voz-pastas' });
+    const grade = el('div', { class: ['grade-voz', 'colunas-' + ctx.cfg.grade.colunas, 'linhas-' + ctx.cfg.grade.linhas], 'data-teste': 'voz-grade' });
+
+    const desenharMensagem = () => {
+      encher(barra, 
+        el('div', { class: 'voz-palavras', 'aria-live': 'polite' }, mensagem.map(p =>
+          el('div', { class: 'voz-palavra', 'data-teste': 'voz-palavra' }, figura(p.figura, p.texto), el('span', {}, p.texto)))),
+        el('div', { class: 'voz-acoes' },
+          botao('Falar', () => falarMensagem(ctx, mensagem, ctx.fonteDaVoz()), { dataTeste: 'voz-falar', desligado: !mensagem.length }),
+          botao('Apagar', () => { mensagem = apagarUltima(mensagem); desenharMensagem(); }, { dataTeste: 'voz-apagar', desligado: !mensagem.length }),
+          botao('Limpar', () => { mensagem = limparMensagem(); desenharMensagem(); }, { dataTeste: 'voz-limpar', desligado: !mensagem.length })));
+    };
+
+    const pastaAtual = () => ctx.cfg.pastas.find(p => p.id === pastaAberta) || null;
+    const desenharPastas = () => {
+      const atual = pastaAtual();
+      encher(filaPastas, 
+        atual ? el('button', { type: 'button', class: 'voz-pasta voz-principal', 'data-teste': 'voz-principal', onclick: () => {
+          pastaAberta = null; desenharPastas(); desenharGrade();
+        } }, el('span', { class: 'rotulo' }, 'Principal')) : null,
+        ctx.cfg.pastas.map(p => el('button', {
+          type: 'button', class: ['voz-pasta', p.id === pastaAberta && 'ativa'], 'data-teste': 'voz-pasta-' + p.id,
+          'aria-pressed': String(p.id === pastaAberta), onclick: () => { pastaAberta = p.id; desenharPastas(); desenharGrade(); },
+        }, figura(p.figura, p.nome), el('span', { class: 'rotulo' }, p.nome))));
+    };
+
+    const cancelarToque = () => {
+      clearTimeout(relogioSegurar);
+      relogioSegurar = null;
+      toque.cancelar();
+    };
+    const usar = c => {
+      mensagem = juntar(mensagem, c);
+      desenharMensagem();
+      if (ctx.cfg.falarAoTocar && c.voz !== 'calado') ctx.falar({ texto: c.texto, quem: 'lume' });
+      if (pastaAberta && ctx.cfg.voltarAPrincipal) {
+        pastaAberta = null;
+        desenharPastas();
+        desenharGrade();
+      }
+    };
+    const eventosDaCasa = c => ({
+      onpointerdown: () => {
+        ultimoPonteiro = performance.now();
+        clearTimeout(relogioSegurar);
+        relogioSegurar = null;
+        if (toque.baixar(ctx.agora())) usar(c);
+        if (ctx.cfg.motor.segurarMs > 0 && !ctx.cfg.motor.valerAoSoltar) {
+          relogioSegurar = setTimeout(() => { relogioSegurar = null; if (toque.tique(ctx.agora())) usar(c); }, ctx.cfg.motor.segurarMs);
+        }
+      },
+      onpointerup: () => {
+        clearTimeout(relogioSegurar);
+        relogioSegurar = null;
+        if (toque.soltar(ctx.agora())) usar(c);
+      },
+      onpointercancel: cancelarToque,
+      onpointerleave: cancelarToque,
+      // teclado (Enter ou Espaço) chega como click sem ponteiro; o click que segue um toque não conta de novo
+      onclick: e => { if (e.detail === 0 && performance.now() - ultimoPonteiro > 1500) usar(c); },
+    });
+    const desenharGrade = () => {
+      const atual = pastaAtual();
+      const casas = atual ? atual.casas : ctx.cfg.principal;
+      encher(grade, casas.map(c => c ? el('button', {
+        type: 'button', class: 'voz-casa', 'data-teste': 'voz-casa-' + c.id, 'data-tipo': c.tipo,
+        ...eventosDaCasa(c),
+      }, figura(c.figura, c.texto), el('span', { class: 'rotulo' }, c.texto)) :
+        el('div', { class: 'casa-vazia', 'aria-hidden': 'true' })));
+    };
+
+    const raiz = el('div', {
+      class: ['voz', 'simbolo-' + ctx.cfg.simbolo, 'espaco-' + ctx.cfg.espaco], 'data-teste': 'tela-voz',
+    }, barra, filaPastas, grade);
+    desenharMensagem();
+    desenharPastas();
+    desenharGrade();
+    return { raiz };
+  },
+  editor(ctx) {
+    const { el, figura, botao } = ctx.ui;
+    const { campo, campoFigura } = ctx.campos;
+    const raiz = el('div', { class: 'editor-ferramenta editor-voz', 'data-teste': 'editor-voz' });
+    let cfg = structuredClone(ctx.cfg);
+    let qual = 'principal';
+    let casaSelecionada = null;
+    let movendo = false;
+    let destino = 0;
+    let apagandoPasta = false;
+    let modeloPendente = null;
+    let erroGrade = '';
+    let erroAcrescentar = '';
+
+    const pastaEscolhida = () => cfg.pastas.find(p => p.id === qual) || null;
+    const casasEscolhidas = () => pastaEscolhida() ? pastaEscolhida().casas : cfg.principal;
+    const trocarCasasEscolhidas = casas => {
+      const p = pastaEscolhida();
+      if (p) p.casas = casas;
+      else cfg.principal = casas;
+    };
+    const redesenharMantendoFoco = () => {
+      const ativo = document.activeElement;
+      const dataTeste = ativo && ativo.getAttribute ? ativo.getAttribute('data-teste') : null;
+      const inicio = ativo && typeof ativo.selectionStart === 'number' ? ativo.selectionStart : null;
+      const fim = ativo && typeof ativo.selectionEnd === 'number' ? ativo.selectionEnd : null;
+      desenhar();
+      if (!dataTeste) return;
+      const novo = raiz.querySelector('[data-teste="' + dataTeste + '"]');
+      if (!novo) return;
+      novo.focus();
+      if (inicio !== null && novo.setSelectionRange) novo.setSelectionRange(inicio, fim);
+    };
+    const guardar = mutacao => {
+      mutacao(cfg);
+      const copia = structuredClone(cfg);
+      ctx.mudar(atual => Object.assign(atual, copia));
+      redesenharMantendoFoco();
+    };
+    const mudarGrade = (chave, valor) => {
+      const limites = chave === 'linhas' ? [2, 6] : [2, 8];
+      // campo apagado ou número abaixo do mínimo (no meio da digitação): não muda nada
+      if (!Number.isFinite(valor) || valor < limites[0]) return;
+      const n = Math.min(limites[1], Math.round(valor));
+      const proxima = { ...cfg.grade, [chave]: n };
+      const principal = redimensionar(cfg.principal, cfg.grade, proxima);
+      const pastas = cfg.pastas.map(p => ({ pasta: p, resultado: redimensionar(p.casas, cfg.grade, proxima) }));
+      const fora = [...principal.fora, ...pastas.flatMap(x => x.resultado.fora)];
+      if (fora.length) {
+        erroGrade = 'Tire antes as palavras das casas que vão sumir: ' + fora.map(c => c.texto).join(', ');
+        redesenharMantendoFoco();
+        return;
+      }
+      erroGrade = '';
+      guardar(c => {
+        c.grade = proxima;
+        c.principal = principal.casas;
+        c.pastas = pastas.map(({ pasta, resultado }) => ({ ...pasta, casas: resultado.casas }));
+      });
+      if (casaSelecionada !== null && casaSelecionada >= proxima.linhas * proxima.colunas) casaSelecionada = null;
+    };
+    const alterarCartao = (chave, valor) => guardar(() => {
+      const casas = casasEscolhidas().slice();
+      casas[casaSelecionada] = cartao({ ...casas[casaSelecionada], [chave]: valor });
+      trocarCasasEscolhidas(casas);
+    });
+    const areaDaTela = () => ({ largura: globalThis.innerWidth - 32, altura: globalThis.innerHeight - 240 });
+    const tela = () => ({ largura: globalThis.innerWidth, altura: globalThis.innerHeight });
+    const rotuloDaCasa = i => 'Linha ' + (Math.floor(i / cfg.grade.colunas) + 1) + ', coluna ' + (i % cfg.grade.colunas + 1);
+    const motorEmFaixa = (valor, atual) => Number.isFinite(valor) ? Math.min(2000, Math.max(0, Math.round(valor / 50) * 50)) : atual;
+
+    function desenhar() {
+      const pasta = pastaEscolhida();
+      if (qual !== 'principal' && !pasta) qual = 'principal';
+      const casas = casasEscolhidas();
+      if (casaSelecionada !== null && (casaSelecionada < 0 || casaSelecionada >= casas.length)) casaSelecionada = null;
+      const minimo = minimoPara(tela());
+      const naoCabe = !cabe(cfg.grade, areaDaTela(), minimo);
+      encher(raiz, 
+        campo({ rotulo: 'Qual prancha editar', tipo: 'opcao', valor: qual, dataTeste: 'voz-ed-qual',
+          opcoes: [['principal', 'Principal'], ...cfg.pastas.map(p => [p.id, p.nome])], aoMudar: v => {
+            qual = v; casaSelecionada = null; movendo = false; apagandoPasta = false; redesenharMantendoFoco();
+          } }),
+        el('h3', {}, 'Grade'),
+        campo({ rotulo: 'Linhas', tipo: 'numero', valor: cfg.grade.linhas, min: 2, max: 6, passo: 1, dataTeste: 'voz-ed-linhas', aoMudar: v => mudarGrade('linhas', v) }),
+        campo({ rotulo: 'Colunas', tipo: 'numero', valor: cfg.grade.colunas, min: 2, max: 8, passo: 1, dataTeste: 'voz-ed-colunas', aoMudar: v => mudarGrade('colunas', v) }),
+        el('p', { class: 'erro', 'data-teste': 'voz-grade-erro', hidden: !erroGrade }, erroGrade),
+        el('p', { class: 'aviso-lugar', 'data-teste': 'voz-tela-pequena', hidden: !naoCabe },
+          'Esta prancha pede tela maior neste aparelho: as casas ficam menores que ' + minimo + ' px.'),
+        el('div', { class: ['grade-voz', 'voz-editor-grade', 'colunas-' + cfg.grade.colunas] }, casas.map((c, i) =>
+          el('button', { type: 'button', class: ['voz-ed-casa', !c && 'casa-vazia', i === casaSelecionada && 'selecionada'],
+            'data-teste': 'voz-ed-casa-' + i, 'aria-pressed': String(i === casaSelecionada), onclick: () => {
+              casaSelecionada = i; movendo = false; redesenharMantendoFoco();
+            } }, c ? [figura(c.figura, c.texto), el('span', { class: 'rotulo' }, c.texto)] : '+'))),
+        casaSelecionada !== null && casas[casaSelecionada] ? el('div', { class: 'voz-edicao-casa' },
+          el('h3', {}, 'Palavra da casa'),
+          campo({ rotulo: 'Texto', tipo: 'texto', valor: casas[casaSelecionada].texto, maximo: 40, dataTeste: 'voz-ed-texto', aoMudar: v => alterarCartao('texto', v) }),
+          campoFigura({ valor: casas[casaSelecionada].figura, opcoes: ctx.figurasDaIlha, dataTeste: 'voz-ed-figura',
+            escolherFigura: ctx.escolherFigura, aoMudar: v => alterarCartao('figura', v) }),
+          campo({ rotulo: 'Tipo', tipo: 'opcao', valor: casas[casaSelecionada].tipo, dataTeste: 'voz-ed-tipo',
+            opcoes: [['recusa', 'Recusa'], ['pausa', 'Pausa'], ['ajuda', 'Ajuda'], ['necessidade', 'Necessidade'], ['outro', 'Outro']],
+            aoMudar: v => alterarCartao('tipo', v) }),
+          el('div', { class: 'linha-botoes' },
+            botao('Tirar da casa', () => guardar(() => { const novas = casasEscolhidas().slice(); novas[casaSelecionada] = null; trocarCasasEscolhidas(novas); }), { dataTeste: 'voz-ed-tirar' }),
+            botao('Trocar de lugar', () => { movendo = true; destino = casaSelecionada === 0 && casas.length > 1 ? 1 : 0; redesenharMantendoFoco(); }, { dataTeste: 'voz-ed-mover' })),
+          movendo ? el('div', { class: 'confirmar' },
+            el('p', { class: 'aviso-lugar', 'data-teste': 'voz-ed-mover-aviso' }, 'A criança acha a palavra pelo lugar. Trocar de lugar pode confundir.'),
+            campo({ rotulo: 'Casa de destino', tipo: 'opcao', valor: String(destino), dataTeste: 'voz-ed-destino',
+              opcoes: casas.map((_, i) => [String(i), rotuloDaCasa(i)]), aoMudar: v => { destino = Number(v); redesenharMantendoFoco(); } }),
+            botao('Confirmar troca', () => guardar(() => { trocarCasasEscolhidas(mover(casasEscolhidas(), casaSelecionada, destino)); movendo = false; }), { dataTeste: 'voz-ed-mover-confirmar' })) : null) : null,
+        botao('Acrescentar palavra', () => {
+          const novas = acrescentar(casasEscolhidas(), cartao({ texto: 'Palavra nova', tipo: 'outro' }));
+          if (!novas) { erroAcrescentar = 'A prancha está cheia. Tire uma palavra ou aumente a grade.'; redesenharMantendoFoco(); return; }
+          erroAcrescentar = '';
+          casaSelecionada = novas.findIndex((c, i) => c && !casasEscolhidas()[i]);
+          guardar(() => trocarCasasEscolhidas(novas));
+        }, { dataTeste: 'voz-ed-acrescentar' }),
+        el('p', { class: 'erro', 'data-teste': 'voz-ed-erro', hidden: !erroAcrescentar }, erroAcrescentar),
+        el('h3', {}, 'Pastas'),
+        botao('Nova pasta', () => {
+          if (cfg.pastas.length >= 8) return;
+          const id = novoId('p');
+          guardar(c => { c.pastas.push({ id, nome: 'Pasta nova', figura: null, casas: new Array(c.grade.linhas * c.grade.colunas).fill(null) }); qual = id; casaSelecionada = null; });
+        }, { dataTeste: 'voz-ed-nova-pasta', desligado: cfg.pastas.length >= 8 }),
+        pasta ? el('div', { class: 'voz-edicao-pasta' },
+          campo({ rotulo: 'Nome da pasta', tipo: 'texto', valor: pasta.nome, maximo: 24, dataTeste: 'voz-ed-pasta-nome', aoMudar: v => guardar(() => { pastaEscolhida().nome = v; }) }),
+          campoFigura({ rotulo: 'Figura da pasta', valor: pasta.figura, opcoes: ctx.figurasDaIlha, dataTeste: 'voz-ed-pasta-figura',
+            escolherFigura: ctx.escolherFigura, aoMudar: v => guardar(() => { pastaEscolhida().figura = v; }) }),
+          !apagandoPasta ? botao('Apagar pasta', () => { apagandoPasta = true; redesenharMantendoFoco(); }, { dataTeste: 'voz-ed-apagar-pasta', classe: 'botao-p perigo' }) :
+            el('div', { class: 'confirmar' }, el('p', {}, 'A pasta e todas as palavras dela serão apagadas.'),
+              botao('Confirmar exclusão', () => guardar(c => { c.pastas = c.pastas.filter(p => p.id !== qual); qual = 'principal'; casaSelecionada = null; apagandoPasta = false; }),
+                { dataTeste: 'voz-ed-apagar-pasta-confirmar', classe: 'botao-p perigo' }))) : null,
+        el('h3', {}, 'Só para o adulto'),
+        campo({ rotulo: 'Tamanho do símbolo', tipo: 'opcao', valor: cfg.simbolo, dataTeste: 'voz-ed-simbolo', opcoes: [['P', 'Pequeno'], ['M', 'Médio'], ['G', 'Grande']], aoMudar: v => guardar(c => { c.simbolo = v; }) }),
+        campo({ rotulo: 'Espaço', tipo: 'opcao', valor: cfg.espaco, dataTeste: 'voz-ed-espaco', opcoes: [['P', 'Pequeno'], ['M', 'Médio'], ['G', 'Grande']], aoMudar: v => guardar(c => { c.espaco = v; }) }),
+        campo({ rotulo: 'Segurar para valer', tipo: 'numero', valor: cfg.motor.segurarMs, min: 0, max: 2000, passo: 50, dataTeste: 'voz-ed-segurar', aoMudar: v => guardar(c => { c.motor.segurarMs = motorEmFaixa(v, c.motor.segurarMs); }) }),
+        campo({ rotulo: 'Ignorar toque repetido', tipo: 'numero', valor: cfg.motor.ignorarRepetidoMs, min: 0, max: 2000, passo: 50, dataTeste: 'voz-ed-repetido', aoMudar: v => guardar(c => { c.motor.ignorarRepetidoMs = motorEmFaixa(v, c.motor.ignorarRepetidoMs); }) }),
+        campo({ rotulo: 'Valer ao soltar', tipo: 'interruptor', valor: cfg.motor.valerAoSoltar, dataTeste: 'voz-ed-soltar', aoMudar: v => guardar(c => { c.motor.valerAoSoltar = v; }) }),
+        campo({ rotulo: 'Falar a palavra ao tocar', tipo: 'interruptor', valor: cfg.falarAoTocar, dataTeste: 'voz-ed-falar', aoMudar: v => guardar(c => { c.falarAoTocar = v; }) }),
+        campo({ rotulo: 'Voltar à principal depois da pasta', tipo: 'interruptor', valor: cfg.voltarAPrincipal, dataTeste: 'voz-ed-voltar', aoMudar: v => guardar(c => { c.voltarAPrincipal = v; }) }),
+        campo({ rotulo: 'Orientação ao cuidador', tipo: 'texto', valor: cfg.orientacao, maximo: 500, dataTeste: 'voz-ed-orientacao', aoMudar: v => guardar(c => { c.orientacao = v; }) }),
+        el('h3', {}, 'Modelos'),
+        ctx.botaoGuardarModelo({ modelos: ctx.modelos, tipo: 'prancha', valor: () => ({ grade: structuredClone(cfg.grade), principal: structuredClone(cfg.principal), pastas: structuredClone(cfg.pastas) }), dataTeste: 'voz-guardar-modelo' }),
+        botao('Pôr um modelo', async () => { const m = await ctx.modelos.escolher('prancha'); if (m) { modeloPendente = m; redesenharMantendoFoco(); } }, { dataTeste: 'voz-por-modelo' }),
+        modeloPendente ? el('div', { class: 'confirmar' }, botao('Isto troca a prancha inteira deste perfil.', () => {
+          const m = modeloPendente; modeloPendente = null; qual = 'principal'; casaSelecionada = null;
+          guardar(c => { c.grade = structuredClone(m.grade); c.principal = structuredClone(m.principal); c.pastas = structuredClone(m.pastas); });
+        }, { dataTeste: 'voz-por-modelo-confirmar' })) : null);
+    }
+
+    desenhar();
+    return raiz;
+  },
 });

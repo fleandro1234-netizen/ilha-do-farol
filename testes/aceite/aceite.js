@@ -541,6 +541,106 @@ caso('esqueci-pin', async v => {
   v.igual(fam.violacoes(), 0, 'sem violação');
 }, { lento: true });
 
+/* ---------- Tarefa 23: Minha Voz ---------- */
+const palavrasDaBarra = app => [...app.q('voz-mensagem').querySelectorAll('[data-teste="voz-palavra"]')].map(n => n.textContent.trim());
+
+caso('minha-voz', async v => {
+  const app = await v.abrirApp();
+  const ids = await app.semear({ modo: 'familia', pins: { responsavel: '1357' }, perfis: [{ apelido: 'Teste A', ligadas: ['voz'], mudar: r => {
+    r.comunicar.abre = 'voz';
+    r.cfg.voz.principal[19] = { id: 'v-agua', texto: 'Água', figura: 'simbolo:agua', tipo: 'necessidade', voz: 'padrao' };
+  } }] });
+  await app.recarregar();
+  await app.tocar('abrir-voz');
+  await app.achar('voz-grade');
+  const lugares = () => [...app.q('voz-grade').children].map(n => n.dataset.teste || 'vazia');
+  const antes = lugares();
+  v.igual(antes.length, 24, 'grade 4 x 6: 24 casas');
+  v.igual(antes.slice(0, 4), ['voz-casa-v-eu', 'voz-casa-v-voce', 'voz-casa-v-quero', 'voz-casa-v-nao'], 'as palavras essenciais nas primeiras casas, na ordem');
+  v.igual(antes.slice(20), ['vazia', 'vazia', 'vazia', 'vazia'], 'casas vazias guardam o lugar');
+  // espião da voz do aparelho (as palavras não têm gravação: cada uma vai pela voz do aparelho)
+  const falou = [];
+  Object.defineProperty(app.w.speechSynthesis, 'speak', { configurable: true, value: u => { falou.push(u.text); setTimeout(() => u.onend && u.onend(), 5); } });
+
+  app.T.espiao.chamadas.length = 0;
+  await app.tocar('voz-casa-v-eu');
+  await app.tocar('voz-casa-v-quero');
+  await app.tocar('voz-pasta-p-brincar');
+  await app.achar('voz-casa-v-bola');
+  v.ok(!app.existe('voz-casa-v-eu'), 'a pasta abre por cima da principal');
+  await app.tocar('voz-casa-v-brincar');
+  await app.achar('voz-casa-v-eu');
+  v.ok(true, 'depois da escolha na pasta, volta à principal');
+  v.igual(palavrasDaBarra(app), ['Eu', 'Quero', 'Brincar'], 'a barra mostra EU QUERO BRINCAR, um toque por palavra');
+  const escritas = app.T.espiao.chamadas.filter(c => c.op === 'put' || c.op === 'del' || c.op.startsWith('lote'));
+  v.igual(escritas.length, 0, 'montar a mensagem não grava nada na loja');
+  v.igual(lugares(), antes, 'nenhuma casa mudou de lugar');
+
+  falou.length = 0;
+  await app.tocar('voz-falar');
+  await esperar(() => falou.length >= 3, 6000, 'as 3 palavras');
+  v.igual(falou, ['Eu', 'Quero', 'Brincar'], '"Falar" com a voz gravada: palavra por palavra, na ordem');
+  v.igual(app.q('legenda').textContent, 'Eu Quero Brincar', 'a legenda mostra a mensagem inteira');
+
+  await app.tocar('voz-apagar');
+  v.igual(palavrasDaBarra(app), ['Eu', 'Quero'], '"Apagar" tira a última');
+  await app.tocar('inicio');
+  await app.tocar('abrir-voz');
+  v.igual(palavrasDaBarra(app), ['Eu', 'Quero'], 'sair e voltar: a mensagem continua (só na memória, com o app aberto)');
+  await app.tocar('voz-limpar');
+  v.igual(palavrasDaBarra(app), [], '"Limpar" esvazia a barra');
+
+  // Comunicar que abre a Minha Voz: o primeiro nível é a prancha principal
+  await app.tocar('comunicar');
+  await app.achar('comunicar-cartao-v-eu');
+  v.ok(app.existe('comunicar-cartao-v-agua') && !app.existe('comunicar-cartao-v-bola'), 'o Comunicar mostra a prancha principal, sem as pastas');
+  await app.tocar('comunicar');
+
+  // opções motoras: segurar 1 s para valer
+  await app.T.api.editarRascunho(ids['Teste A'], r => { r.cfg.voz.motor.segurarMs = 1000; });
+  await app.T.api.descarregar();
+  await app.T.api.publicar(ids['Teste A']);
+  await app.recarregar();
+  await app.tocar('abrir-voz');
+  await app.segurar('voz-casa-v-sim', 800);
+  v.igual(palavrasDaBarra(app), [], 'segurar 800 ms com 1.000 de limite não vale');
+  await app.segurar('voz-casa-v-sim', 1150);
+  v.igual(palavrasDaBarra(app), ['Sim'], 'segurar 1.150 ms vale uma vez');
+  v.igual(app.violacoes(), 0, 'sem violação');
+});
+
+caso('minha-voz-tela-pequena', async v => {
+  const app = await v.abrirApp({ largura: 375, altura: 667 });
+  const ids = await app.semear({ pins: { profissional: '2468' }, perfis: [{ apelido: 'Teste A', ligadas: ['voz'] }] });
+  await app.recarregar();
+  await app.segurar('adulto', 1700);
+  await app.pin('2468');
+  await app.tocar('editar-' + ids['Teste A']);
+  await app.tocar('aba-voz');
+  await app.achar('editor-voz');
+  v.ok(!app.visivel('voz-tela-pequena'), '4 x 6 cabe no celular: sem aviso');
+  const naPosicao = async () => {
+    const r = await app.T.api.lerPerfil(ids['Teste A']);
+    const g = r.rascunho.cfg.voz.grade;
+    const p = r.rascunho.cfg.voz.principal;
+    return ['v-eu', 'v-pare', 'v-sim', 'v-quem'].map(id => { const i = p.findIndex(c => c && c.id === id); return [Math.floor(i / g.colunas), i % g.colunas]; });
+  };
+  const antes = await naPosicao();
+  app.q('voz-ed-linhas').value = '6';
+  app.q('voz-ed-linhas').dispatchEvent(new (app.w.Event)('change', { bubbles: true }));
+  app.q('voz-ed-linhas').dispatchEvent(new (app.w.Event)('input', { bubbles: true }));
+  await esperar(async () => (await app.T.api.lerPerfil(ids['Teste A'])).rascunho.cfg.voz.grade.linhas === 6, 3000, '6 linhas');
+  const colunas = await app.achar('voz-ed-colunas');
+  colunas.value = '8';
+  colunas.dispatchEvent(new (app.w.Event)('change', { bubbles: true }));
+  colunas.dispatchEvent(new (app.w.Event)('input', { bubbles: true }));
+  await esperar(async () => (await app.T.api.lerPerfil(ids['Teste A'])).rascunho.cfg.voz.grade.colunas === 8, 3000, '8 colunas');
+  await esperar(() => app.visivel('voz-tela-pequena'), 3000, 'aviso de tela');
+  v.ok(/tela maior/.test(app.q('voz-tela-pequena').textContent), '6 x 8 num quadro de 375 x 667: "esta prancha pede tela maior"');
+  v.igual(await naPosicao(), antes, 'nenhuma palavra mudou de linha nem de coluna');
+  v.igual(app.violacoes(), 0, 'sem violação');
+});
+
 caso('virada-do-dia', async v => {
   const app = await v.abrirApp();
   await app.semear({ modo: 'familia', perfis: [{ apelido: 'Teste A', ligadas: [CONTADOR] }] });

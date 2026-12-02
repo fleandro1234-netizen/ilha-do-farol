@@ -9,7 +9,7 @@ import { lerMidia } from './midia.js';
 import { pode } from './acesso.js';
 import { hojeLocal } from './dia.js';
 import { agora, ligarRelogio } from './relogio.js';
-import { falar, pararFala, prepararVoz, aoLegendar, somSuave } from './voz.js';
+import { falar, falarSequencia, pararFala, prepararVoz, aoLegendar, somSuave } from './voz.js';
 import { NOMES_DOS_PERSONAGENS } from './esquema.js';
 import { CARTOES, PAINEL_RAPIDO_PADRAO } from './cartao.js';
 import { criarFaixa } from './faixa.js';
@@ -120,6 +120,8 @@ export function iniciarTelas(raiz, opcoes) {
       mudarEm: (para, acao, args = {}) => mudarDeOutra(id, para, acao, args, app.perfilId),
       consultar: (nome, args = {}) => f.consultas[nome](app.estados.get(id), cfgCompleto(id), { agora: agora(), ...args }),
       falar: fala => falar(fala, vozDoPerfil()),
+      falarSequencia: falas => falarSequencia(falas, vozDoPerfil()),
+      fonteDaVoz: () => vozDoPerfil().fonte,
       cartaoGrande: c => mostrarCartaoGrande(c),
       abrir: rota => irPara(rota),
       agora,

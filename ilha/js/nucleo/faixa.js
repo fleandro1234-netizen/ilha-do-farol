@@ -26,8 +26,8 @@ export function criarFaixa({ el: faixaEl, app, aoMudar }) {
       if (a >= atual.ate) { atual = null; aoMudar(); return; }
       if (contagem) contagem.textContent = `Adulto, ${restanteMin(a)} min`;
     },
-    // controles: [{ id, rotulo, acesso, fazer }] da ferramenta aberta
-    desenhar({ controles, perfil }) {
+    // controles: [{ id, rotulo, acesso, fazer }] da ferramenta aberta; info: linhas só de leitura para o adulto
+    desenhar({ controles, perfil, info = [] }) {
       if (!atual) { faixaEl.hidden = true; limpar(faixaEl); return; }
       const papel = atual.papel;
       contagem = el('span', { class: 'faixa-contagem', 'data-teste': 'faixa-contagem' }, `Adulto, ${restanteMin(agora())} min`);
@@ -41,8 +41,10 @@ export function criarFaixa({ el: faixaEl, app, aoMudar }) {
           Promise.resolve(c.fazer()).catch(e => { if (app.aoErroDaFaixa) app.aoErroDaFaixa(e); });
         });
       });
+      const linhas = (info || []).filter(t => typeof t === 'string' && t);
       limpar(faixaEl).append(
         contagem,
+        ...(linhas.length ? [el('div', { class: 'faixa-info', 'data-teste': 'faixa-info' }, linhas.map(t => el('p', {}, t)))] : []),
         el('div', { class: 'faixa-controles' }, botoes),
         botao('Área do adulto', () => { if (app.abrirAdulto) app.abrirAdulto('faixa'); }, { dataTeste: 'faixa-area' }),
         botao('Sair', () => faixa.fechar(), { dataTeste: 'faixa-sair' }));

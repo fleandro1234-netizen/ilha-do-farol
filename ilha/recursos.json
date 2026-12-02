@@ -1,5 +1,5 @@
 {
- "versao": "0b5dffffb292",
+ "versao": "cd4a77fce69c",
  "arquivos": [
   {
    "caminho": "audio/falas.json",
@@ -79,7 +79,7 @@
   },
   {
    "caminho": "estilo.css",
-   "hash": "f09e8fc1ffdf2460"
+   "hash": "9e144ec528f49785"
   },
   {
    "caminho": "fontes/OFL.txt",
@@ -302,6 +302,10 @@
    "hash": "80a5754b4f5f3023"
   },
   {
+   "caminho": "js/adulto/imprimir.js",
+   "hash": "cb0347a85bcbc15f"
+  },
+  {
    "caminho": "js/adulto/modelos-tela.js",
    "hash": "2adb632524d1882c"
   },
@@ -312,6 +316,10 @@
   {
    "caminho": "js/ferramentas/base.js",
    "hash": "a95dd86c25aa9ef9"
+  },
+  {
+   "caminho": "js/ferramentas/comoestou.js",
+   "hash": "58d2681119de5633"
   },
   {
    "caminho": "js/ferramentas/indice.js",
@@ -335,7 +343,7 @@
   },
   {
    "caminho": "js/ferramentas/voz.js",
-   "hash": "56e10039fdf12b87"
+   "hash": "1f87a05f896479b6"
   },
   {
    "caminho": "js/nucleo/acesso.js",
@@ -367,7 +375,7 @@
   },
   {
    "caminho": "js/nucleo/faixa.js",
-   "hash": "9253a2f05c928b7b"
+   "hash": "b14ca90e29e4adb4"
   },
   {
    "caminho": "js/nucleo/falas.js",
@@ -435,7 +443,7 @@
   },
   {
    "caminho": "js/nucleo/telas.js",
-   "hash": "7a8990c4ccafc1b0"
+   "hash": "64e0efd832fb140f"
   },
   {
    "caminho": "js/nucleo/ui.js",
