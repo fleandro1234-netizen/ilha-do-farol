@@ -5,7 +5,7 @@
 import { cifrar, decifrar } from './cifra.js';
 import { sanearPerfil } from './esquema.js';
 import { novoId } from './sanear.js';
-import { tipoPelosBytes, referenciasDoPerfil } from './midia.js';
+import { tipoPelosBytes, referenciasDoPerfil, limparMidiasSemUso } from './midia.js';
 import { reconciliarTudo } from './estado.js';
 import { trocarPinPorArquivo } from './pin.js';
 import { naFila } from './fila.js';
@@ -19,6 +19,31 @@ const RESERVADOS = new Set(['__proto__', 'constructor', 'prototype', 'toString',
 const idValido = v => typeof v === 'string' && ID.test(v) && !RESERVADOS.has(v);
 const chaveVersao = (id, n) => `${id}:${String(n).padStart(4, '0')}`;
 const invalido = () => new Error('arquivo-invalido');
+
+/* ---------- Selo da cópia ---------- */
+// A cópia de segurança leva o selo do aparelho que a fez. O "Esqueci o PIN" da profissional só aceita cópia com um selo
+// deste aparelho: o formato é público e a senha é de quem cria o arquivo, então o tipo 'copia' sozinho não prova nada.
+// Restaurar (que já pede o PIN da profissional) traz o selo da cópia, para ela usar a cópia antiga no aparelho novo.
+const SELO = /^[0-9a-f]{32}$/;
+const MAXIMO_DE_SELOS = 10;
+async function selosDoAparelho(loja) {
+  const s = await loja.ler('aparelho', 'selosCopia');
+  return Array.isArray(s) ? s.filter(x => typeof x === 'string' && SELO.test(x)) : [];
+}
+async function seloDoAparelho(loja) {
+  const lista = await selosDoAparelho(loja);
+  if (lista.length) return lista[0];
+  const novo = [...globalThis.crypto.getRandomValues(new Uint8Array(16))].map(b => b.toString(16).padStart(2, '0')).join('');
+  await loja.gravar('aparelho', 'selosCopia', [novo]);
+  return novo;
+}
+async function adotarSelos(loja, selos) {
+  const lista = await selosDoAparelho(loja);
+  const juntos = [...new Set([...lista, ...selos.filter(x => SELO.test(x))])].slice(0, MAXIMO_DE_SELOS);
+  if (juntos.length !== lista.length) await loja.gravar('aparelho', 'selosCopia', juntos);
+}
+// O teto do arquivo vale para quem exporta com outra frase: é ela quem precisa tirar fotos do perfil.
+const grandeParaQuemExporta = e => (e && e.message === 'arquivo-grande' ? new Error('perfil-grande') : e);
 
 async function bytesDe(blob) {
   if (blob instanceof Uint8Array) return blob;
@@ -103,18 +128,26 @@ export async function exportarPerfil(loja, perfilId, senha, opcoes = {}) {
   if (!reg.publicado) throw new Error('perfil-nao-publicado');
   const perfil = sanearPerfil(reg.publicado);
   const claro = empacotar({ formato: FORMATO_PACOTE, tipo: 'perfil', perfilId, versao: reg.ultimaVersao || 1, perfil }, await midiasDe(loja, [perfil]));
-  return arquivo(await cifrar(claro, senha, opcoes), nomeDoArquivo(perfil.apelido));
+  try { return arquivo(await cifrar(claro, senha, opcoes), nomeDoArquivo(perfil.apelido)); } catch (e) { throw grandeParaQuemExporta(e); }
 }
 
-// Cópia de segurança da profissional: um arquivo por perfil, com rascunho, publicado e versões.
+// Cópia de segurança da profissional: um arquivo por perfil, com rascunho, publicado e versões. O perfil que passa do
+// teto fica fora (opcoes.aoFicarFora recebe o apelido) e os outros saem.
 export async function exportarTudo(loja, senha, opcoes = {}) {
   const saida = [];
+  const selo = await seloDoAparelho(loja);
   for (const [perfilId, reg] of await loja.listar('perfis')) {
     const versoes = (await loja.listar('versoes', perfilId + ':')).map(([, v]) => v);
-    const conteudo = { formato: FORMATO_PACOTE, tipo: 'copia', perfilId, ultimaVersao: reg.ultimaVersao || 0, criadoEm: reg.criadoEm || 0,
+    const conteudo = { formato: FORMATO_PACOTE, tipo: 'copia', perfilId, selo, ultimaVersao: reg.ultimaVersao || 0, criadoEm: reg.criadoEm || 0,
       rascunho: reg.rascunho, publicado: reg.publicado || null, versoes };
     const midias = await midiasDe(loja, [reg.rascunho, reg.publicado, ...versoes.map(v => v.perfil)]);
-    saida.push(arquivo(await cifrar(empacotar(conteudo, midias), senha, opcoes), nomeDoArquivo(reg.rascunho && reg.rascunho.apelido)));
+    const apelido = reg.rascunho && reg.rascunho.apelido;
+    try {
+      saida.push(arquivo(await cifrar(empacotar(conteudo, midias), senha, opcoes), nomeDoArquivo(apelido)));
+    } catch (e) {
+      if (grandeParaQuemExporta(e).message !== 'perfil-grande') throw e;
+      if (typeof opcoes.aoFicarFora === 'function') opcoes.aoFicarFora(apelido || '');
+    }
   }
   return saida;
 }
@@ -147,6 +180,8 @@ function sanearVersoes(lista, mapa) {
 // Lê e confere tudo, sem gravar: devolve as operações do lote.
 async function prepararImportacao(loja, bytes, senha, opcoes) {
   const { conteudo, midias } = desempacotar(await decifrar(bytes, senha, opcoes));
+  // pelo "Arquivo novo" da família só entra o arquivo de perfil, nunca a cópia de segurança da profissional
+  if (opcoes.soPerfil && conteudo.tipo !== 'perfil') throw new Error('arquivo-de-copia');
   const perfilId = conteudo.perfilId;
   const agora = opcoes.agora || Date.now();
   const mapa = new Map(midias.map(m => [m.id, novoId('m')]));
@@ -154,10 +189,20 @@ async function prepararImportacao(loja, bytes, senha, opcoes) {
     id: mapa.get(m.id), dono: conteudo.tipo === 'copia' && m.doAparelho && !m.identifica ? 'aparelho' : perfilId, tipo: m.tipo,
     blob: new Blob([m.bytes], { type: MIME[m.tipo] }), origem: m.origem, licenca: m.licenca, identifica: m.identifica, criadoEm: agora } }));
   const existente = await loja.ler('perfis', perfilId);
+  const versaoAntes = existente ? existente.ultimaVersao || 0 : null;
   let versao;
+  let voltou = false;
+  let apelido = '';
   if (conteudo.tipo === 'perfil') {
     const perfil = sanearPerfil(trocarRefs(conteudo.perfil, mapa));
     versao = Number.isInteger(conteudo.versao) && conteudo.versao >= 1 ? conteudo.versao : 1;
+    apelido = perfil.apelido;
+    // arquivo mais antigo que o do aparelho (um arquivo velho aberto de novo): só com o sim do adulto
+    if (existente && versao < versaoAntes) {
+      const ok = typeof opcoes.confirmarAntigo === 'function' && await opcoes.confirmarAntigo({ versaoArquivo: versao, versaoAparelho: versaoAntes });
+      if (!ok) throw new Error('arquivo-antigo');
+      voltou = true;
+    }
     ops.push({ tipo: 'put', colecao: 'perfis', chave: perfilId, valor: {
       id: perfilId, rascunho: perfil, publicado: structuredClone(perfil), ultimaVersao: versao, publicadoEm: agora,
       criadoEm: existente ? existente.criadoEm : agora } });
@@ -166,12 +211,14 @@ async function prepararImportacao(loja, bytes, senha, opcoes) {
     const publicado = conteudo.publicado ? sanearPerfil(trocarRefs(conteudo.publicado, mapa)) : null;
     const versoes = sanearVersoes(conteudo.versoes, mapa);
     versao = Math.max(Number.isInteger(conteudo.ultimaVersao) ? conteudo.ultimaVersao : 0, ...versoes.map(v => v.n), 0);
+    apelido = rascunho.apelido;
     ops.push({ tipo: 'put', colecao: 'perfis', chave: perfilId, valor: {
       id: perfilId, rascunho, publicado, ultimaVersao: versao, criadoEm: Number.isFinite(conteudo.criadoEm) ? conteudo.criadoEm : agora } });
     for (const [k] of await loja.listar('versoes', perfilId + ':')) ops.push({ tipo: 'del', colecao: 'versoes', chave: k });
     for (const v of versoes) ops.push({ tipo: 'put', colecao: 'versoes', chave: chaveVersao(perfilId, v.n), valor: v });
   }
-  return { perfilId, versao, atualizado: !!existente, tipo: conteudo.tipo, ops };
+  const selo = conteudo.tipo === 'copia' && typeof conteudo.selo === 'string' && SELO.test(conteudo.selo) ? conteudo.selo : null;
+  return { perfilId, versao, versaoAntes, voltou, apelido, selo, atualizado: !!existente, tipo: conteudo.tipo, ops };
 }
 
 // Só as mídias DESTE perfil que nada mais usa (as da versão anterior). As de outro dono ficam, usadas ou não.
@@ -190,19 +237,37 @@ async function gravarImportacao(loja, prep) {
   // o estado de uso do aparelho (saldo, rotina, timer) fica; o que o conteúdo novo não comporta é ajustado
   await reconciliarTudo(loja, prep.perfilId);
   await limparMidiasAntigas(loja, prep.perfilId);
-  return { perfilId: prep.perfilId, versao: prep.versao, atualizado: prep.atualizado, tipo: prep.tipo };
+  return { perfilId: prep.perfilId, versao: prep.versao, voltou: prep.voltou, atualizado: prep.atualizado, tipo: prep.tipo };
 }
 
 export async function importarPacote(loja, bytes, senha, opcoes = {}) {
   return gravarImportacao(loja, await prepararImportacao(loja, bytes, senha, opcoes));
 }
 
-// Vários arquivos: todos são decifrados e conferidos antes de gravar o primeiro.
+// Vários arquivos: todos são decifrados e conferidos antes de gravar o primeiro. opcoes.confirmar(resumo) vê o que vai
+// trocar (apelido, versão da cópia, versão do aparelho ou null) e decide; com "não", nada é gravado. Cada perfil é
+// gravado de uma vez; se um falhar no meio, o erro 'restauracao-pela-metade' leva em restaurados os que entraram.
 export async function restaurarTudo(loja, listaDeBytes, senha, opcoes = {}) {
   const preparos = [];
   for (const b of listaDeBytes) preparos.push(await prepararImportacao(loja, b, senha, opcoes));
+  const ids = preparos.map(p => p.perfilId);
+  if (new Set(ids).size !== ids.length) throw new Error('copia-repetida');
+  if (typeof opcoes.confirmar === 'function') {
+    const resumo = preparos.map(p => ({ perfilId: p.perfilId, apelido: p.apelido, versaoCopia: p.versao, versaoAparelho: p.versaoAntes }));
+    if (!(await opcoes.confirmar(resumo))) return [];
+  }
   const saida = [];
-  for (const p of preparos) saida.push(await gravarImportacao(loja, p));
+  try {
+    for (const p of preparos) saida.push(await gravarImportacao(loja, p));
+  } catch (e) {
+    const x = new Error('restauracao-pela-metade');
+    x.restaurados = saida;
+    x.causa = e;
+    throw x;
+  }
+  await adotarSelos(loja, preparos.map(p => p.selo).filter(Boolean));
+  // a mídia do aparelho vem com id novo a cada restauração: a de antes, sem uso, sai (como depois de publicar)
+  await limparMidiasSemUso(loja);
   return saida;
 }
 
@@ -214,6 +279,7 @@ export async function conferirArquivoParaPin(loja, bytes, senha, { papel, ...opc
   const { conteudo } = desempacotar(await decifrar(bytes, senha, opcoes));
   // o PIN da profissional só volta com a cópia de segurança dela: o arquivo da família, e a senha dele, estão com a família
   if (papel === 'profissional' && conteudo.tipo !== 'copia') throw new Error('arquivo-da-familia');
+  if (papel === 'profissional' && !(await selosDoAparelho(loja)).includes(conteudo.selo)) throw new Error('copia-de-outro-aparelho');
   if (!(await loja.ler('perfis', conteudo.perfilId))) throw new Error('arquivo-de-outro-perfil');
   return { perfilId: conteudo.perfilId, trocar: (pin, opcoesPin = {}) => trocarPinPorArquivo(loja, papel, pin, opcoesPin) };
 }

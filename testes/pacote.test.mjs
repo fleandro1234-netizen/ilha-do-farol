@@ -50,7 +50,7 @@ test('ida e volta: Teste A com 2 imagens chega igual a um aparelho vazio; Teste 
   assert.equal(arquivo.type, 'application/octet-stream');
   const familia = novaLoja();
   const r = await importarPacote(familia, await bytesDe(arquivo), SENHA, O);
-  assert.deepEqual(r, { perfilId: p.idA, versao: 1, atualizado: false, tipo: 'perfil' });
+  assert.deepEqual(r, { perfilId: p.idA, versao: 1, voltou: false, atualizado: false, tipo: 'perfil' });
   const origem = (await lerPerfil(p.loja, p.idA)).publicado;
   const chegou = (await lerPerfil(familia, p.idA)).publicado;
   const fig = c => c.comunicar.cartoesRapidos.map(x => x.figura);
@@ -124,7 +124,7 @@ test('atualizar: saldo 3 no aparelho da família, pacote novo com meta 5: o sald
   await p.loja.descarregar();
   await publicar(p.loja, p.idA);
   const r = await importarPacote(familia, await bytesDe(await exportarPerfil(p.loja, p.idA, SENHA, O)), SENHA, O);
-  assert.deepEqual(r, { perfilId: p.idA, versao: 2, atualizado: true, tipo: 'perfil' });
+  assert.deepEqual(r, { perfilId: p.idA, versao: 2, voltou: false, atualizado: true, tipo: 'perfil' });
   assert.equal((await lerPerfil(familia, p.idA)).publicado.cfg.tesouro.meta, 5);
   assert.equal((await lerEstado(familia, p.idA, 'tesouro')).saldo, 3);
   assert.equal((await familia.listar('midia')).length, 2, 'as imagens da versão anterior saíram (sem uso)');
@@ -209,4 +209,99 @@ test('pacote de formato novo, JSON quebrado, imagem que não bate com o tipo ou 
   await assert.rejects(tentar(empacotar({ formato: 1, tipo: 'perfil', perfilId: 'pX', versao: 1, perfil }, [falsa])), /^Error: arquivo-invalido$/);
   await assert.rejects(tentar(empacotar({ formato: 1, tipo: 'perfil', perfilId: '__proto__', versao: 1, perfil }, [])), /^Error: arquivo-invalido$/);
   assert.ok(await vazia(familia));
+});
+
+// Revisão da Etapa 3: o "Esqueci o PIN" da profissional só aceita cópia feita neste aparelho (ou restaurada nele).
+test('Esqueci o PIN da profissional: "cópia" forjada com o perfilId do arquivo da família é recusada; a cópia restaurada noutro aparelho vale lá', async () => {
+  const p = await aparelhoDaProfissional();
+  await criarPin(p.loja, 'profissional', '2468', { iter: 1000 });
+  const SENHA_F = 'pato-pato-pato-pato';
+  const forjada = await cifrar(empacotar({ formato: 1, tipo: 'copia', perfilId: p.idA }, []), SENHA_F, O);
+  await assert.rejects(conferirArquivoParaPin(p.loja, forjada, SENHA_F, { ...O, papel: 'profissional' }), /^Error: copia-de-outro-aparelho$/);
+  const arquivos = await Promise.all((await exportarTudo(p.loja, SENHA, O)).map(bytesDe));
+  const comSelo = await cifrar(empacotar({ formato: 1, tipo: 'copia', perfilId: p.idA, selo: 'a'.repeat(32) }, []), SENHA_F, O);
+  await assert.rejects(conferirArquivoParaPin(p.loja, comSelo, SENHA_F, { ...O, papel: 'profissional' }), /^Error: copia-de-outro-aparelho$/);
+  assert.deepEqual(await conferirPin(p.loja, '2468'), { papel: 'profissional' }, 'nada mudou');
+  // aparelho novo da profissional: restaurar a cópia leva junto o selo dela
+  const nova = novaLoja();
+  await criarPin(nova, 'profissional', '1111', { iter: 1000 });
+  await exportarTudo(nova, SENHA, O); // o aparelho novo já tem o selo dele
+  await restaurarTudo(nova, arquivos, SENHA, O);
+  const prova = await conferirArquivoParaPin(nova, arquivos[0], SENHA, { ...O, papel: 'profissional' });
+  await prova.trocar('3333', { iter: 1000 });
+  assert.deepEqual(await conferirPin(nova, '3333'), { papel: 'profissional' });
+});
+
+test('família: arquivo mais antigo que o perfil do aparelho só entra com confirmação; a cópia de segurança não entra como arquivo de perfil', async () => {
+  const p = await aparelhoDaProfissional();
+  const v1 = await bytesDe(await exportarPerfil(p.loja, p.idA, SENHA, O));
+  await editarRascunho(p.loja, p.idA, r => { r.cfg.tesouro.meta = 6; });
+  await p.loja.descarregar();
+  await publicar(p.loja, p.idA);
+  const v2 = await bytesDe(await exportarPerfil(p.loja, p.idA, SENHA, O));
+  const familia = novaLoja();
+  await importarPacote(familia, v2, SENHA, O);
+  await assert.rejects(importarPacote(familia, v1, SENHA, O), /^Error: arquivo-antigo$/);
+  let pergunta = null;
+  await assert.rejects(importarPacote(familia, v1, SENHA, { ...O, confirmarAntigo: async q => { pergunta = q; return false; } }), /^Error: arquivo-antigo$/);
+  assert.deepEqual(pergunta, { versaoArquivo: 1, versaoAparelho: 2 });
+  assert.equal((await lerPerfil(familia, p.idA)).publicado.cfg.tesouro.meta, 6, 'nada mudou');
+  assert.equal((await importarPacote(familia, v2, SENHA, O)).versao, 2, 'a mesma versão entra de novo sem pergunta');
+  const r = await importarPacote(familia, v1, SENHA, { ...O, confirmarAntigo: async () => true });
+  assert.deepEqual([r.versao, r.voltou], [1, true]);
+  assert.equal((await lerPerfil(familia, p.idA)).publicado.cfg.tesouro.meta, 4);
+  const [copia] = await exportarTudo(p.loja, SENHA, O);
+  await assert.rejects(importarPacote(novaLoja(), await bytesDe(copia), SENHA, { ...O, soPerfil: true }), /^Error: arquivo-de-copia$/);
+});
+
+test('restaurar: mostra o que vai trocar antes de gravar; "não" não grava nada; dois arquivos do mesmo perfil são recusados; falha no meio diz o que entrou', async () => {
+  const p = await aparelhoDaProfissional();
+  const arquivos = await Promise.all((await exportarTudo(p.loja, SENHA, O)).map(bytesDe));
+  const destino = novaLoja();
+  let resumo = null;
+  assert.deepEqual(await restaurarTudo(destino, arquivos, SENHA, { ...O, confirmar: async x => { resumo = x; return false; } }), []);
+  assert.ok(await vazia(destino), '"não" não grava nada');
+  assert.deepEqual(resumo.map(x => [x.apelido, x.versaoCopia, x.versaoAparelho]).sort(), [['Teste A', 1, null], ['Teste B', 1, null]]);
+  await restaurarTudo(destino, arquivos, SENHA, { ...O, confirmar: async () => true });
+  await editarRascunho(destino, p.idA, r => { r.cfg.tesouro.meta = 9; });
+  await destino.descarregar();
+  await publicar(destino, p.idA);
+  await restaurarTudo(destino, arquivos, SENHA, { ...O, confirmar: async x => { resumo = x; return false; } });
+  assert.deepEqual(resumo.find(x => x.perfilId === p.idA).versaoAparelho, 2, 'a pergunta mostra a versão do aparelho, mais nova que a da cópia');
+  assert.equal((await lerPerfil(destino, p.idA)).publicado.cfg.tesouro.meta, 9, 'nada mudou');
+  await assert.rejects(restaurarTudo(novaLoja(), [arquivos[0], arquivos[0]], SENHA, O), /^Error: copia-repetida$/);
+  const quebra = novaLoja();
+  const lote = quebra.lote.bind(quebra);
+  let perfisGravados = 0;
+  quebra.lote = async ops => { if (ops.some(o => o.colecao === 'perfis') && ++perfisGravados === 2) throw new Error('sem-espaco'); return lote(ops); };
+  const erro = await restaurarTudo(quebra, arquivos, SENHA, O).then(() => null, e => e);
+  assert.equal(erro && erro.message, 'restauracao-pela-metade');
+  assert.equal(erro.restaurados.length, 1);
+});
+
+test('perfil acima de 60 MB: fica fora da cópia (as outras saem) e não vai à família, com o erro de quem exporta', async () => {
+  const p = await aparelhoDaProfissional();
+  const grande = await guardarMidia(p.loja, { dono: p.idA, tipo: 'png', blob: new Blob([png(9), new Uint8Array(61 * 1024 * 1024)], { type: 'image/png' }) });
+  await editarRascunho(p.loja, p.idA, r => { r.comunicar.cartoesRapidos[2].figura = 'midia:' + grande; });
+  await p.loja.descarregar();
+  await publicar(p.loja, p.idA);
+  const fora = [];
+  const arquivos = await exportarTudo(p.loja, SENHA, { ...O, aoFicarFora: apelido => fora.push(apelido) });
+  assert.deepEqual(arquivos.map(a => a.name), ['Teste B.ilha']);
+  assert.deepEqual(fora, ['Teste A']);
+  await assert.rejects(exportarPerfil(p.loja, p.idA, SENHA, O), /^Error: perfil-grande$/);
+});
+
+test('restaurar a mesma cópia duas vezes não duplica a mídia do aparelho', async () => {
+  const p = await aparelhoDaProfissional();
+  const doAparelho = await guardarMidia(p.loja, { dono: 'aparelho', tipo: 'png', blob: new Blob([png(7)], { type: 'image/png' }) });
+  await editarRascunho(p.loja, p.idA, r => { r.comunicar.cartoesRapidos[2].figura = 'midia:' + doAparelho; });
+  await p.loja.descarregar();
+  const arquivos = await Promise.all((await exportarTudo(p.loja, SENHA, O)).map(bytesDe));
+  const nova = novaLoja();
+  await restaurarTudo(nova, arquivos, SENHA, O);
+  const antes = (await nova.listar('midia')).length;
+  await restaurarTudo(nova, arquivos, SENHA, O);
+  assert.equal(antes, 4);
+  assert.equal((await nova.listar('midia')).length, antes, 'a segunda restauração não deixa cópia da mídia do aparelho');
 });

@@ -121,6 +121,7 @@ export function iniciarTelas(raiz, opcoes) {
       consultar: (nome, args = {}) => f.consultas[nome](app.estados.get(id), cfgCompleto(id), { agora: agora(), ...args }),
       falar: fala => falar(fala, vozDoPerfil()),
       falarSequencia: falas => falarSequencia(falas, vozDoPerfil()),
+      pararFala: () => pararFala(),
       fonteDaVoz: () => vozDoPerfil().fonte,
       cartaoGrande: c => mostrarCartaoGrande(c),
       // redesenha a faixa do adulto (o que ela mostra pode mudar com o toque da criança)

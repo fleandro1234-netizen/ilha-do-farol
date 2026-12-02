@@ -10,7 +10,7 @@ import { temPin } from '../nucleo/pin.js';
 import { campo, escolhaComFiguras } from './campos.js';
 import { abrirEditor as abrirEditorPadrao } from './editor.js';
 import { abrirAparelho } from './aparelho.js';
-import { formularioDeArquivo, exportarParaFamilia } from './arquivo-tela.js';
+import { formularioDeArquivo, exportarParaFamilia, perguntar } from './arquivo-tela.js';
 import { importarPacote } from '../nucleo/pacote.js';
 import { ferramenta } from '../ferramentas/indice.js';
 
@@ -168,7 +168,7 @@ export function criarArea({ telas, loja, voltasPin, primeiraTela, abrirEditor, s
   // Família sem PIN: o primeiro perfil chega pelo arquivo; depois, o PIN do responsável.
   async function receberPerfil() {
     const form = formularioDeArquivo({ prefixo: 'receber', aoAbrir: async (lista, senha) => {
-      const r = await importarPacote(loja, lista[0], senha);
+      const r = await importarPacote(loja, lista[0], senha, { soPerfil: true });
       await depoisDeReceber(r.perfilId);
     } });
     telas.abrirCamadaAdulto(moldura('Receber um perfil', el('section', { class: 'bloco', 'data-teste': 'receber' },
@@ -194,15 +194,23 @@ export function criarArea({ telas, loja, voltasPin, primeiraTela, abrirEditor, s
   // Família com PIN: arquivo novo do mesmo perfil (atualiza) ou de um irmão (perfil novo neste aparelho).
   function atualizarPorArquivo(papel) {
     const feito = el('p', { 'data-teste': 'atualizar-feito', 'aria-live': 'polite' });
+    const pergunta = el('div', { 'data-teste': 'atualizar-lugar' });
+    // um arquivo velho aberto de novo (do WhatsApp, por exemplo) não volta o perfil sem o sim do adulto
+    const confirmarAntigo = q => perguntar(pergunta, [
+      'Este arquivo tem a versão ' + q.versaoArquivo + ' do perfil. Este aparelho já tem a versão ' + q.versaoAparelho + ', mais nova.',
+      'Se usar o arquivo mais antigo, o que mudou depois dele sai deste aparelho.'],
+    { sim: 'Usar o mais antigo', nao: 'Manter a versão ' + q.versaoAparelho, prefixo: 'atualizar-antigo' });
     const form = formularioDeArquivo({ prefixo: 'atualizar', aoAbrir: async (lista, senha) => {
-      const r = await importarPacote(loja, lista[0], senha);
+      feito.textContent = '';
+      const r = await importarPacote(loja, lista[0], senha, { soPerfil: true, confirmarAntigo });
       const apelido = ((await lerPerfil(loja, r.perfilId)).publicado || {}).apelido || '';
       // o perfil em uso na tela da criança passa a mostrar a versão nova
       if (telas.app.perfilId === r.perfilId) await telas.trocarPerfil(r.perfilId);
-      feito.textContent = r.atualizado ? apelido + ' atualizado para a versão ' + r.versao + '.' : apelido + ' chegou neste aparelho.';
+      feito.textContent = r.voltou ? apelido + ' voltou para a versão ' + r.versao + '.'
+        : r.atualizado ? apelido + ' atualizado para a versão ' + r.versao + '.' : apelido + ' chegou neste aparelho.';
     } });
     telas.abrirCamadaAdulto(moldura('Arquivo novo', el('section', { class: 'bloco', 'data-teste': 'atualizar' },
-      el('p', {}, 'Escolha o arquivo novo e digite as 4 palavras dele.'), form, feito,
+      el('p', {}, 'Escolha o arquivo novo e digite as 4 palavras dele.'), form, pergunta, feito,
       botao('Voltar', () => mostrarArea(papel), { dataTeste: 'atualizar-voltar' }))));
   }
 

@@ -1,7 +1,7 @@
 // Telas do arquivo .ilha: exportar para a família (dois toques), receber e atualizar o perfil, cópia de segurança e
 // "Esqueci o PIN". O seletor não filtra por extensão (o iPad deixaria o .ilha cinza): o tipo é conferido pelos bytes.
 // "Preparar" e "Compartilhar" são dois toques porque a cifra demora e o navigator.share só vale logo depois de um toque.
-import { el, botao } from '../nucleo/ui.js';
+import { el, botao, limpar } from '../nucleo/ui.js';
 import { campo } from './campos.js';
 import { gerarSenha, normalizarSenha } from '../nucleo/palavras.js';
 import { pareceArquivoIlha, TETO_ARQUIVO } from '../nucleo/cifra.js';
@@ -20,6 +20,12 @@ const FRASES = {
   'sem-senha': 'Digite as 4 palavras.',
   'perfil-nao-publicado': 'Publique o perfil antes de exportar.',
   'perfil-inexistente': 'Este perfil não está mais neste aparelho.',
+  'copia-de-outro-aparelho': 'Esta cópia não foi feita neste aparelho nem restaurada nele. Use um arquivo da cópia de segurança deste aparelho.',
+  'arquivo-antigo': 'Nada mudou: o perfil deste aparelho continua na versão mais nova.',
+  'arquivo-de-copia': 'Este arquivo é a cópia de segurança da profissional. Peça a ela o arquivo do perfil.',
+  'copia-repetida': 'Há dois arquivos do mesmo perfil. Escolha um arquivo de cada perfil.',
+  'restauracao-pela-metade': 'Parte da cópia entrou e parte não. Confira os perfis e restaure de novo os que faltaram.',
+  'perfil-grande': 'Com as fotos, este perfil passa de 60 MB. Tire as fotos que ele não usa e tente de novo.',
 };
 export const fraseDoErro = e => FRASES[e && e.message] || 'Não deu para usar o arquivo. Tente de novo.';
 
@@ -40,6 +46,18 @@ export async function entregarArquivo(arquivo) {
   a.remove();
   setTimeout(() => URL.revokeObjectURL(url), 60000);
   return 'baixado';
+}
+
+// Pergunta dentro da tela (sem o confirm do navegador): mostra as linhas e espera o sim ou o não.
+export function perguntar(lugar, linhas, { sim, nao = 'Cancelar', prefixo }) {
+  return new Promise(resolver => {
+    const fechar = r => { limpar(lugar); resolver(r); };
+    limpar(lugar).append(el('div', { class: 'confirmar', 'data-teste': prefixo + '-pergunta' },
+      linhas.map(t => el('p', {}, t)),
+      el('div', { class: 'linha-botoes' },
+        botao(sim, () => fechar(true), { classe: 'botao-p cheio', dataTeste: prefixo + '-sim' }),
+        botao(nao, () => fechar(false), { dataTeste: prefixo + '-nao' }))));
+  });
 }
 
 const FRASE_ENTREGA = {
@@ -144,6 +162,7 @@ export function exportarParaFamilia({ telas, loja, perfil, voltar }) {
 // Profissional: cópia de segurança de todos os perfis (um arquivo por perfil) e restauração.
 export function copiaDeSeguranca({ telas, loja, voltar, aoRestaurar }) {
   let arquivos = null;
+  let fora = [];
   let senha = '';
   const erro = el('p', { class: 'erro', 'data-teste': 'copia-erro', role: 'alert' });
   const situacao = el('p', { 'data-teste': 'copia-situacao', 'aria-live': 'polite' });
@@ -154,7 +173,8 @@ export function copiaDeSeguranca({ telas, loja, voltar, aoRestaurar }) {
     situacao.textContent = 'Preparando a cópia...';
     try {
       senha = gerarSenha();
-      arquivos = await exportarTudo(loja, senha);
+      fora = [];
+      arquivos = await exportarTudo(loja, senha, { aoFicarFora: apelido => fora.push(apelido) });
       situacao.textContent = '';
       desenhar();
     } catch (x) { erro.textContent = fraseDoErro(x); situacao.textContent = ''; b.disabled = false; }
@@ -163,10 +183,28 @@ export function copiaDeSeguranca({ telas, loja, voltar, aoRestaurar }) {
     erro.textContent = '';
     try { situacao.textContent = FRASE_ENTREGA[await entregarArquivo(arquivo)]; } catch (x) { erro.textContent = 'Não deu para guardar o arquivo. Tente de novo.'; }
   };
+  const pergunta = el('div', { 'data-teste': 'restaurar-lugar' });
+  const feito = el('p', { 'data-teste': 'restaurar-feito', 'aria-live': 'polite' });
+  const linhaDe = x => (x.versaoAparelho === null
+    ? `${x.apelido}: chega a este aparelho (versão ${x.versaoCopia}).`
+    : `${x.apelido}: a versão ${x.versaoAparelho} deste aparelho é trocada pela versão ${x.versaoCopia} da cópia${x.versaoCopia < x.versaoAparelho ? ', que é mais antiga' : ''}.`);
   const restaurar = formularioDeArquivo({ prefixo: 'restaurar', multiplo: true, rotulo: 'Restaurar', aoAbrir: async (lista, s) => {
-    const r = await restaurarTudo(loja, lista, s);
+    feito.textContent = '';
+    let r;
+    try {
+      r = await restaurarTudo(loja, lista, s, { confirmar: resumo => perguntar(pergunta, ['Antes de gravar, confira o que muda:',
+        ...resumo.map(linhaDe), 'O rascunho, a versão publicada e as versões anteriores desses perfis ficam iguais aos da cópia. Isso não se desfaz.'],
+      { sim: 'Restaurar', prefixo: 'restaurar-ok' }) });
+    } catch (x) {
+      // o que entrou antes da falha já vale: a criança não fica olhando um perfil trocado pela metade
+      if (x && Array.isArray(x.restaurados) && x.restaurados.some(y => y.perfilId === telas.app.perfilId)) telas.irPara('neutra');
+      throw x;
+    }
+    if (!r.length) { feito.textContent = 'Nada foi restaurado.'; return; }
     await aoRestaurar(r);
   } });
+  const avisoFora = () => (fora.length ? el('p', { class: 'erro', 'data-teste': 'copia-fora' },
+    'Ficou fora da cópia por passar de 60 MB com as fotos: ' + fora.join(', ') + '. Tire as fotos que o perfil não usa e faça a cópia de novo.') : null);
   const desenhar = () => telas.abrirCamadaAdulto(moldura('Cópia de segurança', 'copia', voltar,
     el('section', { class: 'bloco' }, el('h2', {}, 'Fazer a cópia'),
       !arquivos ? [
@@ -179,10 +217,11 @@ export function copiaDeSeguranca({ telas, loja, voltar, aoRestaurar }) {
         el('p', {}, 'Anote as 4 palavras num lugar seguro, longe dos arquivos. Sem elas, a cópia não abre.'),
         situacao, erro,
         el('div', { class: 'linha-botoes', 'data-teste': 'copia-arquivos' }, arquivos.map((a, i) => botao('Guardar ' + a.name, guardar(a), { dataTeste: 'copia-guardar-' + i }))),
-      ] : el('p', { class: 'vazio' }, 'Nenhum perfil neste aparelho.')),
+        avisoFora(),
+      ] : fora.length ? avisoFora() : el('p', { class: 'vazio' }, 'Nenhum perfil neste aparelho.')),
     el('section', { class: 'bloco', 'data-teste': 'restaurar' }, el('h2', {}, 'Restaurar uma cópia'),
-      el('p', {}, 'Escolha os arquivos da cópia e digite as 4 palavras. Os perfis da cópia substituem os de mesmo nome deste aparelho; os outros ficam.'),
-      restaurar)));
+      el('p', {}, 'Escolha os arquivos da cópia e digite as 4 palavras. Antes de gravar, a Ilha mostra o que muda. Cada perfil da cópia troca o mesmo perfil deste aparelho; os outros perfis ficam.'),
+      restaurar, pergunta, feito)));
   desenhar();
 }
 
@@ -190,7 +229,7 @@ export function copiaDeSeguranca({ telas, loja, voltar, aoRestaurar }) {
 export function esqueciPin({ telas, loja, papel, criarPinNovo }) {
   return new Promise(resolver => {
     const explicacao = papel === 'profissional'
-      ? 'Escolha um arquivo da sua cópia de segurança e digite as 4 palavras dela. Depois, crie o PIN novo.'
+      ? 'Escolha um arquivo da cópia de segurança feita neste aparelho (ou restaurada nele) e digite as 4 palavras dela. Depois, crie o PIN novo.'
       : 'Escolha o arquivo do perfil que a profissional mandou e digite as 4 palavras dele. Depois, crie o PIN novo. O que a criança tem neste aparelho continua.';
     const form = formularioDeArquivo({ prefixo: 'esqueci', rotulo: 'Conferir', aoAbrir: async (lista, s) => {
       const prova = await conferirArquivoParaPin(loja, lista[0], s, { papel });

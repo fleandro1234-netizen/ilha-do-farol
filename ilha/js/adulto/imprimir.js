@@ -44,13 +44,15 @@ export function ipadInstalado(nav = globalThis.navigator, mm = globalThis.matchM
   return ios && instalado;
 }
 
-// Põe o nó no fim do corpo, abre o imprimir e tira o nó depois.
-export function imprimir(dados, ui, { doc = document, win = window } = {}) {
+// Põe o nó no fim do corpo, espera as figuras carregarem (senão o papel sai com o desenho de reserva), abre o
+// imprimir e tira o nó depois. ui.aoTirar solta o que a tela preparou (os endereços das fotos).
+export async function imprimir(dados, ui, { doc = document, win = window } = {}) {
   for (const velho of doc.querySelectorAll('.impressao')) velho.remove();
   const no = montarImpressao(dados, ui);
   doc.body.append(no);
-  const tirar = () => { no.remove(); win.removeEventListener('afterprint', tirar); };
+  const tirar = () => { no.remove(); win.removeEventListener('afterprint', tirar); if (ui.aoTirar) ui.aoTirar(); };
   win.addEventListener('afterprint', tirar);
+  await Promise.all([...no.querySelectorAll('img')].map(i => (typeof i.decode === 'function' ? i.decode().catch(() => {}) : null)));
   win.print();
   return no;
 }

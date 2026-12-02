@@ -1,5 +1,5 @@
 {
- "versao": "fc0053a2e234",
+ "versao": "446de5c2dc93",
  "arquivos": [
   {
    "caminho": "audio/falas.json",
@@ -291,11 +291,11 @@
   },
   {
    "caminho": "js/adulto/area.js",
-   "hash": "18e442dea3306cd1"
+   "hash": "ea2330dccbf02574"
   },
   {
    "caminho": "js/adulto/arquivo-tela.js",
-   "hash": "110ec11a35de451c"
+   "hash": "b4a63ba19b11721a"
   },
   {
    "caminho": "js/adulto/biblioteca.js",
@@ -311,15 +311,15 @@
   },
   {
    "caminho": "js/adulto/editor.js",
-   "hash": "85a552d9c2b6357f"
+   "hash": "ab9a47ef8316dcbe"
   },
   {
    "caminho": "js/adulto/imprimir-tela.js",
-   "hash": "92ece944c18a3d72"
+   "hash": "4127441f68002060"
   },
   {
    "caminho": "js/adulto/imprimir.js",
-   "hash": "cb0347a85bcbc15f"
+   "hash": "32d8ddbff271248a"
   },
   {
    "caminho": "js/adulto/modelos-tela.js",
@@ -335,7 +335,7 @@
   },
   {
    "caminho": "js/ferramentas/comoestou.js",
-   "hash": "57cab2eb4f9d3b6a"
+   "hash": "6db4e70ade4bfac9"
   },
   {
    "caminho": "js/ferramentas/indice.js",
@@ -359,7 +359,7 @@
   },
   {
    "caminho": "js/ferramentas/voz.js",
-   "hash": "d6c66a1d6abe8aea"
+   "hash": "3dfdd47bcbb247e3"
   },
   {
    "caminho": "js/nucleo/acesso.js",
@@ -423,7 +423,7 @@
   },
   {
    "caminho": "js/nucleo/pacote.js",
-   "hash": "c1a4d7d1e2c40c82"
+   "hash": "58c227339935df61"
   },
   {
    "caminho": "js/nucleo/palavras.js",
@@ -459,7 +459,7 @@
   },
   {
    "caminho": "js/nucleo/telas.js",
-   "hash": "0affc047cf359f18"
+   "hash": "420158d845362b33"
   },
   {
    "caminho": "js/nucleo/ui.js",
@@ -479,7 +479,7 @@
   },
   {
    "caminho": "js/versao.js",
-   "hash": "e21b9aa269528962"
+   "hash": "e8c1cd5ca52ef2c4"
   },
   {
    "caminho": "manifest.webmanifest",

@@ -139,8 +139,8 @@ export const FERRAMENTA = definirFerramenta({
           el('div', { class: 'voz-palavra', 'data-teste': 'voz-palavra' }, figura(p.figura, p.texto), el('span', {}, p.texto)))),
         el('div', { class: 'voz-acoes' },
           botao('Falar', () => falarMensagem(ctx, mensagem, ctx.fonteDaVoz()), { dataTeste: 'voz-falar', desligado: !mensagem.length }),
-          botao('Apagar', () => { mensagem = apagarUltima(mensagem); desenharMensagem(); }, { dataTeste: 'voz-apagar', desligado: !mensagem.length }),
-          botao('Limpar', () => { mensagem = limparMensagem(); desenharMensagem(); }, { dataTeste: 'voz-limpar', desligado: !mensagem.length })));
+          botao('Apagar', () => { ctx.pararFala(); mensagem = apagarUltima(mensagem); desenharMensagem(); }, { dataTeste: 'voz-apagar', desligado: !mensagem.length }),
+          botao('Limpar', () => { ctx.pararFala(); mensagem = limparMensagem(); desenharMensagem(); }, { dataTeste: 'voz-limpar', desligado: !mensagem.length })));
     };
 
     const pastaAtual = () => ctx.cfg.pastas.find(p => p.id === pastaAberta) || null;
@@ -162,6 +162,8 @@ export const FERRAMENTA = definirFerramenta({
       toque.cancelar();
     };
     const usar = c => {
+      // a leitura da mensagem antiga para: senão ela continua e corta a palavra que a criança acabou de tocar
+      ctx.pararFala();
       mensagem = juntar(mensagem, c);
       desenharMensagem();
       if (ctx.cfg.falarAoTocar && c.voz !== 'calado') ctx.falar({ texto: c.texto, quem: 'lume' });

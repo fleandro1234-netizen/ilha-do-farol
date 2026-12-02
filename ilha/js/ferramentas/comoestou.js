@@ -216,11 +216,13 @@ export const FERRAMENTA = definirFerramenta({
         return;
       }
       const lista = estrategiasPara(ctx.cfg, escolhido.id);
-      raiz.replaceChildren(
+      // o replaceChildren do navegador escreveria "null": só os nós que existem
+      raiz.replaceChildren(...[
         el('div', { class: 'comoestou-escolhido', 'data-teste': 'comoestou-escolhido' }, figura(escolhido.figura, escolhido.palavra), el('span', { class: 'rotulo' }, escolhido.palavra)),
         lista.length ? el('h2', { class: 'pergunta' }, 'O que pode me ajudar?') : null,
         lista.length ? el('div', { class: 'grade-cartoes', 'data-teste': 'comoestou-estrategias' }, lista.map(s => cartao('comoestou-estrategia-' + s.id, s.figura, s.texto, () => ajudar(s)))) : null,
-        el('div', { class: 'linha-botoes centro' }, botao('Voltar', () => { escolhido = null; desenhar(); }, { dataTeste: 'comoestou-voltar' })));
+        el('div', { class: 'linha-botoes centro' }, botao('Voltar', () => { escolhido = null; desenhar(); }, { dataTeste: 'comoestou-voltar' })),
+      ].filter(Boolean));
     }
     desenhar();
     return { raiz, desmontar: () => esquecerMarcas(ctx.perfilId) };

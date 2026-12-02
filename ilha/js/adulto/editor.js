@@ -77,13 +77,13 @@ export async function abrirEditor({ telas, loja, perfilId, aba = 'ferramentas', 
       el('p', { class: 'ajuda' }, 'O primeiro nível precisa de um cartão de recusa, um de pausa ou ajuda e um de necessidade.'),
       editorDeCartoes({ cartoes: r.comunicar.cartoesRapidos, minimo: 1, maximo: 8, dataTeste: 'rapido', escolherFigura, modelos,
         aoMudar: lista => { r.comunicar.cartoesRapidos = lista; mudar(x => { x.comunicar.cartoesRapidos = lista; }); } }),
-      blocoImprimir({ titulo: 'Comunicar', cartoes: () => r.comunicar.cartoesRapidos, dataTeste: 'imprimir-comunicar' }));
+      blocoImprimir({ titulo: 'Comunicar', cartoes: () => r.comunicar.cartoesRapidos, dataTeste: 'imprimir-comunicar', loja, perfilId }));
     if (atual === 'aparencia') return aparencia(r);
     if (atual === 'familia') return el('section', { class: 'bloco' }, Object.entries({ darFicha: 'Dar e desfazer ficha', retirarFicha: 'Retirar ficha (só vale se o Meu Tesouro permitir retirar)', confirmarTroca: 'Confirmar a troca', organizarRotina: 'Organizar a rotina do dia', timer: 'Começar, pausar, parar e estender o timer', editarOpcoes: 'Ligar e desligar opções de escolha e itens do catálogo', gravarVoz: 'Gravar a voz de um cartão', ajustarVoz: 'Ajustar volume e velocidade da voz' }).map(([k, rotulo]) => campo({ rotulo, tipo: 'interruptor', valor: r.familia[k], dataTeste: 'familia-' + k, aoMudar: v => mudar(x => { x.familia[k] = v; }) })));
     if (atual === 'versoes') return versoes();
     const f = ferramenta(atual);
     if (!f || !f.editor) return el('section', { class: 'bloco' }, el('p', {}, 'Esta ferramenta ainda não tem ajustes nesta versão.'));
-    const no = f.editor({ id: atual, perfilId, cfg: structuredClone(r.cfg[atual]), mudar: fn => mudar(x => { fn(x.cfg[atual]); }), ui: { el, figura, botao, limpar }, campos: { campo, escolhaComFiguras, campoFigura }, editorDeCartoes: o => editorDeCartoes({ modelos, ...o }), figurasDaIlha: FIGURAS_DA_ILHA, escolherFigura, modelos, botaoGuardarModelo, blocoImprimir });
+    const no = f.editor({ id: atual, perfilId, cfg: structuredClone(r.cfg[atual]), mudar: fn => mudar(x => { fn(x.cfg[atual]); }), ui: { el, figura, botao, limpar }, campos: { campo, escolhaComFiguras, campoFigura }, editorDeCartoes: o => editorDeCartoes({ modelos, ...o }), figurasDaIlha: FIGURAS_DA_ILHA, escolherFigura, modelos, botaoGuardarModelo, blocoImprimir: o => blocoImprimir({ loja, perfilId, ...o }) });
     return el('section', { class: 'bloco' }, no);
   };
   const aparencia = r => {

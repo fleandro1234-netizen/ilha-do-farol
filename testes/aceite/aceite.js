@@ -736,12 +736,17 @@ caso('imprimir', async v => {
   const ids = await app.semear({ pins: { profissional: '2468' }, perfis: [{ apelido: 'Teste A', ligadas: ['preciso', 'voz'] }] });
   const A = ids['Teste A'];
   await app.recarregar();
+  // uma foto do perfil num cartão do Eu Preciso: ela tem de sair no papel, não o desenho de reserva
+  await app.T.loja.gravar('midia', 'mfototeste1', { id: 'mfototeste1', dono: A, tipo: 'png', blob: await pngDeTeste(app, '#36c'), origem: 'adulto', licenca: '', identifica: false, criadoEm: Date.now() });
+  await app.T.api.editarRascunho(A, r => { r.cfg.preciso.cartoes[0].figura = 'midia:mfototeste1'; });
+  await app.T.api.descarregar();
   const impressos = [];
   Object.defineProperty(app.w, 'print', { configurable: true, value: () => {
     const n = app.d.querySelector('.impressao');
     impressos.push(n ? { classe: n.className, paginas: n.querySelectorAll('[data-teste="impressao-pagina"]').length,
       cartoes: n.querySelectorAll('.cartao-impresso').length, creditos: n.querySelectorAll('[data-teste="impressao-credito"]').length,
-      titulos: [...n.querySelectorAll('h1')].map(h => h.textContent) } : null);
+      titulos: [...n.querySelectorAll('h1')].map(h => h.textContent),
+      fotos: [...n.querySelectorAll('.cartao-impresso img')].filter(i => i.src.startsWith('blob:') && i.complete && i.naturalWidth > 0).length } : null);
   } });
   await app.segurar('adulto', 1700);
   await app.pin('2468');
@@ -752,7 +757,9 @@ caso('imprimir', async v => {
   const cartoes = (await app.T.api.lerPerfil(A)).rascunho.cfg.preciso.cartoes.filter(x => x.texto.trim() || x.figura).length;
   await app.digitar('imprimir-preciso-tamanho', '3');
   await app.tocar('imprimir-preciso');
+  await esperar(() => impressos.length >= 1, 5000, 'o imprimir do Eu Preciso');
   v.igual(impressos[0] && impressos[0].classe, 'impressao cartao-3cm', 'Eu Preciso em 3 cm');
+  v.igual(impressos[0] && impressos[0].fotos, 1, 'a foto do perfil já está carregada quando o imprimir abre');
   v.igual(impressos[0] && [impressos[0].paginas, impressos[0].cartoes, impressos[0].creditos], [1, cartoes, 1], 'uma página com todos os cartões e o crédito do ARASAAC');
   v.ok(!app.visivel('imprimir-preciso-safari'), 'fora do iPad instalado, sem o aviso do Safari');
   app.w.dispatchEvent(new (app.w.Event)('afterprint'));
@@ -762,6 +769,7 @@ caso('imprimir', async v => {
   await app.tocar('aba-voz');
   await app.achar('imprimir-voz');
   await app.tocar('imprimir-voz');
+  await esperar(() => impressos.length >= 2, 5000, 'o imprimir da Minha Voz');
   v.igual(impressos[1] && [impressos[1].classe, impressos[1].paginas, impressos[1].cartoes, impressos[1].creditos],
     ['impressao cartao-4cm', 2, 19, 2], 'a prancha principal (19 palavras) em 4 cm: 12 por página, 2 páginas, crédito nas duas');
   v.igual(impressos[1] && impressos[1].titulos, ['Minha Voz: Principal (1 de 2)', 'Minha Voz: Principal (2 de 2)'], 'título com a página');
@@ -770,12 +778,123 @@ caso('imprimir', async v => {
   await app.tocar('aba-comunicar');
   await app.achar('imprimir-comunicar');
   await app.tocar('imprimir-comunicar');
+  await esperar(() => impressos.length >= 3, 5000, 'o imprimir do Comunicar');
   v.ok(impressos[2] && impressos[2].cartoes >= 3, 'o painel rápido do Comunicar também imprime');
   app.w.dispatchEvent(new (app.w.Event)('afterprint'));
   const estilo = [...app.d.styleSheets].flatMap(s => { try { return [...s.cssRules]; } catch (e) { return []; } })
     .filter(r => r.media && /print/.test(r.media.mediaText)).map(r => r.cssText).join(' ');
   v.ok(/\.moldura\s*\{[^}]*display:\s*none/.test(estilo), 'no papel, a moldura do app some');
   v.igual(app.violacoes(), 0, 'sem violação');
+});
+
+caso('como-estou-sem-estrategia', async v => {
+  const app = await v.abrirApp();
+  await app.semear({ modo: 'familia', pins: { responsavel: '1357' }, perfis: [{ apelido: 'Teste A', ligadas: ['comoestou'], mudar: r => {
+    for (const s of r.cfg.comoestou.estrategias) s.estados = ['triste'];
+  } }] });
+  await app.recarregar();
+  await app.tocar('abrir-comoestou');
+  await app.achar('comoestou-estados');
+  await app.tocar('comoestou-estado-feliz');
+  const escolhido = await app.achar('comoestou-escolhido');
+  v.ok(!app.existe('comoestou-estrategias'), 'estado sem estratégia: só o estado escolhido e o Voltar');
+  v.ok(!/null/.test(escolhido.parentElement.textContent), 'nada de "null" escrito na tela da criança');
+  v.igual(app.violacoes(), 0, 'sem violação');
+});
+
+caso('copia-restaurar', async v => {
+  // a cópia sai de um aparelho de mentira, na memória desta página
+  const { criarLoja, adaptadorMemoria } = await import('/ilha/js/nucleo/loja.js');
+  const P = await import('/ilha/js/nucleo/perfis.js');
+  const { exportarTudo } = await import('/ilha/js/nucleo/pacote.js');
+  const origem = criarLoja(adaptadorMemoria());
+  const C = await P.criarPerfil(origem, { apelido: 'Teste C', personagem: 'lume', partida: 'rotinaFichas' });
+  await origem.descarregar();
+  await P.publicar(origem, C);
+  const SENHA = 'gato-cachorro-cavalo-ovelha';
+  const [copia] = await exportarTudo(origem, SENHA, { iter: 100000 });
+  const bytes = new Uint8Array(await copia.arrayBuffer());
+
+  const app = await v.abrirApp();
+  await app.semear({ pins: { profissional: '2468' }, perfis: [{ apelido: 'Teste A', ligadas: ['preciso'] }] });
+  await app.recarregar();
+  await app.segurar('adulto', 1700);
+  await app.pin('2468');
+  await app.tocar('abrir-aparelho');
+  await app.tocar('abrir-copia');
+  const tentar = async () => {
+    await porArquivo(app, 'restaurar-arquivo', [arquivoIlha(app, bytes, 'Teste C.ilha')]);
+    await app.digitar('restaurar-senha', SENHA);
+    await app.tocar('restaurar-abrir');
+    return app.achar('restaurar-ok-pergunta', 10000);
+  };
+  const pergunta = await tentar();
+  v.ok(/Teste C: chega a este aparelho \(versão 1\)/.test(pergunta.textContent), 'antes de gravar, a tela diz o que muda');
+  await app.tocar('restaurar-ok-nao');
+  await esperar(() => /Nada foi restaurado/.test(app.q('restaurar-feito').textContent), 3000, 'cancelar');
+  v.igual((await app.T.api.listarPerfis()).length, 1, '"Cancelar" não grava nada');
+  await tentar();
+  await app.tocar('restaurar-ok-sim');
+  await esperar(async () => (await app.T.api.listarPerfis()).length === 2, 5000, 'restaurado');
+  v.ok(true, 'com o sim, o perfil da cópia chega');
+  const selos = await app.T.loja.ler('aparelho', 'selosCopia');
+  v.igual(Array.isArray(selos) && selos.length, 1, 'o selo da cópia fica no aparelho (vale para o Esqueci o PIN)');
+  v.igual(app.violacoes(), 0, 'sem violação');
+});
+
+caso('familia-arquivo-antigo', async v => {
+  const { criarLoja, adaptadorMemoria } = await import('/ilha/js/nucleo/loja.js');
+  const P = await import('/ilha/js/nucleo/perfis.js');
+  const { exportarPerfil, exportarTudo } = await import('/ilha/js/nucleo/pacote.js');
+  const origem = criarLoja(adaptadorMemoria());
+  const A = await P.criarPerfil(origem, { apelido: 'Teste A', personagem: 'lume', partida: 'rotinaFichas' });
+  await origem.descarregar();
+  await P.publicar(origem, A);
+  const SENHA = 'gato-cachorro-cavalo-ovelha';
+  const bytesDe = async f => new Uint8Array(await f.arrayBuffer());
+  const arqV1 = await bytesDe(await exportarPerfil(origem, A, SENHA, { iter: 100000 }));
+  await P.editarRascunho(origem, A, r => { r.cfg.tesouro.meta = 6; });
+  await origem.descarregar();
+  await P.publicar(origem, A);
+  const arqV2 = await bytesDe(await exportarPerfil(origem, A, SENHA, { iter: 100000 }));
+  const arqCopia = await bytesDe((await exportarTudo(origem, SENHA, { iter: 100000 }))[0]);
+
+  const fam = await v.abrirApp();
+  await fam.segurar('adulto', 1700);
+  await fam.tocar('modo-familia');
+  await porArquivo(fam, 'receber-arquivo', [arquivoIlha(fam, arqV2, 'Teste A.ilha')]);
+  await fam.digitar('receber-senha', SENHA);
+  await fam.tocar('receber-abrir');
+  await fam.achar('tela-pin', 10000);
+  await fam.pin('1357');
+  await fam.pin('1357');
+  await esperar(() => fam.T.telas.app.perfilId === A, 3000, 'perfil A');
+
+  await fam.segurar('adulto', 1700);
+  await fam.pin('1357');
+  await fam.tocar('faixa-area');
+  await fam.pin('1357');
+  await fam.tocar('atualizar-perfil');
+  const tentar = async bytes => {
+    await porArquivo(fam, 'atualizar-arquivo', [arquivoIlha(fam, bytes, 'Teste A.ilha')]);
+    await fam.digitar('atualizar-senha', SENHA);
+    await fam.tocar('atualizar-abrir');
+  };
+  await tentar(arqV1);
+  const pergunta = await fam.achar('atualizar-antigo-pergunta', 10000);
+  v.ok(/versão 1 do perfil/.test(pergunta.textContent) && /versão 2, mais nova/.test(pergunta.textContent), 'o arquivo velho pergunta antes, com as duas versões');
+  await fam.tocar('atualizar-antigo-nao');
+  await esperar(() => /Nada mudou/.test(fam.q('atualizar-erro').textContent), 3000, 'manter');
+  v.igual((await fam.T.api.lerPerfil(A)).ultimaVersao, 2, '"Manter" não muda o perfil');
+  await tentar(arqV1);
+  await fam.achar('atualizar-antigo-pergunta', 10000);
+  await fam.tocar('atualizar-antigo-sim');
+  await esperar(() => /voltou para a versão 1/.test(fam.q('atualizar-feito').textContent), 5000, 'voltou');
+  v.igual((await fam.T.api.lerPerfil(A)).ultimaVersao, 1, 'com o sim, o perfil volta à versão 1');
+  await tentar(arqCopia);
+  await esperar(() => /cópia de segurança da profissional/.test(fam.q('atualizar-erro').textContent), 5000, 'cópia recusada');
+  v.ok(true, 'a cópia de segurança não entra pelo "Abrir arquivo novo"');
+  v.igual(fam.violacoes(), 0, 'sem violação');
 });
 
 caso('virada-do-dia', async v => {
