@@ -10,6 +10,8 @@ import { temPin } from '../nucleo/pin.js';
 import { campo, escolhaComFiguras } from './campos.js';
 import { abrirEditor as abrirEditorPadrao } from './editor.js';
 import { abrirAparelho } from './aparelho.js';
+import { formularioDeArquivo, exportarParaFamilia } from './arquivo-tela.js';
+import { importarPacote } from '../nucleo/pacote.js';
 import { ferramenta } from '../ferramentas/indice.js';
 
 const arteDoPersonagem = p => 'arte:' + (p === 'lume' ? 'lume-feliz' : p);
@@ -23,11 +25,17 @@ export function criarArea({ telas, loja, voltasPin, primeiraTela, abrirEditor, s
     // a janela que não tem a trava de escrita não grava nada, nem a contagem de PIN errado: sem área do adulto nela
     if (loja.sobreposta) { telas.avisar('Feche a outra janela da Ilha para entrar na área do adulto.', 'segunda-janela-adulto'); return; }
     const semPin = !(await temPin(loja, 'profissional')) && !(await temPin(loja, 'responsavel'));
-    if (semPin) { if (telas.app.modo === 'familia') await receberPerfil(); else await primeiraAbertura(); return; }
+    if (semPin) {
+      if (telas.app.modo !== 'familia') { await primeiraAbertura(); return; }
+      // o perfil já chegou e o PIN ficou para depois: só falta o PIN
+      const recebido = (await listarPerfis(loja)).find(p => p.publicado);
+      if (recebido) mostrarFaltaPin(recebido.id); else await receberPerfil();
+      return;
+    }
     // a área inteira (perfis, trocar PIN, apagar tudo) sempre pede o PIN, mesmo vindo da faixa
-    if (motivo === 'faixa') { const r = await pedirPin(telas, loja); if (r) await mostrarArea(r.papel); return; }
-    if (!telas.app.modo) { const r = await pedirPin(telas, loja); if (r) await primeiraAbertura(); return; }
-    const r = await pedirPin(telas, loja);
+    if (motivo === 'faixa') { const r = await pedirPin(telas, loja, pinOpcoes); if (r) await mostrarArea(r.papel); return; }
+    if (!telas.app.modo) { const r = await pedirPin(telas, loja, pinOpcoes); if (r) await primeiraAbertura(); return; }
+    const r = await pedirPin(telas, loja, pinOpcoes);
     if (!r) return;
     const naCrianca = telas.app.perfilId && !['neutra', 'quem'].includes(telas.app.rota);
     if (naCrianca) { telas.faixa.abrir(r.papel, telas.app.perfil.janelaAdultoMin); telas.desenharFaixa(); return; }
@@ -75,6 +83,9 @@ export function criarArea({ telas, loja, voltasPin, primeiraTela, abrirEditor, s
       el('section', { class: 'bloco' },
         perfis.length > 1 ? botao('Quem vai usar?', () => { telas.fecharCamadaAdulto(); telas.irPara('quem'); }, { dataTeste: 'area-quem' }) : null,
         botao('Aparelho', () => abrirAparelho({ telas, loja, servico, papel, voltasPin, voltar: () => mostrarArea(papel) }), { dataTeste: 'abrir-aparelho' })),
+      el('section', { class: 'bloco' }, el('h2', {}, 'Arquivo novo da profissional'),
+        el('p', {}, 'Quando a profissional mandar um arquivo novo, abra aqui. O saldo, a rotina e o tempo de hoje continuam.'),
+        botao('Abrir arquivo novo', () => atualizarPorArquivo(papel), { dataTeste: 'atualizar-perfil' })),
       el('section', { class: 'bloco' }, botao('Ir para a tela neutra', () => { telas.fecharCamadaAdulto(); telas.irPara('neutra'); }, { dataTeste: 'area-neutra' }))));
   }
 
@@ -87,6 +98,7 @@ export function criarArea({ telas, loja, voltasPin, primeiraTela, abrirEditor, s
       el('div', { class: 'linha-botoes' },
         p.publicado ? botao('Usar com a criança', () => usar(p.id), { dataTeste: 'usar-' + p.id }) : null,
         editor ? botao('Editar', () => editor(p.id), { dataTeste: 'editar-' + p.id }) : null,
+        p.publicado ? botao('Exportar para a família', () => exportarParaFamilia({ telas, loja, perfil: p, voltar: mostrarPerfisProfissional }), { dataTeste: 'exportar-' + p.id }) : null,
         botao('Duplicar', () => formularioDuplicar(p), { dataTeste: 'duplicar-' + p.id }),
         botao('Apagar', () => formularioApagar(p), { dataTeste: 'apagar-' + p.id, classe: 'botao-p perigo' }))
     )) : el('p', { class: 'vazio' }, 'Nenhum perfil neste aparelho.');
@@ -150,12 +162,45 @@ export function criarArea({ telas, loja, voltasPin, primeiraTela, abrirEditor, s
           botao('Da família', escolher('familia'), { classe: 'botao-p cheio', dataTeste: 'modo-familia' })))));
   }
 
+  // Família sem PIN: o primeiro perfil chega pelo arquivo; depois, o PIN do responsável.
   async function receberPerfil() {
-    const aviso = el('p', { 'data-teste': 'aviso-em-breve', hidden: true }, 'Em breve: nesta versão de teste o perfil ainda não chega por arquivo.');
-    telas.abrirCamadaAdulto(moldura('Receber um perfil', el('section', { class: 'bloco' },
+    const form = formularioDeArquivo({ prefixo: 'receber', aoAbrir: async (lista, senha) => {
+      const r = await importarPacote(loja, lista[0], senha);
+      await depoisDeReceber(r.perfilId);
+    } });
+    telas.abrirCamadaAdulto(moldura('Receber um perfil', el('section', { class: 'bloco', 'data-teste': 'receber' },
       el('p', {}, 'Salve o arquivo recebido em Arquivos no iPad ou em Downloads no Android.'),
-      el('p', {}, 'Toque em Abrir arquivo, digite as 4 palavras e crie o PIN.'),
-      botao('Abrir arquivo', () => { aviso.hidden = false; }, { classe: 'botao-p cheio', dataTeste: 'abrir-arquivo' }), aviso)));
+      el('p', {}, 'Escolha o arquivo, digite as 4 palavras que a profissional passou e crie o PIN.'), form)));
+  }
+
+  async function depoisDeReceber(perfilId) {
+    if (!(await temPin(loja, 'responsavel'))) {
+      const ok = await criarPinTela(telas, loja, 'responsavel', pinOpcoes);
+      if (!ok) { mostrarFaltaPin(perfilId); return; }
+    }
+    telas.fecharCamadaAdulto();
+    await telas.trocarPerfil(perfilId);
+  }
+
+  function mostrarFaltaPin(perfilId) {
+    telas.abrirCamadaAdulto(moldura('Falta o PIN', el('section', { class: 'bloco', 'data-teste': 'falta-pin' },
+      el('p', {}, 'O perfil chegou. Falta criar o PIN do responsável: ele protege a área do adulto.'),
+      botao('Criar o PIN', () => depoisDeReceber(perfilId), { classe: 'botao-p cheio', dataTeste: 'falta-pin-criar' }))));
+  }
+
+  // Família com PIN: arquivo novo do mesmo perfil (atualiza) ou de um irmão (perfil novo neste aparelho).
+  function atualizarPorArquivo(papel) {
+    const feito = el('p', { 'data-teste': 'atualizar-feito', 'aria-live': 'polite' });
+    const form = formularioDeArquivo({ prefixo: 'atualizar', aoAbrir: async (lista, senha) => {
+      const r = await importarPacote(loja, lista[0], senha);
+      const apelido = ((await lerPerfil(loja, r.perfilId)).publicado || {}).apelido || '';
+      // o perfil em uso na tela da criança passa a mostrar a versão nova
+      if (telas.app.perfilId === r.perfilId) await telas.trocarPerfil(r.perfilId);
+      feito.textContent = r.atualizado ? apelido + ' atualizado para a versão ' + r.versao + '.' : apelido + ' chegou neste aparelho.';
+    } });
+    telas.abrirCamadaAdulto(moldura('Arquivo novo', el('section', { class: 'bloco', 'data-teste': 'atualizar' },
+      el('p', {}, 'Escolha o arquivo novo e digite as 4 palavras dele.'), form, feito,
+      botao('Voltar', () => mostrarArea(papel), { dataTeste: 'atualizar-voltar' }))));
   }
 
   return { abrir, mostrarArea, primeiraAbertura };

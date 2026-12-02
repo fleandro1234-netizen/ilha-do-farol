@@ -2,6 +2,7 @@
 import { el, botao, limpar } from '../nucleo/ui.js';
 import { conferirPin, criarPin } from '../nucleo/pin.js';
 import { agora } from '../nucleo/relogio.js';
+import { esqueciPin } from './arquivo-tela.js';
 
 export function formatarEspera(ms) {
   const s = Math.ceil(ms / 1000);
@@ -34,7 +35,8 @@ function teclado({ titulo, explicacao, aoEntrar, aoCancelar, aoEsqueci, rotuloEn
 }
 
 // Pede o PIN e resolve com { papel } ou null (cancelado).
-export function pedirPin(telas, loja, { titulo = 'Área do adulto', subtle } = {}) {
+// iter: voltas do PIN novo, se o adulto usar "Esqueci o PIN" (o modo de teste passa menos).
+export function pedirPin(telas, loja, { titulo = 'Área do adulto', subtle, iter } = {}) {
   return new Promise(resolver => {
     let relogioEspera = null;
     let conferindo = false;
@@ -53,7 +55,17 @@ export function pedirPin(telas, loja, { titulo = 'Área do adulto', subtle } = {
     const t = teclado({
       titulo, explicacao: 'Digite o PIN de 4 a 6 números.',
       aoCancelar: () => fim(null),
-      aoEsqueci: () => { t.erro.textContent = 'Em breve: abrir de novo o arquivo do perfil com a senha dele.'; },
+      // o arquivo do perfil com a senha troca o PIN de quem usa este aparelho: responsável na família, profissional no outro
+      aoEsqueci: async () => {
+        clearInterval(relogioEspera);
+        const papel = telas.app.modo === 'familia' ? 'responsavel' : 'profissional';
+        const ok = await esqueciPin({ telas, loja, papel, criarPinNovo: trocar => criarPinTela(telas, loja, papel, {
+          titulo: 'Criar o PIN novo', gravar: pin => trocar(pin, iter ? { iter } : {}) }) });
+        if (ok) { fim({ papel }); return; }
+        t.limparDigitos();
+        t.erro.textContent = '';
+        telas.abrirCamadaAdulto(t.raiz);
+      },
       aoEntrar: async d => {
         if (conferindo) return; // um Entrar por vez
         conferindo = true;
@@ -73,7 +85,8 @@ export function pedirPin(telas, loja, { titulo = 'Área do adulto', subtle } = {
 }
 
 // Cria o PIN de um papel: digitar e confirmar. Resolve com true ou false (cancelado).
-export function criarPinTela(telas, loja, papel, { iter, titulo } = {}) {
+// gravar: troca o jeito de gravar (o "Esqueci o PIN" grava pela prova do arquivo).
+export function criarPinTela(telas, loja, papel, { iter, titulo, gravar } = {}) {
   return new Promise(resolver => {
     let primeiro = null;
     const nome = papel === 'profissional' ? 'da profissional' : 'do responsável';
@@ -87,7 +100,7 @@ export function criarPinTela(telas, loja, papel, { iter, titulo } = {}) {
         if (primeiro === null) { primeiro = d; t.erro.textContent = 'Digite o mesmo PIN de novo para confirmar.'; return; }
         if (d !== primeiro) { primeiro = null; t.erro.textContent = 'Os dois não bateram. Comece de novo.'; return; }
         try {
-          await criarPin(loja, papel, d, iter ? { iter } : {});
+          await (gravar ? gravar(d) : criarPin(loja, papel, d, iter ? { iter } : {}));
           telas.fecharCamadaAdulto();
           resolver(true);
         } catch (e) {

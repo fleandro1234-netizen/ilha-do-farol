@@ -399,6 +399,148 @@ caso('formato-novo', async v => {
   v.igual(app.violacoes(), 0, '0 violações de CSP');
 });
 
+/* ---------- Tarefa 22: arquivo .ilha na família e "Esqueci o PIN" ---------- */
+async function porArquivo(app, dataTeste, arquivos) {
+  const input = await app.achar(dataTeste);
+  const dt = new (app.w.DataTransfer)();
+  for (const a of arquivos) dt.items.add(a);
+  input.files = dt.files;
+  input.dispatchEvent(new (app.w.Event)('change', { bubbles: true }));
+  await dormir(50);
+}
+// o arquivo como o iPad entrega: sem tipo conhecido
+const arquivoIlha = (app, bytes, nome) => new (app.w.File)([bytes], nome, { type: '' });
+
+caso('familia-importa', async v => {
+  // aparelho da profissional: exporta Teste A pela tela, em dois toques; o compartilhar do aparelho vira um espião
+  const pro = await v.abrirApp({ banco: 'teste-familia-importa-pro' });
+  const ids = await pro.semear({ pins: { profissional: '2468' }, perfis: [{ apelido: 'Teste A', ligadas: ['tesouro', 'rotina'] }, { apelido: 'Teste B', ligadas: ['preciso'] }] });
+  await pro.recarregar();
+  let compartilhado = null;
+  Object.defineProperty(pro.w.navigator, 'canShare', { configurable: true, value: d => !!(d && d.files && d.files.length) });
+  Object.defineProperty(pro.w.navigator, 'share', { configurable: true, value: async d => { compartilhado = d.files[0]; } });
+  await pro.segurar('adulto', 1700);
+  await pro.pin('2468');
+  await pro.tocar('exportar-' + ids['Teste A']);
+  v.ok(pro.existe('exportar-preparar') && !pro.existe('exportar-compartilhar'), 'primeiro toque: só "Preparar arquivo"');
+  await pro.tocar('exportar-preparar');
+  const senha = (await pro.achar('exportar-senha', 10000)).textContent;
+  v.ok(/^[a-z]+( [a-z]+){3}$/.test(senha), 'a senha de 4 palavras aparece na tela');
+  await pro.tocar('exportar-compartilhar');
+  await esperar(() => compartilhado, 3000, 'compartilhar');
+  v.igual(compartilhado.name, 'Teste A.ilha', 'segundo toque: o compartilhar do aparelho recebe "Teste A.ilha"');
+  const bytes = new Uint8Array(await compartilhado.arrayBuffer());
+  v.igual([...bytes.subarray(0, 5)], [0x49, 0x4c, 0x48, 0x41, 1], 'o arquivo começa com ILHA, versão 1');
+  v.igual(new DataView(bytes.buffer).getUint32(5), 600000, 'a exportação usa 600 mil voltas');
+  v.igual(pro.violacoes(), 0, 'sem violação no aparelho da profissional');
+  await v.fecharApps();
+
+  // aparelho da família, novo
+  const fam = await v.abrirApp({ banco: 'teste-familia-importa-fam' });
+  await fam.segurar('adulto', 1700);
+  await fam.tocar('modo-familia');
+  await porArquivo(fam, 'receber-arquivo', [await pngDeTeste(fam, '#c33')]);
+  await fam.digitar('receber-senha', senha);
+  await fam.tocar('receber-abrir');
+  await esperar(() => /não é da Ilha/.test(fam.q('receber-erro').textContent), 2000, 'não é da Ilha');
+  v.ok(true, 'uma imagem no lugar do arquivo: "não é da Ilha", pelos bytes');
+  await porArquivo(fam, 'receber-arquivo', [arquivoIlha(fam, bytes, 'Teste A.ilha')]);
+  await fam.digitar('receber-senha', 'gato cachorro cavalo ovelha');
+  await fam.tocar('receber-abrir');
+  await esperar(() => /não abrem/.test(fam.q('receber-erro').textContent), 10000, 'senha errada');
+  v.igual((await fam.T.loja.listar('perfis')).length, 0, 'senha errada: a frase aparece e nada é gravado');
+  await fam.digitar('receber-senha', '  ' + senha.toUpperCase() + ' ');
+  await fam.tocar('receber-abrir');
+  await fam.achar('tela-pin', 10000);
+  v.ok(/responsável/.test(fam.q('tela-pin').textContent), 'senha com maiúscula e espaço abre; em seguida, criar o PIN do responsável');
+  await fam.pin('1357');
+  await fam.pin('1357');
+  await esperar(() => fam.T.telas.app.perfilId, 3000, 'perfil aberto');
+  v.igual((await fam.T.api.listarPerfis()).map(p => [p.id, p.apelido]), [[ids['Teste A'], 'Teste A']], 'só Teste A chegou, com o mesmo id; Teste B não veio');
+  v.igual(fam.T.telas.app.perfilId, ids['Teste A'], 'a criança já está no perfil Teste A');
+  v.ok(!fam.visivel('area-adulto') && !fam.visivel('tela-pin'), 'a área do adulto fechou');
+  v.ok(!!(await fam.T.loja.ler('aparelho', 'pin:responsavel')), 'PIN do responsável gravado');
+  // o PIN novo abre a área da família, com "Abrir arquivo novo"
+  await fam.segurar('adulto', 1700);
+  await fam.pin('1357');
+  await fam.tocar('faixa-area');
+  await fam.pin('1357');
+  await fam.achar('atualizar-perfil');
+  v.ok(true, 'a área da família tem "Abrir arquivo novo"');
+  v.igual(fam.violacoes(), 0, 'sem violação no aparelho da família');
+}, { lento: true });
+
+caso('esqueci-pin', async v => {
+  // os arquivos saem de um aparelho de mentira, na memória desta página, com 100 mil voltas (o mínimo que a Ilha abre)
+  const { criarLoja, adaptadorMemoria } = await import('/ilha/js/nucleo/loja.js');
+  const P = await import('/ilha/js/nucleo/perfis.js');
+  const { exportarPerfil } = await import('/ilha/js/nucleo/pacote.js');
+  const origem = criarLoja(adaptadorMemoria());
+  const A = await P.criarPerfil(origem, { apelido: 'Teste A', personagem: 'lume', partida: 'rotinaFichas' });
+  const B = await P.criarPerfil(origem, { apelido: 'Teste B', personagem: 'tuca', partida: 'rotinaFichas' });
+  await origem.descarregar();
+  await P.publicar(origem, A);
+  await P.publicar(origem, B);
+  const SENHA_A = 'gato-cachorro-cavalo-ovelha';
+  const SENHA_B = 'cavalo-ovelha-gato-cachorro';
+  const bytesDe = async f => new Uint8Array(await f.arrayBuffer());
+  const arqA = await bytesDe(await exportarPerfil(origem, A, SENHA_A, { iter: 100000 }));
+  const arqB = await bytesDe(await exportarPerfil(origem, B, SENHA_B, { iter: 100000 }));
+
+  // aparelho da família: recebe Teste A, PIN 1357, saldo 3
+  const fam = await v.abrirApp();
+  await fam.segurar('adulto', 1700);
+  await fam.tocar('modo-familia');
+  await porArquivo(fam, 'receber-arquivo', [arquivoIlha(fam, arqA, 'Teste A.ilha')]);
+  await fam.digitar('receber-senha', SENHA_A);
+  await fam.tocar('receber-abrir');
+  await fam.achar('tela-pin', 10000);
+  await fam.pin('1357');
+  await fam.pin('1357');
+  await esperar(() => fam.T.telas.app.perfilId === A, 3000, 'perfil A');
+  for (let i = 0; i < 3; i++) await fam.T.telas.mudar('tesouro', 'darFicha', { faixaId: 'teste' });
+  await esperar(async () => ((await fam.T.loja.ler('estado', A + ':tesouro')) || {}).saldo === 3, 2000, 'saldo 3');
+
+  // esqueceu: o PIN errado 5 vezes trava; "Esqueci o PIN" continua lá
+  await fam.segurar('adulto', 1700);
+  for (let i = 0; i < 5; i++) await fam.pin('0000');
+  await esperar(() => /Espere/.test(fam.q('pin-erro').textContent), 2000, 'espera');
+  await fam.tocar('pin-esqueci');
+  await fam.achar('esqueci-arquivo');
+  // arquivo de outro perfil, com a senha certa dele: recusado
+  await porArquivo(fam, 'esqueci-arquivo', [arquivoIlha(fam, arqB, 'Teste B.ilha')]);
+  await fam.digitar('esqueci-senha', SENHA_B);
+  await fam.tocar('esqueci-abrir');
+  await esperar(() => /não está neste aparelho/.test(fam.q('esqueci-erro').textContent), 5000, 'outro perfil');
+  v.ok(true, 'o arquivo de outro perfil (com a senha certa) é recusado');
+  // o arquivo certo com a senha errada: nada muda
+  await porArquivo(fam, 'esqueci-arquivo', [arquivoIlha(fam, arqA, 'Teste A.ilha')]);
+  await fam.digitar('esqueci-senha', SENHA_B);
+  await fam.tocar('esqueci-abrir');
+  await esperar(() => /não abrem/.test(fam.q('esqueci-erro').textContent), 5000, 'senha errada');
+  v.ok(!fam.existe('tela-pin'), 'senha errada: não chega a pedir PIN novo');
+  // o arquivo certo com a senha certa: PIN novo
+  await fam.digitar('esqueci-senha', SENHA_A);
+  await fam.tocar('esqueci-abrir');
+  await fam.achar('tela-pin', 5000);
+  v.ok(/PIN novo/.test(fam.q('tela-pin').textContent), 'arquivo e senha certos: criar o PIN novo');
+  await fam.pin('2468');
+  await fam.pin('2468');
+  await fam.achar('faixa', 3000);
+  v.ok(true, 'o PIN novo já abre a faixa do adulto, sem esperar a trava');
+  await fam.tocar('faixa-sair');
+  await fam.segurar('adulto', 1700);
+  await fam.pin('1357');
+  v.ok(/errado/.test(fam.q('pin-erro').textContent), 'o PIN antigo não vale mais');
+  await fam.pin('2468');
+  await fam.achar('faixa', 3000);
+  v.ok(true, 'o PIN novo vale');
+  await fam.tocar('faixa-sair');
+  v.igual((await fam.T.loja.ler('estado', A + ':tesouro')).saldo, 3, 'o saldo 3 continua');
+  v.igual((await fam.T.api.listarPerfis()).map(p => p.apelido), ['Teste A'], 'conferir o arquivo de Teste B não importou nada');
+  v.igual(fam.violacoes(), 0, 'sem violação');
+}, { lento: true });
+
 caso('virada-do-dia', async v => {
   const app = await v.abrirApp();
   await app.semear({ modo: 'familia', perfis: [{ apelido: 'Teste A', ligadas: [CONTADOR] }] });
@@ -459,13 +601,15 @@ caso('primeira-abertura', async v => {
   await app.achar('modo-profissional');
   v.ok(app.existe('modo-familia'), 'pergunta o modo do aparelho');
   await app.tocar('modo-familia');
-  await app.achar('abrir-arquivo');
+  await app.achar('receber-arquivo');
   v.igual(await app.T.loja.ler('aparelho', 'modo'), 'familia', 'grava o modo da família');
-  await app.tocar('abrir-arquivo');
-  v.ok(app.visivel('aviso-em-breve'), '"Abrir arquivo" responde "Em breve" nesta etapa');
+  v.ok(!app.q('receber-arquivo').hasAttribute('accept'), 'o seletor de arquivo não filtra por extensão (o iPad deixaria o .ilha cinza)');
+  await app.tocar('receber-abrir');
+  await esperar(() => /Escolha o arquivo/.test(app.q('receber-erro').textContent), 2000, 'sem arquivo');
+  v.ok(true, '"Abrir" sem arquivo pede o arquivo');
   await app.tocar('area-fechar');
   await app.segurar('adulto', 1700);
-  await app.achar('abrir-arquivo');
+  await app.achar('receber-arquivo');
   v.ok(true, 'família sem perfil volta a "Receber um perfil" sem pedir PIN');
   // outro aparelho: da profissional (fecha o primeiro quadro: a trava de escrita é da origem, e dois quadros abertos
   // ao mesmo tempo seriam duas janelas do mesmo aparelho)

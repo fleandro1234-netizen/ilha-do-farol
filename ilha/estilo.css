@@ -236,3 +236,7 @@ textarea{font:inherit;border-radius:10px;border:1px solid var(--linha);padding:8
 .lista-modelos{list-style:none;display:grid;gap:10px}.lista-modelos li{display:flex;align-items:center;gap:12px}.lista-modelos .figura{width:56px;height:56px}.lista-modelos .rotulo{flex:1;font-weight:600}
 .rotina-horario{min-width:3.2em;font-variant-numeric:tabular-nums;font-weight:700;color:var(--tinta)}
 .rotina-mudou{display:inline-flex;gap:6px;align-items:baseline;font-size:.85em}.rotina-mudou s{color:var(--tinta2)}
+/* arquivo .ilha: a senha de 4 palavras em letra grande, para anotar sem erro */
+.senha-arquivo{font-size:1.5rem;font-weight:700;letter-spacing:.02em;padding:12px 14px;border-radius:12px;background:var(--teal-claro);color:var(--tinta);word-spacing:.4em}
+.campo-arquivo{display:grid;gap:6px;font-weight:600}
+.form-arquivo{display:grid;gap:12px}
