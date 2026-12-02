@@ -123,6 +123,8 @@ export function iniciarTelas(raiz, opcoes) {
       falarSequencia: falas => falarSequencia(falas, vozDoPerfil()),
       fonteDaVoz: () => vozDoPerfil().fonte,
       cartaoGrande: c => mostrarCartaoGrande(c),
+      // redesenha a faixa do adulto (o que ela mostra pode mudar com o toque da criança)
+      atualizarFaixa: () => desenharFaixa(),
       abrir: rota => irPara(rota),
       agora,
       ui: { el, figura, botaoGrande, botao, limpar, segurarParaValer },
@@ -401,9 +403,12 @@ export function iniciarTelas(raiz, opcoes) {
   function desenharFaixa() {
     const ativa = faixa.ativa();
     if (!ativa || !app.perfil || app.rota === 'neutra' || app.rota === 'quem') { faixaEl.hidden = true; limpar(faixaEl); return; }
+    const aberta = app.rota !== 'painel' && app.montadas.has(app.rota) ? ferramenta(app.rota) : null;
+    const ctxF = aberta ? ctxDaFaixa(app.rota, ativa.papel) : null;
     faixa.desenhar({
-      controles: app.rota !== 'painel' && app.montadas.has(app.rota)
-        ? (ferramenta(app.rota).controlesAdulto(ctxDaFaixa(app.rota, ativa.papel)) || []) : [],
+      controles: aberta ? (aberta.controlesAdulto(ctxF) || []) : [],
+      // linhas só de leitura para o adulto (Como Estou: o que a criança escolheu e o que o adulto observou)
+      info: aberta && aberta.infoAdulto ? (aberta.infoAdulto(ctxF) || []) : [],
       perfil: app.perfil,
     });
   }

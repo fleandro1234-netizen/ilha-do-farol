@@ -73,10 +73,13 @@ export function criarArea({ telas, loja, voltasPin, primeiraTela, abrirEditor, s
     // orientação que a profissional escreveu para quem cuida (decisão dele, 01/12): o responsável lê aqui, atrás do
     // PIN, nunca na tela da criança. Alvo e critério continuam só da profissional.
     const publicados = (await Promise.all(perfis.map(p => lerPerfil(loja, p.id)))).filter(r => r && r.publicado).map(r => r.publicado);
+    // a co-regulação do Como Estou (como o adulto ajuda a criança a se acalmar) também é só do adulto: aparece aqui
+    const CAMPOS_DO_ADULTO = [['orientacao', ''], ['coregulacao', ': como ajudar a se acalmar']];
     const orientacoes = publicados.flatMap(p => (p.ferramentas.ligadas || [])
-      .map(id => ({ id, texto: String(p.cfg[id] && p.cfg[id].orientacao || '').trim() }))
+      .flatMap(id => CAMPOS_DO_ADULTO.map(([campo, sufixo]) => ({ id, campo, sufixo, texto: String(p.cfg[id] && p.cfg[id][campo] || '').trim() })))
       .filter(o => o.texto)
-      .map(o => el('div', { class: 'orientacao' }, el('h3', {}, p.apelido + ', ' + ferramenta(o.id).nome), el('p', {}, o.texto))));
+      .map(o => el('div', { class: 'orientacao', 'data-teste': 'orientacao-' + o.id + '-' + o.campo },
+        el('h3', {}, p.apelido + ', ' + ferramenta(o.id).nome + o.sufixo), el('p', {}, o.texto))));
     telas.abrirCamadaAdulto(moldura(papel === 'profissional' ? 'Perfis' : 'Família',
       el('section', { class: 'bloco' }, el('h2', {}, 'Usar com a criança'), lista),
       orientacoes.length ? el('section', { class: 'bloco', 'data-teste': 'area-orientacao' }, el('h2', {}, 'Orientação da profissional'), ...orientacoes) : null,

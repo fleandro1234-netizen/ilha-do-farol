@@ -7,8 +7,8 @@ import { guardarModelo, listarModelos, apagarModelo, copiaDoModelo, TIPOS_DE_MOD
 
 const cartaoA = { id: 'cabc123', texto: 'Teste A', figura: 'simbolo:agua', tipo: 'necessidade', voz: 'padrao' };
 
-test('tipos de modelo: os três da Etapa 2 e a prancha da Minha Voz (tarefa 23)', () => {
-  assert.deepEqual(Object.keys(TIPOS_DE_MODELO), ['cartao', 'itemCatalogo', 'rotina', 'prancha']);
+test('tipos de modelo: os três da Etapa 2, a prancha da Minha Voz (tarefa 23) e a estratégia do Como Estou (tarefa 24)', () => {
+  assert.deepEqual(Object.keys(TIPOS_DE_MODELO), ['cartao', 'itemCatalogo', 'rotina', 'prancha', 'estrategia']);
 });
 
 test('guardar e listar um cartão; o nome vem do texto quando não é dado', async () => {

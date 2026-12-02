@@ -641,6 +641,66 @@ caso('minha-voz-tela-pequena', async v => {
   v.igual(app.violacoes(), 0, 'sem violação');
 });
 
+/* ---------- Tarefa 24: Como Estou ---------- */
+caso('como-estou', async v => {
+  const app = await v.abrirApp();
+  await app.semear({ modo: 'familia', pins: { responsavel: '1357' }, perfis: [{ apelido: 'Teste A', ligadas: ['comoestou'], mudar: r => {
+    r.cfg.comoestou.coregulacao = 'TESTE-COREG-123';
+    r.cfg.comoestou.estrategias[1].estados = ['triste'];
+  } }] });
+  await app.recarregar();
+  const falou = [];
+  Object.defineProperty(app.w.speechSynthesis, 'speak', { configurable: true, value: u => { falou.push(u.text); setTimeout(() => u.onend && u.onend(), 5); } });
+  const escritas = () => app.T.espiao.chamadas.filter(c => c.op === 'put' || c.op === 'del' || c.op.startsWith('lote')).map(c => c.colecao + ':' + c.chave)
+    .filter(k => k !== 'aparelho:tentativas'); // o PIN digitado para abrir a faixa conta as tentativas
+
+  await app.tocar('abrir-comoestou');
+  await app.achar('comoestou-estados');
+  v.ok(!app.w.document.documentElement.outerHTML.includes('TESTE-COREG-123'), 'a co-regulação não chega à tela da criança (nem no HTML)');
+  app.T.espiao.chamadas.length = 0;
+
+  await app.tocar('comoestou-estado-feliz');
+  await app.achar('comoestou-estrategias');
+  v.ok(!app.existe('comoestou-estrategia-agua'), '"Beber água" ligada só ao triste não aparece no feliz');
+  await app.tocar('comoestou-voltar');
+  await app.achar('comoestou-estados');
+  falou.length = 0;
+  await app.tocar('comoestou-estado-triste');
+  await app.achar('comoestou-estrategias');
+  await esperar(() => falou.length >= 1, 3000, 'a fala do estado');
+  await dormir(200);
+  v.igual(falou, ['Eu estou triste.'], 'a Ilha fala só "Eu estou triste."');
+  v.igual(app.q('legenda').textContent, 'Eu estou triste.', 'a legenda mostra a mesma frase');
+  v.ok(app.existe('comoestou-estrategia-agua') && app.existe('comoestou-estrategia-pausa'), 'no triste: a estratégia dele e as gerais');
+
+  // faixa do adulto: "Observei" não muda a tela da criança nem a frase; as duas marcas aparecem só na faixa
+  await app.segurar('adulto', 1700);
+  await app.pin('1357');
+  await app.achar('faixa', 2000);
+  await app.segurar('faixa-observei-triste', 1150);
+  await esperar(() => app.existe('faixa-info') && app.q('faixa-info').textContent.includes('Observado pelo adulto: Triste'), 2000, 'a marca do adulto');
+  const info = [...app.q('faixa-info').querySelectorAll('p')].map(p => p.textContent);
+  v.igual(info, ['A criança escolheu: Triste', 'Observado pelo adulto: Triste'], 'a faixa mostra os dois caminhos, separados');
+  v.igual(falou, ['Eu estou triste.'], 'a marca do adulto não vira fala');
+  v.ok(!/Observ|criança escolheu/.test(app.q('legenda').textContent), 'nem legenda');
+  v.ok(app.existe('comoestou-estrategias'), 'a tela da criança continua onde estava');
+  v.igual(escritas(), [], 'escolher o estado e marcar o observado não grava nada na loja');
+
+  // sair da ferramenta esquece tudo (aoSair = desmontar)
+  await app.tocar('inicio');
+  await app.tocar('abrir-comoestou');
+  await app.achar('comoestou-estados');
+  v.ok(!app.existe('comoestou-estrategias'), 'voltar do painel: a tela recomeça nos estados');
+  await dormir(100);
+  v.ok(!app.existe('faixa-info'), 'e as marcas foram esquecidas');
+
+  // a co-regulação aparece para a família, atrás do PIN
+  await app.tocar('faixa-area');
+  await app.pin('1357');
+  await app.achar('orientacao-comoestou-coregulacao', 3000);
+  v.ok(app.q('orientacao-comoestou-coregulacao').textContent.includes('TESTE-COREG-123'), 'a família lê a co-regulação na área dela');
+});
+
 caso('virada-do-dia', async v => {
   const app = await v.abrirApp();
   await app.semear({ modo: 'familia', perfis: [{ apelido: 'Teste A', ligadas: [CONTADOR] }] });
