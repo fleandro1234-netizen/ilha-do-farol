@@ -1,5 +1,5 @@
 // Modelos do aparelho: cartões (Eu Preciso e Comunicar), itens do catálogo do Meu Tesouro, modelos da Minha Rotina, pranchas da Minha Voz
-// e estratégias do Como Estou
+// estratégias do Como Estou, histórias, sequências do Passo a Passo e quadros do Minhas Escolhas
 // guardados uma vez para usar em outro perfil. Ficam na coleção 'aparelho', chave 'modelos'. Quem usa um modelo
 // recebe uma cópia com ids novos: o modelo e o perfil de origem não mudam. Foto não vai para o modelo (como no
 // duplicar perfil, a foto é do perfil): a figura midia: vira null; símbolo e arte da Ilha ficam.
@@ -10,6 +10,9 @@ import { ESQ_ITEM_CATALOGO } from '../ferramentas/tesouro.js';
 import { ESQ_MODELO_ROTINA } from '../ferramentas/rotina.js';
 import { ESQ_MODELO_PRANCHA } from '../ferramentas/voz.js';
 import { ESQ_MODELO_ESTRATEGIA } from '../ferramentas/comoestou.js';
+import { ESQ_MODELO_HISTORIA } from '../ferramentas/historias.js';
+import { ESQ_MODELO_SEQUENCIA } from '../ferramentas/passos.js';
+import { ESQ_MODELO_QUADRO } from '../ferramentas/escolhas.js';
 
 export const TIPOS_DE_MODELO = {
   cartao: { esquema: ESQ_CARTAO, nome: 'Cartões', nomeDe: v => v.texto },
@@ -17,6 +20,9 @@ export const TIPOS_DE_MODELO = {
   rotina: { esquema: ESQ_MODELO_ROTINA, nome: 'Modelos da Minha Rotina', nomeDe: v => v.nome },
   prancha: { esquema: ESQ_MODELO_PRANCHA, nome: 'Pranchas da Minha Voz', nomeDe: v => 'Prancha ' + v.grade.linhas + ' x ' + v.grade.colunas },
   estrategia: { esquema: ESQ_MODELO_ESTRATEGIA, nome: 'Estratégias do Como Estou', nomeDe: v => v.texto },
+  historia: { esquema: ESQ_MODELO_HISTORIA, nome: 'Minhas Histórias', nomeDe: v => v.titulo },
+  sequencia: { esquema: ESQ_MODELO_SEQUENCIA, nome: 'Sequências do Passo a Passo', nomeDe: v => v.nome },
+  quadro: { esquema: ESQ_MODELO_QUADRO, nome: 'Quadros do Minhas Escolhas', nomeDe: v => v.titulo },
 };
 export const MAXIMO_POR_TIPO = 50;
 const CHAVE = 'modelos';

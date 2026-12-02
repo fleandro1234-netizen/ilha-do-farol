@@ -1,5 +1,5 @@
 {
- "versao": "446de5c2dc93",
+ "versao": "563f6ad4a9a9",
  "arquivos": [
   {
    "caminho": "audio/falas.json",
@@ -119,7 +119,7 @@
   },
   {
    "caminho": "img/arte.json",
-   "hash": "f16223b9942a2d18"
+   "hash": "8de991242b65a4df"
   },
   {
    "caminho": "img/atividade-banho.webp",
@@ -254,6 +254,30 @@
    "hash": "f9f0cf39a07fc562"
   },
   {
+   "caminho": "img/medico-1.webp",
+   "hash": "aa2f8900720b563c"
+  },
+  {
+   "caminho": "img/medico-2.webp",
+   "hash": "f2f9d5b0cbfae408"
+  },
+  {
+   "caminho": "img/medico-3.webp",
+   "hash": "a1b08317b2d9c7b5"
+  },
+  {
+   "caminho": "img/medico-4.webp",
+   "hash": "a638f6fecc7a31be"
+  },
+  {
+   "caminho": "img/medico-5.webp",
+   "hash": "af9bc7397995bc5f"
+  },
+  {
+   "caminho": "img/medico-6.webp",
+   "hash": "1c796d2dd6f8972b"
+  },
+  {
    "caminho": "img/passo-maos-1.webp",
    "hash": "d440901ce0ea964d"
   },
@@ -338,8 +362,20 @@
    "hash": "6db4e70ade4bfac9"
   },
   {
+   "caminho": "js/ferramentas/escolhas.js",
+   "hash": "42d4af1e020fcbdc"
+  },
+  {
+   "caminho": "js/ferramentas/historias.js",
+   "hash": "7aab71144122125c"
+  },
+  {
    "caminho": "js/ferramentas/indice.js",
-   "hash": "b7c3830e160b5461"
+   "hash": "b184d894df50fa02"
+  },
+  {
+   "caminho": "js/ferramentas/passos.js",
+   "hash": "d092f04b160c4eef"
   },
   {
    "caminho": "js/ferramentas/preciso.js",
@@ -419,7 +455,7 @@
   },
   {
    "caminho": "js/nucleo/modelos.js",
-   "hash": "fc657820e782da46"
+   "hash": "d684fe56ed3326da"
   },
   {
    "caminho": "js/nucleo/pacote.js",

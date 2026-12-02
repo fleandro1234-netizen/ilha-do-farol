@@ -6,6 +6,9 @@ import { FERRAMENTA as tesouro } from './tesouro.js';
 import { FERRAMENTA as rotina } from './rotina.js';
 import { FERRAMENTA as voz } from './voz.js';
 import { FERRAMENTA as comoestou } from './comoestou.js';
+import { FERRAMENTA as historias } from './historias.js';
+import { FERRAMENTA as passos } from './passos.js';
+import { FERRAMENTA as escolhas } from './escolhas.js';
 
 const vazia = (id, nome, arte, guardaEstado, aoSair = 'manter') => definirFerramenta({ id, nome, arte, guardaEstado, aoSair });
 
@@ -17,9 +20,9 @@ const LISTA = [
   voz,
   comoestou,
   tempo,
-  vazia('historias', 'Minhas Histórias', 'arte:ferr-historias', true),
-  vazia('passos', 'Passo a Passo', 'arte:passo-maos-1', true),
-  vazia('escolhas', 'Minhas Escolhas', 'arte:ferr-escolhas', false),
+  historias,
+  passos,
+  escolhas,
 ];
 
 export const IDS = LISTA.map(f => f.id);

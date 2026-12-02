@@ -897,6 +897,153 @@ caso('familia-arquivo-antigo', async v => {
   v.igual(fam.violacoes(), 0, 'sem violação');
 });
 
+/* ---------- Tarefa 27: Minhas Histórias ---------- */
+caso('historias', async v => {
+  const app = await v.abrirApp();
+  const ids = await app.semear({ modo: 'familia', pins: { responsavel: '1357' }, perfis: [{ apelido: 'Teste A', ligadas: ['historias'] }] });
+  await app.recarregar();
+  const falou = [];
+  Object.defineProperty(app.w.speechSynthesis, 'speak', { configurable: true, value: u => { falou.push(u.text); setTimeout(() => u.onend && u.onend(), 5); } });
+  const numero = () => app.q('historias-numero').textContent.trim();
+
+  await app.tocar('abrir-historias');
+  await app.achar('historias-estante');
+  v.igual([...app.q('historias-estante').children].map(n => n.dataset.teste), ['historia-h-medico', 'historia-h-perder', 'historia-h-planos'], 'a estante com as 3 histórias de fábrica');
+  await app.tocar('historia-h-medico');
+  v.igual(numero(), '1 / 6', 'abre na primeira página');
+  v.ok(!app.existe('historias-anterior') || app.q('historias-anterior').disabled, 'na primeira, ‹ desligado');
+  await app.tocar('historias-proxima');
+  await app.tocar('historias-proxima');
+  v.igual(numero(), '3 / 6', '› avança');
+  falou.length = 0;
+  await app.tocar('historias-ouvir');
+  await esperar(() => falou.length >= 1, 3000, 'a leitura da página');
+  v.igual(falou, [app.q('historias-texto').textContent], '"Ouvir" lê o texto da página');
+
+  await app.tocar('historias-voltar');
+  await app.tocar('historia-h-perder');
+  v.igual(numero(), '1 / 5', 'outra história começa na dela');
+  await app.recarregar();
+  await app.tocar('abrir-historias');
+  await app.tocar('historia-h-medico');
+  v.igual(numero(), '3 / 6', 'depois de recarregar, a história do médico continua na página 3');
+  await app.tocar('historias-voltar');
+  await app.tocar('historia-h-perder');
+  v.igual(numero(), '1 / 5', 'e a outra na 1');
+  const estado = await app.T.loja.ler('estado', ids['Teste A'] + ':historias');
+  v.igual(estado, { 'h-medico': 2 }, 'a loja guarda só a página em que cada história parou (a que não saiu da página 1 nem entra)');
+
+  for (let i = 0; i < 4; i++) await app.tocar('historias-proxima');
+  await app.tocar('historias-fim');
+  await app.achar('historias-estante');
+  v.ok(true, 'o fim volta à estante');
+  await app.tocar('historia-h-perder');
+  v.igual(numero(), '1 / 5', 'depois do fim, recomeça da primeira');
+});
+
+/* ---------- Tarefa 28: Passo a Passo ---------- */
+caso('passo-a-passo', async v => {
+  const app = await v.abrirApp();
+  const ids = await app.semear({ modo: 'familia', pins: { responsavel: '1357' }, perfis: [{ apelido: 'Teste A', ligadas: ['passos'] }] });
+  await app.recarregar();
+  const numero = () => app.q('passos-numero').textContent.trim();
+
+  await app.tocar('abrir-passos');
+  await app.achar('passos-lista');
+  await app.tocar('passos-q-maos');
+  v.igual(numero(), '1 / 5', 'lavar as mãos: etapa 1 de 5');
+  v.igual(app.q('passos-fileira').querySelectorAll('li').length, 5, 'a fileira mostra as 5 etapas');
+  await app.tocar('passos-feito');
+  v.igual(numero(), '2 / 5', '"Feito" avança');
+  await app.recarregar();
+  await app.tocar('abrir-passos');
+  await app.tocar('passos-q-maos');
+  v.igual(numero(), '2 / 5', 'depois de recarregar, continua na etapa 2');
+  await app.tocar('passos-recomecar');
+  v.igual(numero(), '1 / 5', '"Recomeçar" volta à 1');
+  for (let i = 0; i < 5; i++) await app.tocar('passos-feito');
+  await app.achar('passos-fim');
+  v.ok(app.q('passos-fim').textContent.includes('Pronto.'), 'no fim, "Pronto."');
+  const estado = await app.T.loja.ler('estado', ids['Teste A'] + ':passos');
+  v.igual(estado, { 'q-maos': 0 }, 'a loja guarda só a etapa atual (de volta à 1), sem contagem nem hora');
+  v.ok(!/conseguiu|sozinho|acert|vezes/i.test(app.texto()), 'nada de "conseguiu sozinho", acerto ou contagem na tela');
+
+  await app.T.api.editarRascunho(ids['Teste A'], r => { r.cfg.passos.permitirPular = false; r.cfg.passos.permitirVoltar = false; r.cfg.passos.mostrar = 'atual'; });
+  await app.T.api.descarregar();
+  await app.T.api.publicar(ids['Teste A']);
+  await app.recarregar();
+  await app.tocar('abrir-passos');
+  await app.tocar('passos-q-dentes');
+  v.ok(!app.existe('passos-proxima') && !app.existe('passos-anterior'), 'sem pular e sem voltar: sem ‹ e ›');
+  v.ok(!app.existe('passos-fileira'), '"Só a etapa atual": sem a fileira');
+  v.ok(app.existe('passos-feito'), '"Feito" continua');
+});
+
+/* ---------- Tarefa 29: Minhas Escolhas ---------- */
+caso('escolhas', async v => {
+  const app = await v.abrirApp();
+  const ids = await app.semear({ modo: 'familia', pins: { responsavel: '1357' }, perfis: [{ apelido: 'Teste A', ligadas: ['escolhas', 'tesouro'], mudar: r => {
+    r.familia.editarOpcoes = true;
+    r.cfg.tesouro.catalogo = [{ id: 'item-bola', texto: 'Bola', figura: 'simbolo:bola', custo: 3, disponivel: true, duracaoMin: 0 },
+      { id: 'item-livro', texto: 'Livro', figura: 'simbolo:livro', custo: 3, disponivel: true, duracaoMin: 0 }];
+    r.cfg.escolhas.quadros = [{ id: 'k-teste', titulo: 'Teste A', arranjo: 'grade', outro: true, naoQuero: true, opcoes: [
+      { id: 'o-bola', texto: 'Bola', figura: 'simbolo:bola', disponivel: true, itemTesouro: 'item-bola' },
+      { id: 'o-blocos', texto: 'Blocos', figura: 'simbolo:blocos', disponivel: true, itemTesouro: null },
+      { id: 'o-massinha', texto: 'Massinha', figura: 'simbolo:massinha', disponivel: false, itemTesouro: null },
+      { id: 'o-sumiu', texto: 'Pipa', figura: null, disponivel: true, itemTesouro: 'item-que-saiu' }] }];
+  } }] });
+  await app.recarregar();
+  const falou = [];
+  Object.defineProperty(app.w.speechSynthesis, 'speak', { configurable: true, value: u => { falou.push(u.text); setTimeout(() => u.onend && u.onend(), 5); } });
+  const tesouro = ids['Teste A'] + ':tesouro';
+  const escritas = () => app.T.espiao.chamadas.filter(c => c.op === 'put' || c.op === 'del' || c.op.startsWith('lote'))
+    .map(c => c.colecao + ':' + c.chave).filter(k => k !== 'aparelho:tentativas');
+
+  await app.tocar('abrir-escolhas');
+  await app.tocar('escolhas-quadro-k-teste');
+  await app.achar('escolhas-opcoes');
+  v.ok(!app.existe('escolhas-opcao-o-massinha'), 'opção indisponível não aparece');
+  app.T.espiao.chamadas.length = 0;
+  falou.length = 0;
+  await app.tocar('escolhas-opcao-o-blocos');
+  await esperar(() => falou.length >= 1, 3000, 'a frase');
+  v.igual(falou, ['Eu escolho blocos.'], 'a criança ouve "Eu escolho blocos."');
+  v.ok(app.visivel('cartao-grande'), 'e a opção aparece grande');
+  await dormir(150);
+  v.igual(escritas(), [], 'escolha sem ligação: nada vai para a loja');
+  await app.tocar('escolhas-opcao-o-sumiu');
+  await dormir(200);
+  v.ok(escritas().every(k => k === 'estado:' + tesouro), 'item que saiu do catálogo: só o Tesouro é chamado');
+  const antes = await app.T.loja.ler('estado', tesouro);
+  v.ok(!antes || antes.escolhido === null, 'e o "Escolhi" não muda');
+  await app.tocar('escolhas-opcao-o-bola');
+  await esperar(async () => { const e = await app.T.loja.ler('estado', tesouro); return e && e.escolhido === 'item-bola'; }, 3000, 'o Escolhi do Tesouro');
+  v.ok(escritas().every(k => k === 'estado:' + tesouro), 'a única gravação é a do Meu Tesouro');
+  falou.length = 0;
+  await app.tocar('escolhas-nao-quero');
+  await esperar(() => falou.length >= 1, 3000, 'a recusa');
+  v.igual(falou, ['Eu não quero.'], '"Não quero" fala "Eu não quero."');
+  v.ok(app.existe('escolhas-opcoes'), 'e a criança continua no quadro, sem pedido de outra escolha');
+
+  // faixa do adulto: desligar e ligar uma opção na hora
+  await app.segurar('adulto', 1700);
+  await app.pin('1357');
+  await app.achar('faixa', 2000);
+  await app.segurar('faixa-opcao-o-blocos', 1150);
+  await esperar(() => !app.existe('escolhas-opcao-o-blocos'), 2000, 'Blocos sai');
+  v.ok(true, 'a faixa desliga "Blocos" na hora');
+  await app.segurar('faixa-opcao-o-blocos', 1150);
+  await esperar(() => app.existe('escolhas-opcao-o-blocos'), 2000, 'Blocos volta');
+  v.ok(true, 'e liga de novo');
+  v.igual(escritas().filter(k => k !== 'estado:' + tesouro), [], 'ligar e desligar pela faixa não grava nada');
+
+  await app.tocar('faixa-sair');
+  await app.tocar('inicio');
+  await app.tocar('abrir-tesouro');
+  await app.achar('tesouro-escolhi');
+  v.ok(app.q('tesouro-escolhi').textContent.includes('Bola'), 'o Meu Tesouro mostra "Bola" no Escolhi');
+});
+
 caso('virada-do-dia', async v => {
   const app = await v.abrirApp();
   await app.semear({ modo: 'familia', perfis: [{ apelido: 'Teste A', ligadas: [CONTADOR] }] });
