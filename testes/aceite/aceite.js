@@ -1044,6 +1044,25 @@ async function escolherOpcao(app, t, valor) {
   await dormir(40);
 }
 
+caso('orientacao-cuidador', async v => {
+  const app = await v.abrirApp();
+  const ids = await app.semear({ modo: 'familia', pins: { responsavel: '1357' }, perfis: [{ apelido: 'Teste A', ligadas: ['preciso'], mudar: r => {
+    r.cfg.preciso.orientacao = 'TESTE-ORIENTA-123';
+  } }] });
+  await app.recarregar();
+  await app.tocar('abrir-preciso');
+  v.ok(!app.d.documentElement.outerHTML.includes('TESTE-ORIENTA-123'), 'a orientação ao cuidador não chega à tela da criança');
+  await app.segurar('adulto', 1700);
+  await app.pin('1357');
+  await app.tocar('faixa-area');
+  await app.pin('1357');
+  await app.achar('area-orientacao');
+  v.ok(/Eu Preciso/.test(app.q('area-orientacao').textContent) && /TESTE-ORIENTA-123/.test(app.q('area-orientacao').textContent),
+    'na área do adulto do responsável (com PIN) aparece a orientação da profissional, com o nome da ferramenta');
+  v.ok(!/TESTE-ALVO|critério/i.test(app.q('area-orientacao').textContent), 'só a orientação; alvo e critério continuam só da profissional');
+  void ids;
+});
+
 caso('editor-tempo', async v => {
   const app = await v.abrirApp();
   const ids = await app.semear({ pins: { profissional: '2468' }, perfis: [{ apelido: 'Teste A', ligadas: ['tempo'] }] });

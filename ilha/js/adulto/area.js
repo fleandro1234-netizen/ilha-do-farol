@@ -3,13 +3,14 @@
 // abre a área: perfis da profissional, ou o menu da família. Na primeira abertura, pergunta o modo do aparelho.
 import { el, botao, limpar, figura } from '../nucleo/ui.js';
 import { pedirPin, criarPinTela } from './pin-tela.js';
-import { listarPerfis, criarPerfil, duplicarPerfil, apagarPerfil } from '../nucleo/perfis.js';
+import { listarPerfis, lerPerfil, criarPerfil, duplicarPerfil, apagarPerfil } from '../nucleo/perfis.js';
 import { PERSONAGENS, NOMES_DOS_PERSONAGENS } from '../nucleo/esquema.js';
 import { limparMidiasSemUso } from '../nucleo/midia.js';
 import { temPin } from '../nucleo/pin.js';
 import { campo, escolhaComFiguras } from './campos.js';
 import { abrirEditor as abrirEditorPadrao } from './editor.js';
 import { abrirAparelho } from './aparelho.js';
+import { ferramenta } from '../ferramentas/indice.js';
 
 const arteDoPersonagem = p => 'arte:' + (p === 'lume' ? 'lume-feliz' : p);
 
@@ -47,8 +48,16 @@ export function criarArea({ telas, loja, voltasPin, primeiraTela, abrirEditor, s
       perfis.length ? perfis.map(p => el('button', { type: 'button', class: 'perfil-linha', 'data-teste': 'usar-' + p.id, onclick: () => usar(p.id) },
         figura(arteDoPersonagem(p.personagem), NOMES_DOS_PERSONAGENS[p.personagem]), el('span', {}, p.apelido)))
         : el('p', { class: 'vazio' }, 'Nenhum perfil publicado neste aparelho.'));
+    // orientação que a profissional escreveu para quem cuida (decisão dele, 01/12): o responsável lê aqui, atrás do
+    // PIN, nunca na tela da criança. Alvo e critério continuam só da profissional.
+    const publicados = (await Promise.all(perfis.map(p => lerPerfil(loja, p.id)))).filter(r => r && r.publicado).map(r => r.publicado);
+    const orientacoes = publicados.flatMap(p => (p.ferramentas.ligadas || [])
+      .map(id => ({ id, texto: String(p.cfg[id] && p.cfg[id].orientacao || '').trim() }))
+      .filter(o => o.texto)
+      .map(o => el('div', { class: 'orientacao' }, el('h3', {}, p.apelido + ', ' + ferramenta(o.id).nome), el('p', {}, o.texto))));
     telas.abrirCamadaAdulto(moldura(papel === 'profissional' ? 'Perfis' : 'Família',
       el('section', { class: 'bloco' }, el('h2', {}, 'Usar com a criança'), lista),
+      orientacoes.length ? el('section', { class: 'bloco', 'data-teste': 'area-orientacao' }, el('h2', {}, 'Orientação da profissional'), ...orientacoes) : null,
       el('section', { class: 'bloco' },
         perfis.length > 1 ? botao('Quem vai usar?', () => { telas.fecharCamadaAdulto(); telas.irPara('quem'); }, { dataTeste: 'area-quem' }) : null,
         botao('Aparelho', () => abrirAparelho({ telas, loja, servico, papel, voltasPin, voltar: () => mostrarArea(papel) }), { dataTeste: 'abrir-aparelho' })),

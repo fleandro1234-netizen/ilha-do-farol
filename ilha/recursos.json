@@ -1,5 +1,5 @@
 {
- "versao": "7ebc02fd2b22",
+ "versao": "31a6ecfe8985",
  "arquivos": [
   {
    "caminho": "audio/falas.json",
@@ -279,7 +279,7 @@
   },
   {
    "caminho": "js/adulto/area.js",
-   "hash": "f84f836c0742def9"
+   "hash": "1d8de2f9901aa5c2"
   },
   {
    "caminho": "js/adulto/biblioteca.js",
