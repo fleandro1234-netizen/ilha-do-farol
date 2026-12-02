@@ -82,12 +82,15 @@ async function abrir() {
   let loja = criarLoja(adaptador);
   if (!unica) { loja = sobrepor(loja); avisos.push('A Ilha já está aberta em outra janela deste aparelho. Esta janela não grava nada.'); }
 
-  let modo = null, defeito = false;
+  let modo = null, defeito = false, soLeitura = false;
   try {
     await abrirEMigrar(loja);
     modo = (await loja.ler('aparelho', 'modo')) || null;
   } catch (e) {
     defeito = true;
+    // dados de um formato mais novo que este app: nada vai ao disco (o app velho gravaria por cima) e a área do
+    // adulto só mostra o aviso de atualizar
+    if (e.message === 'formato-novo') { soLeitura = true; if (!loja.sobreposta) loja = sobrepor(loja); }
     avisos.push(e.message === 'formato-novo' ? 'Os dados deste aparelho são de uma versão mais nova da Ilha. Atualize a Ilha.'
       : 'Os dados deste aparelho não abriram.');
   }
@@ -97,7 +100,7 @@ async function abrir() {
   const telas = iniciarTelas(raiz, { loja, modo, avisos, emergencia: semBanco || defeito, abrirAdulto: m => area && area.abrir(m) });
   // no computador de quem constrói, o service worker só liga com ?sw=1 (senão o cache esconde a mudança feita)
   const servico = ligarServico({ telas, ativo: !LOCAL || params.get('sw') === '1' });
-  area = criarArea({ telas, loja, voltasPin, servico, primeiraTela: () => primeiraTela(telas, loja) });
+  area = criarArea({ telas, loja, voltasPin, servico, soLeitura, primeiraTela: () => primeiraTela(telas, loja) });
   telas.voltarAoInicio = () => primeiraTela(telas, loja);
   // gravação adiada que falhou (aparelho sem espaço, banco fechado): o adulto fica sabendo que a mudança não ficou guardada
   loja.aoErro(() => telas.avisar('Não deu para guardar a última mudança neste aparelho. Confira se ela ficou e tente de novo.', 'erro-gravar'));

@@ -1,5 +1,5 @@
 {
- "versao": "31a6ecfe8985",
+ "versao": "1f2e4f18e6a5",
  "arquivos": [
   {
    "caminho": "audio/falas.json",
@@ -279,7 +279,7 @@
   },
   {
    "caminho": "js/adulto/area.js",
-   "hash": "1d8de2f9901aa5c2"
+   "hash": "93436a9b398ddb12"
   },
   {
    "caminho": "js/adulto/biblioteca.js",
@@ -342,6 +342,10 @@
    "hash": "7f48303baf93d919"
   },
   {
+   "caminho": "js/nucleo/cifra.js",
+   "hash": "f2db4c20fd4965e8"
+  },
+  {
    "caminho": "js/nucleo/dia.js",
    "hash": "b851f01dc971f6ae"
   },
@@ -386,6 +390,10 @@
    "hash": "97230f18e26e148c"
   },
   {
+   "caminho": "js/nucleo/palavras.js",
+   "hash": "7ce95efd9b815dba"
+  },
+  {
    "caminho": "js/nucleo/perfis.js",
    "hash": "9835342697c63e6d"
   },
@@ -427,7 +435,7 @@
   },
   {
    "caminho": "js/principal.js",
-   "hash": "cfe0d06974649d39"
+   "hash": "88a1b771d6d05dfb"
   },
   {
    "caminho": "js/versao.js",

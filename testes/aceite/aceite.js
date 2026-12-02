@@ -379,6 +379,26 @@ caso('segunda-janela', async v => {
   v.ok(!app2.visivel('tela-pin') && /área do adulto/.test(app2.q('aviso-adulto').textContent), 'a segunda janela não abre o PIN nem a área do adulto (a trava de tentativas não ficaria gravada)');
 });
 
+// Tarefa 21 (pendência da Etapa 2): aparelho com dados de um formato maior que o do app. Nada vai ao disco e a área
+// do adulto só mostra o aviso de atualizar (antes, o PIN abria o editor e o app velho gravava por cima do formato novo).
+caso('formato-novo', async v => {
+  const app = await v.abrirApp();
+  await app.semear({ pins: { profissional: '2468' }, perfis: [{ apelido: 'Teste A', ligadas: [CONTADOR] }] });
+  await app.T.loja.gravar('aparelho', 'formato', 2);
+  await app.recarregar();
+  v.ok(app.visivel('aviso-adulto') && /versão mais nova/.test(app.q('aviso-adulto').textContent), 'aviso ao adulto: dados de uma versão mais nova');
+  v.ok(app.visivel('camada-comunicar'), 'o Comunicar de emergência funciona');
+  await app.segurar('adulto', 1700);
+  await app.achar('area-so-leitura', 2000);
+  v.ok(!app.visivel('tela-pin') && !app.existe('area-perfis') && !app.existe('novo-perfil') && !app.existe('editar-' + 'x'), 'a área do adulto só mostra o aviso: sem PIN, sem lista de perfis, sem editar');
+  v.ok(app.visivel('so-leitura-procurar'), 'o aviso oferece procurar a versão nova da Ilha');
+  await app.T.loja.gravar('aparelho', 'modo', 'familia');
+  const escritas = app.T.espiao.chamadas.filter(c => c.op === 'put' || c.op === 'del' || c.op.startsWith('lote'));
+  v.igual(escritas.length, 0, '0 escritas no banco depois de abrir com o formato novo (nem um gravar direto pela loja)');
+  v.igual(await app.T.espiao.get('aparelho', 'formato'), 2, 'o formato gravado continua 2');
+  v.igual(app.violacoes(), 0, '0 violações de CSP');
+});
+
 caso('virada-do-dia', async v => {
   const app = await v.abrirApp();
   await app.semear({ modo: 'familia', perfis: [{ apelido: 'Teste A', ligadas: [CONTADOR] }] });

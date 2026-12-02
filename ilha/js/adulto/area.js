@@ -14,11 +14,12 @@ import { ferramenta } from '../ferramentas/indice.js';
 
 const arteDoPersonagem = p => 'arte:' + (p === 'lume' ? 'lume-feliz' : p);
 
-export function criarArea({ telas, loja, voltasPin, primeiraTela, abrirEditor, servico, opcoes = {} }) {
+export function criarArea({ telas, loja, voltasPin, primeiraTela, abrirEditor, servico, soLeitura = false, opcoes = {} }) {
   const pinOpcoes = voltasPin ? { iter: voltasPin } : {};
   const editor = opcoes.abrirEditor || abrirEditor || (id => abrirEditorPadrao({ telas, loja, perfilId: id, servico, voltar: () => mostrarArea('profissional') }));
 
   async function abrir(motivo) {
+    if (soLeitura) { mostrarSoLeitura(); return; }
     // a janela que não tem a trava de escrita não grava nada, nem a contagem de PIN errado: sem área do adulto nela
     if (loja.sobreposta) { telas.avisar('Feche a outra janela da Ilha para entrar na área do adulto.', 'segunda-janela-adulto'); return; }
     const semPin = !(await temPin(loja, 'profissional')) && !(await temPin(loja, 'responsavel'));
@@ -38,6 +39,19 @@ export function criarArea({ telas, loja, voltasPin, primeiraTela, abrirEditor, s
       el('div', { class: 'adulto-topo' }, el('div', {}, el('strong', {}, titulo), el('span', {}, 'Área do adulto')),
         botao('Fechar', () => telas.fecharCamadaAdulto(), { dataTeste: 'area-fechar' })),
       el('div', { class: 'painel-adulto' }, ...conteudo));
+  }
+
+  // Dados de uma versão mais nova da Ilha: sem PIN, sem perfis, sem editar; o único caminho é atualizar o app.
+  function mostrarSoLeitura() {
+    const procurar = async () => {
+      if (!servico) return;
+      await servico.procurarVersao();
+      if (servico.estado && servico.estado.novaVersao) servico.trocarAgora();
+    };
+    telas.abrirCamadaAdulto(moldura('Atualize a Ilha', el('section', { class: 'bloco', 'data-teste': 'area-so-leitura' },
+      el('p', {}, 'Os dados deste aparelho são de uma versão mais nova da Ilha.'),
+      el('p', {}, 'Até a Ilha ser atualizada, nada pode ser mudado neste aparelho, para esses dados não se perderem. O Comunicar continua funcionando.'),
+      botao('Procurar versão nova', procurar, { classe: 'botao-p cheio', dataTeste: 'so-leitura-procurar' }))));
   }
 
   async function mostrarArea(papel) {

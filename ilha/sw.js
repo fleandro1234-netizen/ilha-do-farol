@@ -3,7 +3,7 @@
    antes de valer, num cache só dela, então nunca há arquivos de versões diferentes misturados. A versão nova espera
    o "Atualizar agora" do adulto (ou a próxima abertura) e o cache velho sai depois da troca.
    A linha VERSAO é escrita por ferramentas/lista_recursos.mjs: muda sempre que muda algum arquivo do app. */
-const VERSAO = '31a6ecfe8985';
+const VERSAO = '1f2e4f18e6a5';
 const CACHE = 'ilha-v2-' + VERSAO;
 
 async function avisar(msg) {
