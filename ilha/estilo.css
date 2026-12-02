@@ -266,3 +266,38 @@ textarea{font:inherit;border-radius:10px;border:1px solid var(--linha);padding:8
 .voz-ed-casa .figura{width:min(54%,56px);height:min(54%,56px)}.voz-ed-casa .figura.reserva{height:auto}
 .voz-edicao-casa,.voz-edicao-pasta{display:grid;gap:12px;padding:12px;border:1px solid var(--linha);border-radius:12px;background:var(--fundo)}
 @media (max-width:600px){.voz-mensagem{align-items:stretch;flex-direction:column}.voz-acoes{justify-content:flex-start}.voz-palavras{width:100%}}
+
+/* ---------- Como Estou ---------- */
+.comoestou{display:grid;justify-items:center;align-content:start;gap:16px;min-height:100%}
+.comoestou>.grade-cartoes{width:100%}
+.comoestou-escolhido{display:grid;justify-items:center;gap:8px;padding:12px 20px;font-size:1.3em;font-weight:700;text-align:center}
+.comoestou-escolhido .figura{width:min(34vh,220px);height:min(34vh,220px)}
+.comoestou-escolhido .figura.reserva{height:auto}
+.comoestou .cartao-comunicar.cor-azul{border:5px solid #3B82B8}.comoestou .cartao-comunicar.cor-verde{border:5px solid #4F8A68}.comoestou .cartao-comunicar.cor-amarelo{border:5px solid var(--ambar)}.comoestou .cartao-comunicar.cor-vermelho{border:5px solid #A95548}
+.editor-comoestou-conteudo{display:grid;gap:14px}
+.ce-estados-estrategia{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:8px}
+.ce-estados-estrategia .campo{grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:8px}
+.bloco-imprimir{display:grid;gap:10px;padding:12px;border:1px solid var(--linha);border-radius:12px;background:var(--fundo)}
+
+/* ---------- Impressão ---------- */
+.impressao{display:none}
+@media print{
+  @page{size:A4;margin:1.5cm}
+  body>*:not(.impressao){display:none!important}
+  .moldura{display:none!important}
+  .impressao{display:block;color:#000;background:none;box-shadow:none;font-family:var(--f)}
+  .pagina-impressao{height:26.7cm;display:grid;grid-template-rows:auto minmax(0,1fr) auto;break-after:page;background:none;box-shadow:none}
+  .pagina-impressao:last-child{break-after:auto}
+  .titulo-impressao{margin:0 0 .5cm;font-size:18pt;line-height:1.2}
+  .grade-impressao{display:grid;gap:1cm;align-content:start;justify-content:start}
+  .cartao-3cm .grade-impressao.colunas-4{grid-template-columns:repeat(4,3cm)}
+  .cartao-4cm .grade-impressao.colunas-3{grid-template-columns:repeat(3,4cm)}
+  .cartao-5cm .grade-impressao.colunas-3{grid-template-columns:repeat(3,5cm)}
+  .cartao-impresso{display:grid;grid-template-rows:auto 1cm;border:1px dashed #555;background:none;box-shadow:none;break-inside:avoid;text-align:center}
+  .cartao-impresso .figura{display:block;max-width:none;object-fit:contain;background:none;box-shadow:none}
+  .cartao-3cm .cartao-impresso .figura{width:3cm;height:3cm}
+  .cartao-4cm .cartao-impresso .figura{width:4cm;height:4cm}
+  .cartao-5cm .cartao-impresso .figura{width:5cm;height:5cm}
+  .cartao-impresso .rotulo{height:1cm;display:grid;place-items:center;padding:0 .08cm;font-size:10pt;line-height:1.1;overflow:hidden}
+  .credito-impressao{align-self:end;margin:.35cm 0 0;font-size:7pt;line-height:1.2;color:#333}
+}

@@ -701,6 +701,83 @@ caso('como-estou', async v => {
   v.ok(app.q('orientacao-comoestou-coregulacao').textContent.includes('TESTE-COREG-123'), 'a família lê a co-regulação na área dela');
 });
 
+/* ---------- Tarefa 24: editor do Como Estou ---------- */
+caso('como-estou-editor', async v => {
+  const app = await v.abrirApp();
+  const ids = await app.semear({ pins: { profissional: '2468' }, perfis: [{ apelido: 'Teste A', ligadas: ['comoestou'] }] });
+  const A = ids['Teste A'];
+  await app.recarregar();
+  await app.segurar('adulto', 1700);
+  await app.pin('2468');
+  await app.tocar('editar-' + A);
+  await app.tocar('aba-comoestou');
+  await app.achar('editor-comoestou');
+  // o editor grava o rascunho sem esperar: a leitura espera a gravação chegar
+  const rascunho = async () => { await app.T.api.descarregar(); return (await app.T.api.lerPerfil(A)).rascunho.cfg.comoestou; };
+  const ate = (cond, msg) => esperar(async () => cond(await rascunho()), 3000, msg).then(() => true, () => false);
+  v.ok(app.q('ce-ed-novo-estado').disabled, 'com 8 estados, "Acrescentar estado" desligado');
+  await app.tocar('ce-ed-estr-0-estado-triste');
+  v.ok(await ate(c => JSON.stringify(c.estrategias[0].estados) === '["triste"]', 'estratégia só do triste'), '"Fazer uma pausa" só para o triste');
+  await app.tocar('ce-ed-tirar-3');
+  v.ok(await ate(c => !c.estados.some(e => e.id === 'triste'), 'estado tirado'), 'tirar o estado "Triste"');
+  v.igual((await rascunho()).estrategias[0].estados, [], 'e o id dele sai da estratégia (volta a valer para todos)');
+  await app.digitar('ce-ed-coregulacao', 'TESTE-COREG-123');
+  await app.digitar('ce-ed-cor-0', 'azul');
+  v.ok(await ate(c => c.coregulacao === 'TESTE-COREG-123' && c.estados[0].cor === 'azul', 'co-regulação e cor'), 'co-regulação e cor gravadas no rascunho');
+  for (let i = 0; i < 5; i++) if (!app.q('ce-ed-tirar-0').disabled) { await app.tocar('ce-ed-tirar-0'); await dormir(150); }
+  v.ok(app.q('ce-ed-tirar-0').disabled, 'com 2 estados, "Tirar" desligado');
+  v.ok(await ate(c => c.estados.length === 2, '2 estados'), 'o rascunho fica com 2 estados');
+  v.igual(app.violacoes(), 0, 'sem violação');
+});
+
+/* ---------- Tarefa 25: impressão ---------- */
+caso('imprimir', async v => {
+  const app = await v.abrirApp();
+  const ids = await app.semear({ pins: { profissional: '2468' }, perfis: [{ apelido: 'Teste A', ligadas: ['preciso', 'voz'] }] });
+  const A = ids['Teste A'];
+  await app.recarregar();
+  const impressos = [];
+  Object.defineProperty(app.w, 'print', { configurable: true, value: () => {
+    const n = app.d.querySelector('.impressao');
+    impressos.push(n ? { classe: n.className, paginas: n.querySelectorAll('[data-teste="impressao-pagina"]').length,
+      cartoes: n.querySelectorAll('.cartao-impresso').length, creditos: n.querySelectorAll('[data-teste="impressao-credito"]').length,
+      titulos: [...n.querySelectorAll('h1')].map(h => h.textContent) } : null);
+  } });
+  await app.segurar('adulto', 1700);
+  await app.pin('2468');
+  await app.tocar('editar-' + A);
+
+  await app.tocar('aba-preciso');
+  await app.achar('imprimir-preciso');
+  const cartoes = (await app.T.api.lerPerfil(A)).rascunho.cfg.preciso.cartoes.filter(x => x.texto.trim() || x.figura).length;
+  await app.digitar('imprimir-preciso-tamanho', '3');
+  await app.tocar('imprimir-preciso');
+  v.igual(impressos[0] && impressos[0].classe, 'impressao cartao-3cm', 'Eu Preciso em 3 cm');
+  v.igual(impressos[0] && [impressos[0].paginas, impressos[0].cartoes, impressos[0].creditos], [1, cartoes, 1], 'uma página com todos os cartões e o crédito do ARASAAC');
+  v.ok(!app.visivel('imprimir-preciso-safari'), 'fora do iPad instalado, sem o aviso do Safari');
+  app.w.dispatchEvent(new (app.w.Event)('afterprint'));
+  await dormir(50);
+  v.ok(!app.d.querySelector('.impressao'), 'depois de imprimir, o nó de impressão sai da página');
+
+  await app.tocar('aba-voz');
+  await app.achar('imprimir-voz');
+  await app.tocar('imprimir-voz');
+  v.igual(impressos[1] && [impressos[1].classe, impressos[1].paginas, impressos[1].cartoes, impressos[1].creditos],
+    ['impressao cartao-4cm', 2, 19, 2], 'a prancha principal (19 palavras) em 4 cm: 12 por página, 2 páginas, crédito nas duas');
+  v.igual(impressos[1] && impressos[1].titulos, ['Minha Voz: Principal (1 de 2)', 'Minha Voz: Principal (2 de 2)'], 'título com a página');
+  app.w.dispatchEvent(new (app.w.Event)('afterprint'));
+
+  await app.tocar('aba-comunicar');
+  await app.achar('imprimir-comunicar');
+  await app.tocar('imprimir-comunicar');
+  v.ok(impressos[2] && impressos[2].cartoes >= 3, 'o painel rápido do Comunicar também imprime');
+  app.w.dispatchEvent(new (app.w.Event)('afterprint'));
+  const estilo = [...app.d.styleSheets].flatMap(s => { try { return [...s.cssRules]; } catch (e) { return []; } })
+    .filter(r => r.media && /print/.test(r.media.mediaText)).map(r => r.cssText).join(' ');
+  v.ok(/\.moldura\s*\{[^}]*display:\s*none/.test(estilo), 'no papel, a moldura do app some');
+  v.igual(app.violacoes(), 0, 'sem violação');
+});
+
 caso('virada-do-dia', async v => {
   const app = await v.abrirApp();
   await app.semear({ modo: 'familia', perfis: [{ apelido: 'Teste A', ligadas: [CONTADOR] }] });

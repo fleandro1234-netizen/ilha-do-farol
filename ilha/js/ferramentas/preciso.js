@@ -39,7 +39,9 @@ export const FERRAMENTA = definirFerramenta({
     const marcar = (m, v) => ctx.mudar(cfg => { cfg.modalidades = v ? [...new Set([...cfg.modalidades, m])] : cfg.modalidades.filter(x => x !== m); });
     return el('div', { class: 'editor-ferramenta', 'data-teste': 'editor-preciso' },
       el('p', { class: 'ajuda' }, 'De 2 a 8 cartões, cada um no seu lugar. O toque nunca é exigido: a criança pode pedir por fala ou gesto.'),
-      ctx.editorDeCartoes({ cartoes: ctx.cfg.cartoes, minimo: 2, maximo: 8, dataTeste: 'preciso', escolherFigura: ctx.escolherFigura, aoMudar: lista => ctx.mudar(cfg => { cfg.cartoes = lista; }) }),
+      ctx.editorDeCartoes({ cartoes: ctx.cfg.cartoes, minimo: 2, maximo: 8, dataTeste: 'preciso', escolherFigura: ctx.escolherFigura,
+        aoMudar: lista => { ctx.cfg.cartoes = lista; ctx.mudar(cfg => { cfg.cartoes = lista; }); } }),
+      ctx.blocoImprimir({ titulo: 'Eu Preciso', cartoes: () => ctx.cfg.cartoes, dataTeste: 'imprimir-preciso' }),
       el('h3', {}, 'Só para o adulto'),
       campo({ rotulo: 'Aceita por fala', tipo: 'interruptor', valor: modalidades.includes('fala'), dataTeste: 'preciso-fala', aoMudar: v => marcar('fala', v) }),
       campo({ rotulo: 'Aceita por gesto', tipo: 'interruptor', valor: modalidades.includes('gesto'), dataTeste: 'preciso-gesto', aoMudar: v => marcar('gesto', v) }),

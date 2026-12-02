@@ -327,6 +327,7 @@ export const FERRAMENTA = definirFerramenta({
           guardar(() => trocarCasasEscolhidas(novas));
         }, { dataTeste: 'voz-ed-acrescentar' }),
         el('p', { class: 'erro', 'data-teste': 'voz-ed-erro', hidden: !erroAcrescentar }, erroAcrescentar),
+        ctx.blocoImprimir({ titulo: 'Minha Voz: ' + (pasta ? pasta.nome : 'Principal'), cartoes: () => casasEscolhidas(), dataTeste: 'imprimir-voz' }),
         el('h3', {}, 'Pastas'),
         botao('Nova pasta', () => {
           if (cfg.pastas.length >= 8) return;

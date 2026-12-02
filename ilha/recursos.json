@@ -1,5 +1,5 @@
 {
- "versao": "27567c169367",
+ "versao": "fc0053a2e234",
  "arquivos": [
   {
    "caminho": "audio/falas.json",
@@ -79,7 +79,7 @@
   },
   {
    "caminho": "estilo.css",
-   "hash": "9e144ec528f49785"
+   "hash": "c561cfa960dd4517"
   },
   {
    "caminho": "fontes/OFL.txt",
@@ -311,7 +311,11 @@
   },
   {
    "caminho": "js/adulto/editor.js",
-   "hash": "80a5754b4f5f3023"
+   "hash": "85a552d9c2b6357f"
+  },
+  {
+   "caminho": "js/adulto/imprimir-tela.js",
+   "hash": "92ece944c18a3d72"
   },
   {
    "caminho": "js/adulto/imprimir.js",
@@ -331,7 +335,7 @@
   },
   {
    "caminho": "js/ferramentas/comoestou.js",
-   "hash": "58d2681119de5633"
+   "hash": "57cab2eb4f9d3b6a"
   },
   {
    "caminho": "js/ferramentas/indice.js",
@@ -339,7 +343,7 @@
   },
   {
    "caminho": "js/ferramentas/preciso.js",
-   "hash": "38e651b0f4381fa2"
+   "hash": "f391dbfd33680f12"
   },
   {
    "caminho": "js/ferramentas/rotina.js",
@@ -355,7 +359,7 @@
   },
   {
    "caminho": "js/ferramentas/voz.js",
-   "hash": "1f87a05f896479b6"
+   "hash": "d6c66a1d6abe8aea"
   },
   {
    "caminho": "js/nucleo/acesso.js",
