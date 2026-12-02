@@ -102,6 +102,7 @@ export function criarArea({ telas, loja, voltasPin, primeiraTela, abrirEditor, s
     const erro = el('p', { class: 'erro', 'data-teste': 'apagar-erro', hidden: true });
     telas.abrirCamadaAdulto(moldura('Apagar perfil', el('section', { class: 'bloco', 'data-teste': 'form-apagar' }, el('div', { class: 'confirmar' },
       el('p', {}, 'Para apagar ' + perfil.apelido + ' e tudo dele neste aparelho, digite o apelido:'),
+      el('p', { class: 'ajuda', 'data-teste': 'apagar-modelos-ficam' }, 'Os modelos que você guardou a partir deste perfil continuam na lista de modelos. Apague lá os que não quiser mais.'),
       campo({ rotulo: 'Apelido', tipo: 'texto', valor: confirmacao, maximo: 24, dataTeste: 'apagar-apelido', aoMudar: v => { confirmacao = v; } }), erro,
       el('div', { class: 'linha-botoes' }, botao('Apagar para sempre', async () => { if (confirmacao !== perfil.apelido) { erro.hidden = false; erro.textContent = 'O texto não bate com o apelido.'; return; } if (telas.app.perfilId === perfil.id) telas.irPara('neutra'); /* o perfil em uso sai da tela antes: nada dele volta a ser gravado */ await apagarPerfil(loja, perfil.id); await limparMidiasSemUso(loja); await mostrarPerfisProfissional(); }, { classe: 'botao-p perigo', dataTeste: 'apagar-confirmar' }), botao('Cancelar', mostrarPerfisProfissional))))));
   }

@@ -13,7 +13,7 @@ const modeloPadrao = () => ({ id: novoId('m'), nome: 'Manhã em casa', ambiente:
 const idsDo = modelo => new Set((modelo && modelo.itens || []).map(i => i.id));
 
 const ESQ_ITEM = { t: 'obj', campos: { id: { t: 'id', prefixo: 'r' }, texto: { t: 'texto', max: 40, p: '' }, figura: { t: 'ref', p: null }, horario: { t: 'texto', max: 5, p: '' }, duracaoMin: { t: 'int', min: 0, max: 120, p: 0 } } };
-const ESQ_MODELO = { t: 'obj', campos: { id: { t: 'id', prefixo: 'm' }, nome: { t: 'texto', max: 60, p: '' }, ambiente: { t: 'opcao', v: ambientes, p: 'casa' }, dias: { t: 'conjunto', v: dias, p: dias }, aviso: { t: 'texto', max: 60, p: '' }, itens: { t: 'lista', item: ESQ_ITEM, max: 12, p: [] } } };
+export const ESQ_MODELO_ROTINA = { t: 'obj', campos: { id: { t: 'id', prefixo: 'm' }, nome: { t: 'texto', max: 60, p: '' }, ambiente: { t: 'opcao', v: ambientes, p: 'casa' }, dias: { t: 'conjunto', v: dias, p: dias }, aviso: { t: 'texto', max: 60, p: '' }, itens: { t: 'lista', item: ESQ_ITEM, max: 12, p: [] } } };
 
 export function modeloDoDia(cfg, data) {
   const modelos = cfg && cfg.modelos || [];
@@ -47,7 +47,7 @@ function comItem(estado, cfg, args, fn) {
 
 export const FERRAMENTA = definirFerramenta({
   id: 'rotina', nome: 'Minha Rotina', arte: 'arte:rotina-acordar', guardaEstado: true, aoSair: 'manter',
-  esquema: { t: 'obj', campos: { modelos: { t: 'lista', item: ESQ_MODELO, max: 8, p: () => [modeloPadrao()] }, vista: { t: 'opcao', v: ['completa', 'agoraDepois', 'umPorVez'], p: 'completa' }, quemMarca: { t: 'conjunto', v: ['crianca', 'adulto'], p: ['adulto'] } } },
+  esquema: { t: 'obj', campos: { modelos: { t: 'lista', item: ESQ_MODELO_ROTINA, max: 8, p: () => [modeloPadrao()] }, vista: { t: 'opcao', v: ['completa', 'agoraDepois', 'umPorVez'], p: 'completa' }, quemMarca: { t: 'conjunto', v: ['crianca', 'adulto'], p: ['adulto'] } } },
   estadoInicial: inicial,
   mensagens: { 'rotina-modelo-vazio': 'Há modelo da Minha Rotina sem item.', 'rotina-sem-modelo': 'A Minha Rotina precisa de pelo menos um modelo.' },
   problemas(cfg) { if (!cfg || !cfg.modelos.length) return ['rotina-sem-modelo']; return cfg.modelos.some(m => !m.itens.length) ? ['rotina-modelo-vazio'] : []; },
@@ -92,9 +92,12 @@ export const FERRAMENTA = definirFerramenta({
       const modelo = modeloDoEstado(ctx.estado, ctx.cfg, new Date(ctx.agora()));
       const itens = itensDoDia(ctx.estado, ctx.cfg, new Date(ctx.agora()));
       const { agora, depois } = agoraEDepois(itens);
-      const cartao = (titulo, item, teste, toque) => item ? el('button', { type: 'button', class: 'cartao-comunicar rotina-cartao', 'data-teste': teste, onclick: toque }, el('span', { class: 'rotulo-pequeno' }, titulo), figura(item.figura, item.texto), el('span', { class: 'rotulo' }, item.texto)) : null;
+      // horário só quando o adulto preencheu; item trocado mostra "Mudou" e o antigo riscado em todas as vistas
+      const horario = (item, teste) => item.horario ? el('span', { class: 'rotina-horario', 'data-teste': teste }, item.horario) : null;
+      const mudou = (item, teste) => item.mudou ? el('span', { class: 'rotina-mudou', 'data-teste': teste }, el('span', {}, 'Mudou'), ' ', el('s', {}, item.antigo.texto)) : null;
+      const cartao = (titulo, item, teste, toque) => item ? el('button', { type: 'button', class: 'cartao-comunicar rotina-cartao', 'data-teste': teste, onclick: toque }, el('span', { class: 'rotulo-pequeno' }, titulo), horario(item, teste + '-horario'), figura(item.figura, item.texto), el('span', { class: 'rotulo' }, item.texto), mudou(item, teste + '-mudou')) : null;
       if (modelo && modelo.aviso) raiz.append(el('p', { class: 'tempo-recado', 'data-teste': 'rotina-aviso' }, modelo.aviso));
-      if (ctx.cfg.vista === 'completa') raiz.append(el('div', { class: 'rotina-lista' }, itens.map((item, i) => el('div', { class: 'rotina-item' + (item.id === (agora && agora.id) ? ' agora' : ''), 'data-teste': 'rotina-item-' + i }, figura(item.figura, item.texto), el('span', { class: 'rotulo' }, item.texto), item.feito ? el('span', {}, 'Feito') : null, item.mudou ? [el('span', {}, 'Mudou'), el('s', {}, item.antigo.texto)] : null))));
+      if (ctx.cfg.vista === 'completa') raiz.append(el('div', { class: 'rotina-lista' }, itens.map((item, i) => el('div', { class: 'rotina-item' + (item.id === (agora && agora.id) ? ' agora' : ''), 'data-teste': 'rotina-item-' + i }, horario(item, 'rotina-horario-' + i), figura(item.figura, item.texto), el('span', { class: 'rotulo' }, item.texto), item.feito ? el('span', {}, 'Feito') : null, mudou(item, 'rotina-mudou-' + i)))));
       if (ctx.cfg.vista === 'agoraDepois') raiz.append(el('div', { class: 'grade-cartoes' }, cartao('Agora', agora, 'rotina-agora', () => falar(MOLDES.primeiro, agora)), cartao('Depois', depois, 'rotina-depois', () => falar(MOLDES.depois, depois))));
       if (ctx.cfg.vista === 'umPorVez') raiz.append(cartao('Agora', agora, 'rotina-agora', () => falar(MOLDES.primeiro, agora)));
       if (agora && ctx.cfg.quemMarca.includes('crianca') && ctx.pode('marcarFeito')) raiz.append(botao('Feito', () => ctx.mudar('marcarFeito', { id: agora.id }), { classe: 'botao-grande', dataTeste: 'rotina-feito' }));
@@ -112,22 +115,28 @@ export const FERRAMENTA = definirFerramenta({
   editor(ctx) {
     const { el, botao, limpar } = ctx.ui, { campo } = ctx.campos;
     const raiz = el('section', { class: 'bloco', 'data-teste': 'rotina-editor' }); let modelos = structuredClone(ctx.cfg.modelos);
-    const mudar = fn => ctx.mudar(cfg => fn(cfg)); const figuras = [['', 'Sem figura'], ...ctx.figurasDaIlha, ...ITENS_DE_ROTINA.map(([, texto, figura]) => [figura, texto])];
-    const desenhar = () => { limpar(raiz); raiz.append(campo({ rotulo: 'Vista', tipo: 'opcao', valor: ctx.cfg.vista, opcoes: [['completa', 'Rotina completa'], ['agoraDepois', 'Só agora e depois'], ['umPorVez', 'Um item por vez']], dataTeste: 'rotina-vista', aoMudar: v => mudar(c => { c.vista = v; }) }), el('h3', {}, 'Quem marca feito'), ...['crianca', 'adulto'].map(k => campo({ rotulo: k === 'crianca' ? 'Criança' : 'Adulto', tipo: 'interruptor', valor: ctx.cfg.quemMarca.includes(k), dataTeste: 'rotina-quem-' + k, aoMudar: v => mudar(c => { const outros = c.quemMarca.filter(x => x !== k); c.quemMarca = v ? [...outros, k] : (outros.length ? outros : [k]); }) })), el('h3', {}, 'Modelos'));
+    const mudar = fn => ctx.mudar(cfg => fn(cfg)); const figuras = [...ctx.figurasDaIlha, ...ITENS_DE_ROTINA.map(([, texto, figura]) => [figura, texto])];
+    const { campoFigura } = ctx.campos; const salvar = () => mudar(c => { c.modelos = modelos; });
+    const desenhar = () => { limpar(raiz); raiz.append(campo({ rotulo: 'Vista', tipo: 'opcao', valor: ctx.cfg.vista, opcoes: [['completa', 'Rotina completa'], ['agoraDepois', 'Só agora e depois'], ['umPorVez', 'Um item por vez']], dataTeste: 'rotina-vista', aoMudar: v => mudar(c => { c.vista = v; }) }), el('h3', {}, 'Quem marca feito'), ...['crianca', 'adulto'].map(k => campo({ rotulo: k === 'crianca' ? 'Criança' : 'Adulto', tipo: 'interruptor', valor: ctx.cfg.quemMarca.includes(k), dataTeste: 'rotina-quem-' + k, aoMudar: v => mudar(c => { const outros = c.quemMarca.filter(x => x !== k); c.quemMarca = v ? [...outros, k] : (outros.length ? outros : [k]); }) })), el('h3', {}, 'Modelos'), el('p', { class: 'ajuda', 'data-teste': 'rotina-ajuda-ordem' }, 'Mudar a ordem aqui vale a partir do próximo dia. A rotina de hoje, se já foi mexida, muda pela faixa do adulto (Depois primeiro, Adiar).'));
       modelos.forEach((m, mi) => { const no = el('div', { class: 'cartao-editor', 'data-teste': 'rotina-modelo-' + mi }); const altera = (k, v) => { m[k] = v; mudar(c => { c.modelos = modelos; }); }; no.append(campo({ rotulo: 'Nome', tipo: 'texto', valor: m.nome, maximo: 60, dataTeste: 'rotina-modelo-' + mi + '-nome', aoMudar: v => altera('nome', v) }), campo({ rotulo: 'Ambiente', tipo: 'opcao', valor: m.ambiente, opcoes: ambientes.map(v => [v, v[0].toUpperCase() + v.slice(1)]), dataTeste: 'rotina-modelo-' + mi + '-ambiente', aoMudar: v => altera('ambiente', v) }), el('div', {}, ...['Dom', 'Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb'].map((d, di) => campo({ rotulo: d, tipo: 'interruptor', valor: m.dias.includes(di), dataTeste: 'rotina-modelo-' + mi + '-dia-' + di, aoMudar: v => altera('dias', v ? [...new Set([...m.dias, di])] : m.dias.filter(x => x !== di)) }))), campo({ rotulo: 'Aviso', tipo: 'texto', valor: m.aviso, maximo: 60, dataTeste: 'rotina-modelo-' + mi + '-aviso', aoMudar: v => altera('aviso', v) }));
         m.itens.forEach((item, ii) => {
-          const op = [...figuras];
-          if (item.figura && !op.some(([v]) => v === item.figura)) op.push([item.figura, item.figura]);
           const alterar = (k, v) => { item[k] = v; mudar(c => { c.modelos = modelos; }); };
           no.append(el('div', { class: 'cartao-editor', 'data-teste': 'rotina-item-' + mi + '-' + ii },
             campo({ rotulo: 'Texto', tipo: 'texto', valor: item.texto, maximo: 40, dataTeste: 'rotina-item-' + mi + '-' + ii + '-texto', aoMudar: v => alterar('texto', v) }),
-            campo({ rotulo: 'Figura', tipo: 'opcao', valor: item.figura || '', opcoes: op, dataTeste: 'rotina-item-' + mi + '-' + ii + '-figura', aoMudar: v => alterar('figura', v || null) }),
+            campoFigura({ valor: item.figura, opcoes: figuras, dataTeste: 'rotina-item-' + mi + '-' + ii + '-figura', escolherFigura: ctx.escolherFigura, aoMudar: v => alterar('figura', v) }),
             campo({ rotulo: 'Horário', tipo: 'texto', valor: item.horario, maximo: 5, dataTeste: 'rotina-item-' + mi + '-' + ii + '-horario', aoMudar: v => alterar('horario', v) }),
             campo({ rotulo: 'Duração', tipo: 'numero', valor: item.duracaoMin, min: 0, max: 120, passo: 1, dataTeste: 'rotina-item-' + mi + '-' + ii + '-duracao', aoMudar: v => alterar('duracaoMin', v) }),
-            botao('Remover item', () => { m.itens.splice(ii, 1); mudar(c => { c.modelos = modelos; }); desenhar(); }, { dataTeste: 'rotina-item-' + mi + '-' + ii + '-remover' })));
+            el('div', { class: 'linha-botoes' },
+              botao('Subir', () => { if (ii) { [m.itens[ii - 1], m.itens[ii]] = [m.itens[ii], m.itens[ii - 1]]; salvar(); desenhar(); } }, { dataTeste: 'rotina-item-' + mi + '-' + ii + '-subir', desligado: ii === 0 }),
+              botao('Descer', () => { if (ii < m.itens.length - 1) { [m.itens[ii], m.itens[ii + 1]] = [m.itens[ii + 1], m.itens[ii]]; salvar(); desenhar(); } }, { dataTeste: 'rotina-item-' + mi + '-' + ii + '-descer', desligado: ii === m.itens.length - 1 }),
+              botao('Remover item', () => { m.itens.splice(ii, 1); salvar(); desenhar(); }, { dataTeste: 'rotina-item-' + mi + '-' + ii + '-remover' }))));
         });
-        if (m.itens.length < 12) no.append(botao('Adicionar item', () => { m.itens.push({ id: novoId('r'), texto: 'Novo item', figura: null, horario: '', duracaoMin: 0 }); mudar(c => { c.modelos = modelos; }); desenhar(); }, { dataTeste: 'rotina-item-adicionar-' + mi })); if (modelos.length > 1) no.append(botao('Remover modelo', () => { modelos.splice(mi, 1); mudar(c => { c.modelos = modelos; }); desenhar(); }, { dataTeste: 'rotina-modelo-' + mi + '-remover' })); raiz.append(no); });
-      if (modelos.length < 8) raiz.append(botao('Adicionar modelo', () => { modelos.push(modeloPadrao()); mudar(c => { c.modelos = modelos; }); desenhar(); }, { dataTeste: 'rotina-modelo-adicionar' })); };
+        if (m.itens.length < 12) no.append(botao('Adicionar item', () => { m.itens.push({ id: novoId('r'), texto: 'Novo item', figura: null, horario: '', duracaoMin: 0 }); mudar(c => { c.modelos = modelos; }); desenhar(); }, { dataTeste: 'rotina-item-adicionar-' + mi })); if (modelos.length > 1) no.append(botao('Remover modelo', () => { modelos.splice(mi, 1); mudar(c => { c.modelos = modelos; }); desenhar(); }, { dataTeste: 'rotina-modelo-' + mi + '-remover' }));
+        if (ctx.botaoGuardarModelo) no.append(ctx.botaoGuardarModelo({ modelos: ctx.modelos, tipo: 'rotina', valor: () => m, dataTeste: 'rotina-modelo-' + mi + '-guardar-modelo' }));
+        raiz.append(no); });
+      if (modelos.length < 8) raiz.append(el('div', { class: 'linha-botoes' },
+        botao('Adicionar modelo', () => { modelos.push(modeloPadrao()); salvar(); desenhar(); }, { dataTeste: 'rotina-modelo-adicionar' }),
+        ctx.modelos ? botao('Pôr um modelo', async () => { const novo = await ctx.modelos.escolher('rotina'); if (novo && modelos.length < 8) { modelos.push(novo); salvar(); desenhar(); } }, { dataTeste: 'rotina-modelo-por-modelo' }) : null)); };
     desenhar(); return raiz;
   },
 });

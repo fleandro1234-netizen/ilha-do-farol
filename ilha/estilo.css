@@ -224,7 +224,15 @@ textarea{font:inherit;border-radius:10px;border:1px solid var(--linha);padding:8
 .rotina-cartao{min-height:190px}
 
 /* ---------- Biblioteca ---------- */
-.biblioteca{position:fixed;inset:0;z-index:2;overflow:auto;padding:16px;background:rgba(20,48,58,.32);display:grid;align-items:start}
+.biblioteca{position:fixed;inset:0;z-index:20;overflow:auto;padding:16px;background:rgba(20,48,58,.32);display:grid;align-items:start;align-content:start}
 .biblioteca-conteudo{display:grid;gap:14px}
 .biblioteca>.biblioteca-topo,.biblioteca>.biblioteca-abas,.biblioteca>.biblioteca-conteudo{width:min(100%,920px);margin:0 auto;background:var(--fundo)}
 .biblioteca-topo{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:16px 16px 10px;border-radius:18px 18px 0 0}.biblioteca-topo h2{margin:0;font-size:1.2rem}.biblioteca-abas{display:flex;gap:4px;overflow:auto;padding:8px 12px}.biblioteca-painel{display:grid;gap:14px;padding:16px;border-radius:0 0 18px 18px}.biblioteca-filtros{display:flex;flex-wrap:wrap;gap:10px}.biblioteca-filtros input,.biblioteca-filtros select{min-height:44px;border:1px solid var(--linha);border-radius:10px;padding:0 10px;font:inherit}.biblioteca-filtros input{flex:1;min-width:160px}.biblioteca-grade{display:grid;grid-template-columns:repeat(auto-fill,minmax(112px,1fr));gap:10px}.biblioteca-item{display:grid;justify-items:center;gap:6px;min-height:112px;padding:8px;border:2px solid var(--linha);border-radius:12px;background:var(--superficie);font:inherit;font-weight:600;cursor:pointer;text-align:center}.biblioteca-item[aria-pressed=true]{border-color:var(--teal);background:var(--teal-claro)}.biblioteca-item .figura{width:64px;height:64px}.biblioteca-item .figura.reserva{height:auto}.biblioteca-enviar{display:grid;gap:10px;padding-top:8px;border-top:1px solid var(--linha)}.biblioteca-enviar h3{margin:0}.biblioteca-enviar label{display:flex;align-items:center;gap:8px;font-size:.9rem}
+
+/* Pedidos de 01/12: figura com Biblioteca nos editores, modelos do aparelho, horário e "Mudou" na Minha Rotina */
+.campo-figura{display:flex;align-items:flex-end;flex-wrap:wrap;gap:10px}.campo-figura>.campo{flex:1;min-width:180px}
+.figura-previa{display:grid;place-items:center;width:56px;height:56px;border:1px solid var(--linha);border-radius:10px;background:var(--superficie)}.figura-previa .figura{width:48px;height:48px}
+.biblioteca>.lista-modelos,.biblioteca>p{width:min(100%,920px);margin:0 auto;padding:12px 16px;background:var(--fundo)}
+.lista-modelos{list-style:none;display:grid;gap:10px}.lista-modelos li{display:flex;align-items:center;gap:12px}.lista-modelos .figura{width:56px;height:56px}.lista-modelos .rotulo{flex:1;font-weight:600}
+.rotina-horario{min-width:3.2em;font-variant-numeric:tabular-nums;font-weight:700;color:var(--tinta)}
+.rotina-mudou{display:inline-flex;gap:6px;align-items:baseline;font-size:.85em}.rotina-mudou s{color:var(--tinta2)}

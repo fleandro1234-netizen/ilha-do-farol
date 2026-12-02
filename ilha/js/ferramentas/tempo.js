@@ -47,6 +47,30 @@ export const FERRAMENTA = definirFerramenta({
       aoSair: { t: 'opcao', v: ['continua', 'pausa'], p: 'continua' },
     },
   },
+  // aba do Meu Tempo no editor: tudo o que o esquema guarda ganha um campo
+  editor(ctx) {
+    const { el } = ctx.ui;
+    const { campo } = ctx.campos;
+    const c = ctx.cfg;
+    const mudar = fn => ctx.mudar(fn);
+    const atalhos = [...c.atalhosMin];
+    const salvarAtalhos = () => mudar(cfg => { cfg.atalhosMin = atalhos.filter(n => n > 0); });
+    return el('div', { class: 'editor-ferramenta', 'data-teste': 'tempo-editor' },
+      campo({ rotulo: 'Duração quando ninguém escolhe (min)', tipo: 'numero', valor: c.duracaoPadraoMin, min: 1, max: 60, passo: 1, sufixo: 'min', dataTeste: 'tempo-duracao', aoMudar: v => mudar(cfg => { cfg.duracaoPadraoMin = v; }) }),
+      el('h3', {}, 'Atalhos na faixa do adulto'),
+      el('p', { class: 'ajuda' }, 'Até 4 botões "Começar". 0 tira o atalho; sem nenhum, a faixa oferece a duração acima.'),
+      ...[0, 1, 2, 3].map(i => campo({ rotulo: 'Atalho ' + (i + 1) + ' (min)', tipo: 'numero', valor: atalhos[i] || 0, min: 0, max: 60, passo: 1, sufixo: 'min', dataTeste: 'tempo-atalho-' + i, aoMudar: v => { atalhos[i] = v; salvarAtalhos(); } })),
+      campo({ rotulo: 'Formato', tipo: 'opcao', valor: c.forma, opcoes: [['circulo', 'Círculo'], ['barra', 'Barra']], dataTeste: 'tempo-forma', aoMudar: v => mudar(cfg => { cfg.forma = v; }) }),
+      campo({ rotulo: 'Aviso antes do fim', tipo: 'opcao', valor: String(c.avisoMin), opcoes: [['0', 'Sem aviso'], ['1', '1 minuto antes'], ['2', '2 minutos antes']], dataTeste: 'tempo-aviso', aoMudar: v => mudar(cfg => { cfg.avisoMin = Number(v); }) }),
+      campo({ rotulo: 'Som no aviso e no fim', tipo: 'opcao', valor: c.som, opcoes: [['suave', 'Som suave, uma vez'], ['desligado', 'Sem som']], dataTeste: 'tempo-som', aoMudar: v => mudar(cfg => { cfg.som = v; }) }),
+      campo({ rotulo: 'Vibrar no aviso e no fim', tipo: 'interruptor', valor: c.vibrar, ajuda: 'Só nos aparelhos que vibram (o iPad não vibra).', dataTeste: 'tempo-vibrar', aoMudar: v => mudar(cfg => { cfg.vibrar = v; }) }),
+      campo({ rotulo: 'A criança pode pausar e parar', tipo: 'interruptor', valor: c.criancaControla, ajuda: 'Desligado: só o adulto pausa e para, pela faixa.', dataTeste: 'tempo-crianca-controla', aoMudar: v => mudar(cfg => { cfg.criancaControla = v; }) }),
+      el('h3', {}, 'Mais tempo'),
+      campo({ rotulo: 'Minutos a cada vez (min)', tipo: 'numero', valor: c.extensao.minutos, min: 1, max: 10, passo: 1, sufixo: 'min', dataTeste: 'tempo-extensao-minutos', aoMudar: v => mudar(cfg => { cfg.extensao.minutos = v; }) }),
+      campo({ rotulo: 'Quantas vezes', tipo: 'numero', valor: c.extensao.vezes, min: 0, max: 5, passo: 1, dataTeste: 'tempo-extensao-vezes', aoMudar: v => mudar(cfg => { cfg.extensao.vezes = v; }) }),
+      campo({ rotulo: 'A criança estende sozinha', tipo: 'interruptor', valor: c.extensao.crianca, ajuda: 'Desligado: o pedido "Mais tempo" chega ao adulto, que libera pela faixa.', dataTeste: 'tempo-extensao-crianca', aoMudar: v => mudar(cfg => { cfg.extensao.crianca = v; }) }),
+      campo({ rotulo: 'Ao sair da tela do Meu Tempo', tipo: 'opcao', valor: c.aoSair, opcoes: [['continua', 'O tempo continua correndo'], ['pausa', 'O tempo pausa']], dataTeste: 'tempo-ao-sair', aoMudar: v => mudar(cfg => { cfg.aoSair = v; }) }));
+  },
   estadoInicial: () => ({ timer: null, pedido: false }),
   acoes: {
     // troca o que houver: a tela pergunta "Trocar?" antes, quando consultas.correndo não é null
@@ -94,7 +118,7 @@ export const FERRAMENTA = definirFerramenta({
     const cfg = ctx.cfgAdulto;
     const c = [];
     if (f === 'parado' || f === 'acabou') {
-      for (const m of cfg.atalhosMin) c.push({ id: 'comecar-' + m, rotulo: `Começar ${m} min`, acesso: 'timer', fazer: () => ctx.mudar('comecar', { ms: m * MIN }) });
+      for (const m of (cfg.atalhosMin.length ? cfg.atalhosMin : [cfg.duracaoPadraoMin])) c.push({ id: 'comecar-' + m, rotulo: `Começar ${m} min`, acesso: 'timer', fazer: () => ctx.mudar('comecar', { ms: m * MIN }) });
     } else {
       if (f === 'pausado') c.push({ id: 'continuar', rotulo: 'Continuar', acesso: 'pausarPararTimer', fazer: () => ctx.mudar('continuar') });
       else c.push({ id: 'pausar', rotulo: 'Pausar', acesso: 'pausarPararTimer', fazer: () => ctx.mudar('pausar') });

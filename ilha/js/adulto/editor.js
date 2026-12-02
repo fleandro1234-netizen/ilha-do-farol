@@ -1,6 +1,7 @@
 // Editor do perfil (rascunho): abas, pré-visualização como criança e como responsável, publicar e versões.
 import { el, figura, botao, limpar } from '../nucleo/ui.js';
-import { campo, escolhaComFiguras } from './campos.js';
+import { campo, escolhaComFiguras, campoFigura } from './campos.js';
+import { botaoGuardarModelo } from './modelos-tela.js';
 import { editorDeCartoes, FIGURAS_DA_ILHA } from './editor-cartoes.js';
 import { lerPerfil, editarRascunho, validarParaPublicar, publicar, listarVersoes, restaurarVersao, partesMudadas } from '../nucleo/perfis.js';
 import { idsRegistrados, ferramenta } from '../ferramentas/indice.js';
@@ -10,6 +11,8 @@ import { limparMidiasSemUso } from '../nucleo/midia.js';
 import { sobrepor } from '../nucleo/loja.js';
 import { carregarSimbolos } from '../nucleo/simbolos.js';
 import { pedirPin } from './pin-tela.js';
+import { guardarModelo } from '../nucleo/modelos.js';
+import { escolherModelo } from './modelos-tela.js';
 import { escolherFigura as abrirBiblioteca } from './biblioteca.js';
 
 const nomesPartes = { perfil: 'Apelido e personagem', ferramentas: 'Ferramentas', comunicar: 'Comunicar', aparencia: 'Aparência e sentidos', voz: 'Voz', familia: 'Família' };
@@ -25,6 +28,8 @@ const nomeParte = id => nomesPartes[id] || (ferramenta(id) && ferramenta(id).nom
 export async function abrirEditor({ telas, loja, perfilId, aba = 'ferramentas', voltar, servico }) {
   const indice = await carregarSimbolos();
   const escolherFigura = atual => abrirBiblioteca({ telas, loja, perfilId, indice, figuras: FIGURAS_DA_ILHA, atual });
+  // modelos do aparelho: guardar o que já existe neste perfil e pôr uma cópia em outro
+  const modelos = { guardar: (tipo, valor) => guardarModelo(loja, tipo, valor), escolher: tipo => escolherModelo({ telas, loja, tipo }) };
   let atual = aba;
   const raiz = el('div', { class: 'adulto', 'data-teste': 'editor' });
   const corpo = el('div', { class: 'painel-adulto' });
@@ -69,13 +74,13 @@ export async function abrirEditor({ telas, loja, perfilId, aba = 'ferramentas', 
       campo({ rotulo: 'Lado', tipo: 'opcao', valor: r.comunicar.lado, dataTeste: 'comunicar-lado', opcoes: [['direita', 'Direita'], ['esquerda', 'Esquerda']], aoMudar: v => mudar(x => { x.comunicar.lado = v; }) }),
       campo({ rotulo: 'O que abre', tipo: 'opcao', valor: r.comunicar.abre, dataTeste: 'comunicar-abre', opcoes: [['rapido', 'Painel rápido'], ['preciso', 'Eu Preciso'], ['voz', 'Minha Voz']], aoMudar: v => mudar(x => { x.comunicar.abre = v; }) }),
       el('p', { class: 'ajuda' }, 'O primeiro nível precisa de um cartão de recusa, um de pausa ou ajuda e um de necessidade.'),
-      editorDeCartoes({ cartoes: r.comunicar.cartoesRapidos, minimo: 1, maximo: 8, dataTeste: 'rapido', escolherFigura, aoMudar: lista => mudar(x => { x.comunicar.cartoesRapidos = lista; }) }));
+      editorDeCartoes({ cartoes: r.comunicar.cartoesRapidos, minimo: 1, maximo: 8, dataTeste: 'rapido', escolherFigura, modelos, aoMudar: lista => mudar(x => { x.comunicar.cartoesRapidos = lista; }) }));
     if (atual === 'aparencia') return aparencia(r);
     if (atual === 'familia') return el('section', { class: 'bloco' }, Object.entries({ darFicha: 'Dar e desfazer ficha', retirarFicha: 'Retirar ficha (só vale se o Meu Tesouro permitir retirar)', confirmarTroca: 'Confirmar a troca', organizarRotina: 'Organizar a rotina do dia', timer: 'Começar, pausar, parar e estender o timer', editarOpcoes: 'Ligar e desligar opções de escolha e itens do catálogo', gravarVoz: 'Gravar a voz de um cartão', ajustarVoz: 'Ajustar volume e velocidade da voz' }).map(([k, rotulo]) => campo({ rotulo, tipo: 'interruptor', valor: r.familia[k], dataTeste: 'familia-' + k, aoMudar: v => mudar(x => { x.familia[k] = v; }) })));
     if (atual === 'versoes') return versoes();
     const f = ferramenta(atual);
     if (!f || !f.editor) return el('section', { class: 'bloco' }, el('p', {}, 'Esta ferramenta ainda não tem ajustes nesta versão.'));
-    const no = f.editor({ id: atual, perfilId, cfg: structuredClone(r.cfg[atual]), mudar: fn => mudar(x => { fn(x.cfg[atual]); }), ui: { el, figura, botao, limpar }, campos: { campo, escolhaComFiguras }, editorDeCartoes, figurasDaIlha: FIGURAS_DA_ILHA, escolherFigura });
+    const no = f.editor({ id: atual, perfilId, cfg: structuredClone(r.cfg[atual]), mudar: fn => mudar(x => { fn(x.cfg[atual]); }), ui: { el, figura, botao, limpar }, campos: { campo, escolhaComFiguras, campoFigura }, editorDeCartoes: o => editorDeCartoes({ modelos, ...o }), figurasDaIlha: FIGURAS_DA_ILHA, escolherFigura, modelos, botaoGuardarModelo });
     return el('section', { class: 'bloco' }, no);
   };
   const aparencia = r => {

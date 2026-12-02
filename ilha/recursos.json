@@ -1,5 +1,5 @@
 {
- "versao": "a3ad53b53af1",
+ "versao": "7ebc02fd2b22",
  "arquivos": [
   {
    "caminho": "audio/falas.json",
@@ -79,7 +79,7 @@
   },
   {
    "caminho": "estilo.css",
-   "hash": "561d314aff5fffb6"
+   "hash": "f48f3d66b29c4d0c"
   },
   {
    "caminho": "fontes/OFL.txt",
@@ -279,23 +279,27 @@
   },
   {
    "caminho": "js/adulto/area.js",
-   "hash": "3a1dae3753696e52"
+   "hash": "f84f836c0742def9"
   },
   {
    "caminho": "js/adulto/biblioteca.js",
-   "hash": "cb0658fe7cde53c7"
+   "hash": "79ff8b5bc7dd1f37"
   },
   {
    "caminho": "js/adulto/campos.js",
-   "hash": "08d6435dde3aacba"
+   "hash": "9dfcb9cbe70efaf6"
   },
   {
    "caminho": "js/adulto/editor-cartoes.js",
-   "hash": "f7ecbbf4a1e337a8"
+   "hash": "79eaf6385e3a560e"
   },
   {
    "caminho": "js/adulto/editor.js",
-   "hash": "eddf1bdb32accbdc"
+   "hash": "80a5754b4f5f3023"
+  },
+  {
+   "caminho": "js/adulto/modelos-tela.js",
+   "hash": "2adb632524d1882c"
   },
   {
    "caminho": "js/adulto/pin-tela.js",
@@ -315,15 +319,15 @@
   },
   {
    "caminho": "js/ferramentas/rotina.js",
-   "hash": "adef1233ec729a22"
+   "hash": "48571bc994d0badc"
   },
   {
    "caminho": "js/ferramentas/tempo.js",
-   "hash": "f0fa856e116b1c4b"
+   "hash": "cdab0fde9be3c00c"
   },
   {
    "caminho": "js/ferramentas/tesouro.js",
-   "hash": "3930dfc77769aa5f"
+   "hash": "ede6a0f0b52c921c"
   },
   {
    "caminho": "js/nucleo/acesso.js",
@@ -378,6 +382,10 @@
    "hash": "80c9e67c8b135da2"
   },
   {
+   "caminho": "js/nucleo/modelos.js",
+   "hash": "97230f18e26e148c"
+  },
+  {
    "caminho": "js/nucleo/perfis.js",
    "hash": "9835342697c63e6d"
   },
@@ -423,7 +431,7 @@
   },
   {
    "caminho": "js/versao.js",
-   "hash": "4e38e5a8ae0fa8bb"
+   "hash": "e21b9aa269528962"
   },
   {
    "caminho": "manifest.webmanifest",

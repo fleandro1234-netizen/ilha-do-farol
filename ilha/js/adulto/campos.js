@@ -37,3 +37,28 @@ export function escolhaComFiguras({ opcoes, valor, nome, dataTeste, aoMudar }) {
     opcao.figura ? figura(opcao.figura, opcao.rotulo) : null, el('span', {}, opcao.rotulo));
   }));
 }
+
+// Figura de um item: a arte da Ilha na lista e, com escolherFigura, o botão Biblioteca (símbolos ARASAAC, arte e as
+// fotos do perfil). Mostra a figura escolhida ao lado.
+export function campoFigura({ rotulo = 'Figura', valor, opcoes, dataTeste, escolherFigura, aoMudar }) {
+  let atual = valor || null;
+  const nomeDe = ref => (ref.startsWith('midia:') ? 'Foto' : ref.startsWith('simbolo:') ? 'Símbolo: ' + ref.slice(8) : ref);
+  const lista = [['', 'Sem figura'], ...opcoes];
+  if (atual && !lista.some(([v]) => v === atual)) lista.push([atual, nomeDe(atual)]);
+  const previa = el('span', { class: 'figura-previa', 'data-teste': dataTeste + '-previa' });
+  const mostrar = () => previa.replaceChildren(figura(atual, rotulo));
+  const campoLista = campo({ rotulo, tipo: 'opcao', valor: atual || '', opcoes: lista, dataTeste, aoMudar: v => { atual = v || null; aoMudar(atual); mostrar(); } });
+  const select = campoLista.querySelector('select');
+  const botaoBiblioteca = escolherFigura ? el('button', { type: 'button', class: 'botao-p', 'data-teste': dataTeste + '-biblioteca', onclick: async () => {
+    const referencia = await escolherFigura(atual || '');
+    if (referencia === null) return;
+    atual = referencia || null;
+    if (atual && ![...select.options].some(o => o.value === atual)) select.append(el('option', { value: atual }, nomeDe(atual)));
+    select.value = atual || '';
+    aoMudar(atual);
+    mostrar();
+    botaoBiblioteca.focus();
+  } }, 'Biblioteca') : null;
+  mostrar();
+  return el('div', { class: 'campo-figura' }, previa, campoLista, botaoBiblioteca);
+}

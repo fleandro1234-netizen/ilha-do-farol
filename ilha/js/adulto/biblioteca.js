@@ -4,6 +4,10 @@ import { el, botao, figura, limpar } from '../nucleo/ui.js';
 import { guardarMidia } from '../nucleo/midia.js';
 import { prepararFoto } from '../nucleo/midia-aparelho.js';
 import { buscarSimbolos, imagensDaBiblioteca } from '../nucleo/simbolos.js';
+import { campo } from './campos.js';
+
+// licença da foto que o adulto põe: ele diz de onde veio e com que direito usa
+export const LICENCAS = [['própria', 'Foto minha'], ['com autorização', 'Com autorização de quem aparece ou do autor'], ['uso livre', 'Uso livre (domínio público ou licença aberta)'], ['outra', 'Outra (escrever em De onde veio)']];
 
 const mensagensDeErro = {
   'foto-grande': 'Foto maior que 15 MB.',
@@ -19,6 +23,8 @@ export function escolherFigura({ telas, loja, perfilId, indice, figuras, atual }
     let categoria = '';
     let identifica = true;
     let todos = false;
+    let origem = 'foto do adulto';
+    let licenca = 'própria';
     const painel = el('section', { class: 'biblioteca', 'data-teste': 'biblioteca', role: 'dialog', 'aria-modal': 'true', 'aria-label': 'Biblioteca de figuras' });
     const conteudo = el('div', { class: 'biblioteca-conteudo' });
     const fechar = valor => { painel.remove(); resolve(valor); };
@@ -77,14 +83,17 @@ export function escolherFigura({ telas, loja, perfilId, indice, figuras, atual }
         erro.textContent = '';
         try {
           const blob = await prepararFoto(selecionado);
-          const id = await guardarMidia(loja, { dono: todos ? 'aparelho' : perfilId, tipo: 'jpeg', blob, origem: 'foto do adulto', licenca: 'própria', identifica });
+          const id = await guardarMidia(loja, { dono: todos ? 'aparelho' : perfilId, tipo: 'jpeg', blob, origem: origem.trim() || 'foto do adulto', licenca, identifica });
           escolher('midia:' + id);
         } catch (excecao) {
           erro.textContent = mensagensDeErro[excecao && excecao.message] || 'Não deu para guardar esta foto.';
           e.target.value = '';
         }
       } });
-      return el('div', { class: 'biblioteca-enviar' }, el('h3', {}, 'Pôr uma foto'), arquivo,
+      return el('div', { class: 'biblioteca-enviar' }, el('h3', {}, 'Pôr uma foto'),
+        campo({ rotulo: 'De onde veio', tipo: 'texto', valor: origem, maximo: 60, ajuda: 'Por exemplo: foto minha, site, livro, material da escola.', dataTeste: 'biblioteca-origem', aoMudar: v => { origem = v; } }),
+        campo({ rotulo: 'Licença', tipo: 'opcao', valor: licenca, opcoes: LICENCAS, dataTeste: 'biblioteca-licenca', aoMudar: v => { licenca = v; } }),
+        arquivo,
         el('label', {}, identificaInput, ' Esta imagem mostra uma criança ou identifica alguém'),
         el('label', {}, todosInput, ' Pode usar em todos os perfis'), erro);
     };

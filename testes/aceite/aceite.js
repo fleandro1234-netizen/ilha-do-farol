@@ -716,7 +716,7 @@ caso('biblioteca', async v => {
   // escolher um símbolo pela busca sem acento
   await abrirEditorDe(app, A);
   await app.tocar('aba-comunicar');
-  await app.tocar('rapido-0-biblioteca');
+  await app.tocar('rapido-0-figura-biblioteca');
   await app.achar('biblioteca');
   await app.digitar('biblioteca-busca', 'agua');
   await app.achar('biblioteca-simbolo-agua');
@@ -725,16 +725,20 @@ caso('biblioteca', async v => {
   await esperar(async () => (await app.T.api.lerPerfil(A)).rascunho.comunicar.cartoesRapidos[0].figura === 'simbolo:agua', 2000, 'figura escolhida');
   v.ok(true, 'o símbolo escolhido vai para o cartão no rascunho');
   // foto do perfil A, que identifica (padrão): fica só com A
-  await app.tocar('rapido-1-biblioteca');
+  await app.tocar('rapido-1-figura-biblioteca');
   await app.tocar('biblioteca-aba-imagens');
   v.ok(app.q('biblioteca-identifica').checked === true, '"mostra uma criança" vem marcado');
+  await app.digitar('biblioteca-origem', 'Teste origem');
+  app.q('biblioteca-licenca').value = 'com autorização';
+  app.q('biblioteca-licenca').dispatchEvent(new (app.w.Event)('change', { bubbles: true }));
   await porFoto(app, await pngDeTeste(app, '#2A7778'));
   await esperar(async () => (await app.T.loja.listar('midia')).length === 1, 4000, 'foto guardada');
   const [[idMidia, midia]] = await app.T.loja.listar('midia');
   v.igual([midia.dono, midia.identifica, midia.tipo], [A, true, 'jpeg'], 'a foto fica com dono Teste A, marcada como identificadora, recodificada em JPEG');
+  v.igual([midia.origem, midia.licenca], ['Teste origem', 'com autorização'], 'de onde veio e a licença ficam com a foto, do jeito que o adulto preencheu');
   await esperar(async () => (await app.T.api.lerPerfil(A)).rascunho.comunicar.cartoesRapidos[1].figura === 'midia:' + idMidia, 2000, 'foto no cartão');
   v.ok(true, 'a foto mandada vira a figura do cartão');
-  await app.tocar('rapido-2-biblioteca');
+  await app.tocar('rapido-2-figura-biblioteca');
   await app.tocar('biblioteca-aba-imagens');
   await app.achar('biblioteca-midia-' + idMidia);
   v.ok(true, 'a foto aparece em "Minhas imagens" de Teste A');
@@ -744,7 +748,7 @@ caso('biblioteca', async v => {
   await app.tocar('editar-' + B);
   await app.achar('editor');
   await app.tocar('aba-comunicar');
-  await app.tocar('rapido-0-biblioteca');
+  await app.tocar('rapido-0-figura-biblioteca');
   await app.tocar('biblioteca-aba-imagens');
   await dormir(200);
   v.ok(!app.existe('biblioteca-midia-' + idMidia), 'a imagem de Teste A não aparece na biblioteca de Teste B');
@@ -1020,6 +1024,156 @@ caso('rotina', async v => {
   await app.tocar('rotina-agora');
   await esperar(() => /^Primeiro: /.test(app.q('legenda').textContent), 2000, 'fala do agora');
   v.ok(true, 'vista "agora e depois": tocar o Agora fala "' + app.q('legenda').textContent + '"');
+});
+
+/* ---------- Pedidos de 01/12: Meu Tempo no editor, figuras pela Biblioteca, horário e Mudou, modelos ---------- */
+// o elemento é o que está por cima no meio dele (nada o cobre, como um cabeçalho fixo do editor)
+function naFrente(app, t) {
+  const e = app.q(t);
+  if (!e) return false;
+  e.scrollIntoView({ block: 'center' });
+  const r = e.getBoundingClientRect();
+  const topo = app.d.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
+  return !!topo && (topo === e || e.contains(topo));
+}
+
+async function escolherOpcao(app, t, valor) {
+  const s = await app.achar(t);
+  s.value = valor;
+  s.dispatchEvent(new (app.w.Event)('change', { bubbles: true }));
+  await dormir(40);
+}
+
+caso('editor-tempo', async v => {
+  const app = await v.abrirApp();
+  const ids = await app.semear({ pins: { profissional: '2468' }, perfis: [{ apelido: 'Teste A', ligadas: ['tempo'] }] });
+  const A = ids['Teste A'];
+  await abrirEditorDe(app, A);
+  await app.tocar('aba-tempo');
+  await app.achar('tempo-editor');
+  v.ok(!/ainda não tem ajustes/.test(app.q('editor').textContent), 'o Meu Tempo tem aba de ajustes no editor');
+  await escolherOpcao(app, 'tempo-forma', 'barra');
+  await escolherOpcao(app, 'tempo-aviso', '2');
+  await escolherOpcao(app, 'tempo-som', 'desligado');
+  await escolherOpcao(app, 'tempo-ao-sair', 'pausa');
+  await app.tocar('tempo-crianca-controla');
+  await app.tocar('tempo-extensao-crianca');
+  await app.digitar('tempo-extensao-vezes', '3');
+  await app.digitar('tempo-extensao-minutos', '4');
+  await app.digitar('tempo-duracao', '7');
+  await app.digitar('tempo-atalho-3', '0');
+  await esperar(async () => { const c = (await app.T.api.lerPerfil(A)).rascunho.cfg.tempo; return c.forma === 'barra' && c.extensao.vezes === 3 && c.atalhosMin.length === 3 && c.duracaoPadraoMin === 7; }, 3000, 'rascunho do tempo');
+  const c = (await app.T.api.lerPerfil(A)).rascunho.cfg.tempo;
+  v.igual([c.forma, c.avisoMin, c.som, c.aoSair, c.criancaControla, c.extensao, c.duracaoPadraoMin, c.atalhosMin],
+    ['barra', 2, 'desligado', 'pausa', true, { minutos: 4, vezes: 3, crianca: true }, 7, [1, 2, 5]], 'cada ajuste do Meu Tempo vai para o rascunho');
+  await app.T.api.descarregar();
+  await app.T.api.publicar(A);
+  app.T.telas.fecharCamadaAdulto();
+  await app.T.telas.trocarPerfil(A);
+  await app.tocar('abrir-tempo');
+  await app.T.telas.mudar('tempo', 'comecar', { ms: 120000 });
+  await dormir(300);
+  const barra = app.d.querySelector('.tempo-barra');
+  v.ok(!!barra && barra.getClientRects().length > 0, 'publicado em barra: a criança vê a barra');
+});
+
+caso('editor-figuras', async v => {
+  const app = await v.abrirApp();
+  const ids = await app.semear({ pins: { profissional: '2468' }, perfis: [{ apelido: 'Teste A', ligadas: ['tesouro', 'rotina'], mudar: r => {
+    r.cfg.tesouro.catalogo = [{ id: 'blocos', texto: 'Blocos', figura: 'arte:bau', custo: 3, disponivel: true, duracaoMin: 0 }];
+  } }] });
+  const A = ids['Teste A'];
+  const rascunho = async () => (await app.T.api.lerPerfil(A)).rascunho;
+  await abrirEditorDe(app, A);
+  await app.tocar('aba-tesouro');
+  await app.tocar('tesouro-item-0-figura-biblioteca');
+  await app.achar('biblioteca-cancelar');
+  v.ok(naFrente(app, 'biblioteca-cancelar') && naFrente(app, 'biblioteca-nenhuma'), 'a Biblioteca fica por cima do cabeçalho do editor (Cancelar e Sem figura dá para tocar)');
+  await app.digitar('biblioteca-busca', 'agua');
+  await app.tocar('biblioteca-simbolo-agua');
+  await esperar(async () => (await rascunho()).cfg.tesouro.catalogo[0].figura === 'simbolo:agua', 2000, 'símbolo no item do catálogo');
+  v.ok(!!app.q('tesouro-item-0-figura-previa').querySelector('img'), 'Meu Tesouro: o item do catálogo recebe o pictograma pela Biblioteca e mostra a figura');
+  const lista = app.q('tesouro-item-0-figura');
+  lista.focus();
+  await escolherOpcao(app, 'tesouro-item-0-figura', 'arte:estrela');
+  v.ok(app.d.activeElement === lista && lista.isConnected, 'trocar a figura pela lista não tira o foco do campo (teclado e leitor de tela)');
+  await esperar(async () => (await rascunho()).cfg.tesouro.catalogo[0].figura === 'arte:estrela', 2000, 'figura pela lista');
+  await app.tocar('aba-rotina');
+  const antes = (await rascunho()).cfg.rotina.modelos[0].itens.map(i => i.texto);
+  await app.tocar('rotina-item-0-1-figura-biblioteca');
+  await app.digitar('biblioteca-busca', 'agua');
+  await app.tocar('biblioteca-simbolo-agua');
+  await esperar(async () => (await rascunho()).cfg.rotina.modelos[0].itens[1].figura === 'simbolo:agua', 2000, 'símbolo no item da rotina');
+  v.ok(true, 'Minha Rotina: o item recebe o pictograma pela Biblioteca');
+  await app.tocar('rotina-item-0-1-subir');
+  await esperar(async () => (await rascunho()).cfg.rotina.modelos[0].itens[0].texto === antes[1], 2000, 'subir');
+  v.igual((await rascunho()).cfg.rotina.modelos[0].itens.map(i => i.texto), [antes[1], antes[0], ...antes.slice(2)], 'Subir troca o item com o de cima');
+  v.ok(app.q('rotina-item-0-0-subir').disabled && app.q('rotina-item-0-' + (antes.length - 1) + '-descer').disabled, 'o primeiro não sobe e o último não desce');
+});
+
+caso('rotina-horario-mudou', async v => {
+  const app = await v.abrirApp();
+  const ids = await app.semear({ perfis: [{ apelido: 'Teste A', ligadas: ['rotina'], mudar: r => {
+    r.cfg.rotina.vista = 'agoraDepois';
+    r.cfg.rotina.modelos[0].itens[0].horario = '07:15';
+  } }] });
+  const A = ids['Teste A'];
+  await app.T.telas.trocarPerfil(A);
+  await app.tocar('abrir-rotina');
+  await app.achar('rotina-agora');
+  v.igual(app.q('rotina-agora-horario') && app.q('rotina-agora-horario').textContent, '07:15', 'o horário preenchido no editor aparece no cartão Agora');
+  v.ok(!app.existe('rotina-depois-horario'), 'item sem horário não mostra horário');
+  const id = (await app.T.api.lerPerfil(A)).publicado.cfg.rotina.modelos[0].itens[0].id;
+  await app.T.telas.mudar('rotina', 'substituir', { id, item: { texto: 'Teste B', figura: null } });
+  await esperar(() => app.visivel('rotina-agora-mudou'), 2000, 'Mudou no Agora');
+  const marca = app.q('rotina-agora-mudou');
+  v.ok(/Mudou/.test(marca.textContent) && !!marca.querySelector('s') && marca.querySelector('s').textContent.length > 0, 'vista "agora e depois": o cartão trocado mostra "Mudou" e o antigo riscado');
+  v.igual(app.q('rotina-agora-horario').textContent, '07:15', 'o horário continua no item trocado');
+});
+
+caso('modelos', async v => {
+  const app = await v.abrirApp();
+  const ids = await app.semear({ pins: { profissional: '2468' }, perfis: [{ apelido: 'Teste A', ligadas: ['preciso', 'rotina'] }, { apelido: 'Teste B', ligadas: ['preciso', 'rotina'] }] });
+  const A = ids['Teste A'], B = ids['Teste B'];
+  const rascunhoDe = async id => (await app.T.api.lerPerfil(id)).rascunho;
+  await abrirEditorDe(app, A);
+  await app.tocar('aba-preciso');
+  const cartaoA = (await rascunhoDe(A)).cfg.preciso.cartoes[0];
+  const cartoesA = (await rascunhoDe(A)).cfg.preciso.cartoes.length;
+  await app.tocar('preciso-0-guardar-modelo');
+  await esperar(() => /Guardado/.test(app.q('preciso-0-guardar-modelo').textContent), 2000, 'cartão guardado');
+  await app.tocar('aba-rotina');
+  await app.tocar('rotina-modelo-0-guardar-modelo');
+  await esperar(() => /Guardado/.test(app.q('rotina-modelo-0-guardar-modelo').textContent), 2000, 'rotina guardada');
+  // no perfil Teste B
+  await app.tocar('editor-voltar');
+  await app.tocar('editar-' + B);
+  await app.achar('editor');
+  await app.tocar('aba-preciso');
+  const antesB = (await rascunhoDe(B)).cfg.preciso.cartoes.length;
+  await app.tocar('preciso-por-modelo');
+  await app.achar('modelos-lista');
+  v.ok(naFrente(app, 'modelos-fechar'), 'a lista de modelos fica por cima do cabeçalho do editor (o Fechar dá para tocar)');
+  const idCartao = (await app.T.loja.ler('aparelho', 'modelos')).cartao[0].id;
+  await app.tocar('modelo-usar-' + idCartao);
+  await esperar(async () => (await rascunhoDe(B)).cfg.preciso.cartoes.length === antesB + 1, 2000, 'cartão do modelo em Teste B');
+  const novo = (await rascunhoDe(B)).cfg.preciso.cartoes[antesB];
+  v.ok(novo.texto === cartaoA.texto && novo.id !== cartaoA.id, 'o cartão guardado em Teste A entra em Teste B como cópia, com id novo');
+  await app.tocar('aba-rotina');
+  await app.tocar('rotina-modelo-por-modelo');
+  const idRotina = (await app.T.loja.ler('aparelho', 'modelos')).rotina[0].id;
+  await app.tocar('modelo-usar-' + idRotina);
+  await esperar(async () => (await rascunhoDe(B)).cfg.rotina.modelos.length === 2, 2000, 'modelo de rotina em Teste B');
+  v.ok(true, 'o modelo da rotina de Teste A entra em Teste B');
+  v.igual((await rascunhoDe(A)).cfg.preciso.cartoes.length, cartoesA, 'Teste A não mudou');
+  // apagar pede dois toques
+  await app.tocar('rotina-modelo-por-modelo');
+  await app.tocar('modelo-apagar-' + idRotina);
+  v.ok((await app.T.loja.ler('aparelho', 'modelos')).rotina.length === 1, 'um toque em Apagar não apaga');
+  await app.tocar('modelo-apagar-mesmo-' + idRotina);
+  await esperar(() => app.visivel('modelos-vazio'), 2000, 'lista vazia');
+  v.igual((await app.T.loja.ler('aparelho', 'modelos')).rotina.length, 0, '"Apagar mesmo" apaga o modelo');
+  await app.tocar('modelos-fechar');
 });
 
 /* ---------- Tarefa 15: instalação, sem internet e versão nova ---------- */
