@@ -3,7 +3,7 @@
 // volta à primeira. Concluir na tela não prova aprendizado nem independência: nada é contado nem registrado; guarda
 // só a etapa atual de cada sequência.
 import { definirFerramenta } from './base.js';
-import { sanear } from '../nucleo/sanear.js';
+import { sanear, novoId } from '../nucleo/sanear.js';
 
 function sanearVozDaEtapa(v) {
   if (v === 'padrao' || v === 'calado') return v;
@@ -93,6 +93,113 @@ export const FERRAMENTA = definirFerramenta({
       saida[s.id] = Number.isInteger(i) && i >= 0 && i < etapasDe(s).length ? i : 0;
     }
     return saida;
+  },
+  editor(ctx) {
+    const { el, botao } = ctx.ui;
+    const { campo, campoFigura } = ctx.campos;
+    const raiz = el('div', { class: 'editor-ferramenta editor-passos', 'data-teste': 'editor-passos' });
+    let cfg = structuredClone(ctx.cfg);
+    let aberta = null;
+    let apagando = null;
+
+    const sequenciaAberta = () => cfg.sequencias.find(s => s.id === aberta) || null;
+    const redesenharMantendoFoco = () => {
+      const ativo = document.activeElement;
+      const dataTeste = ativo && ativo.getAttribute ? ativo.getAttribute('data-teste') : null;
+      const inicio = ativo && typeof ativo.selectionStart === 'number' ? ativo.selectionStart : null;
+      const fim = ativo && typeof ativo.selectionEnd === 'number' ? ativo.selectionEnd : null;
+      desenhar();
+      if (!dataTeste) return;
+      const novo = raiz.querySelector('[data-teste="' + dataTeste + '"]');
+      if (!novo) return;
+      novo.focus();
+      if (inicio !== null && novo.setSelectionRange) novo.setSelectionRange(inicio, fim);
+    };
+    const guardar = mutacao => {
+      mutacao(cfg);
+      const copia = structuredClone(cfg);
+      ctx.mudar(atual => Object.assign(atual, copia));
+      redesenharMantendoFoco();
+    };
+    const vozOpcoes = valor => [['padrao', 'Voz do perfil'], ['calado', 'Sem voz'],
+      ...(typeof valor === 'string' && valor.startsWith('midia:') ? [[valor, 'Gravação']] : [])];
+    const etapaNova = () => sanear(ESQ_ETAPA, { id: novoId('t'), figura: null, texto: '', voz: 'padrao' });
+    const sequenciaNova = () => sanear(ESQ_SEQUENCIA, { id: novoId('q'), nome: 'Sequência nova', etapas: [etapaNova(), etapaNova()] });
+    const alterarSequencia = (i, chave, valor) => guardar(c => { c.sequencias[i][chave] = valor; });
+    const alterarEtapa = (j, chave, valor) => guardar(() => { sequenciaAberta().etapas[j][chave] = valor; });
+
+    function desenhar() {
+      const s = sequenciaAberta();
+      if (aberta && !s) aberta = null;
+      const atual = sequenciaAberta();
+      const conteudo = el('div', { class: 'editor-passos-conteudo' },
+        el('p', { class: 'ajuda aviso-lugar', 'data-teste': 'passos-ed-regra' },
+          'Concluir na tela não prova que a criança aprendeu: nada é contado nem registrado.'),
+        el('h3', {}, 'Opções'),
+        campo({ rotulo: 'Mostrar', tipo: 'opcao', valor: cfg.mostrar, dataTeste: 'passos-ed-mostrar',
+          opcoes: [['fileira', 'A etapa atual e a fileira'], ['atual', 'Só a etapa atual']], aoMudar: v => guardar(c => { c.mostrar = v; }) }),
+        campo({ rotulo: 'Permitir pular', tipo: 'interruptor', valor: cfg.permitirPular, dataTeste: 'passos-ed-pular',
+          aoMudar: v => guardar(c => { c.permitirPular = v; }) }),
+        campo({ rotulo: 'Permitir voltar', tipo: 'interruptor', valor: cfg.permitirVoltar, dataTeste: 'passos-ed-voltar',
+          aoMudar: v => guardar(c => { c.permitirVoltar = v; }) }),
+        el('h3', {}, 'Sequências'),
+        cfg.sequencias.map((sequencia, i) => el('div', { class: 'cartao-editor' },
+          campo({ rotulo: 'Nome', tipo: 'texto', valor: sequencia.nome, maximo: 40, dataTeste: 'passos-ed-nome-' + i,
+            aoMudar: v => alterarSequencia(i, 'nome', v) }),
+          el('div', { class: 'linha-botoes' },
+            botao('Etapas', () => { aberta = sequencia.id; apagando = null; redesenharMantendoFoco(); }, { dataTeste: 'passos-ed-abrir-' + i }),
+            botao('Subir', () => guardar(c => { [c.sequencias[i - 1], c.sequencias[i]] = [c.sequencias[i], c.sequencias[i - 1]]; }),
+              { dataTeste: 'passos-ed-subir-' + i, desligado: i === 0 }),
+            botao('Duplicar', () => guardar(c => {
+              const origem = c.sequencias[i];
+              const copia = { ...structuredClone(origem), id: novoId('q'),
+                etapas: origem.etapas.map(t => ({ ...structuredClone(t), id: novoId('t') })) };
+              c.sequencias.splice(i + 1, 0, copia);
+            }), { dataTeste: 'passos-ed-duplicar-' + i, desligado: cfg.sequencias.length >= 8 }),
+            botao('Apagar', () => { apagando = sequencia.id; redesenharMantendoFoco(); }, { dataTeste: 'passos-ed-apagar-' + i, classe: 'botao-p perigo' }),
+            ctx.botaoGuardarModelo({ modelos: ctx.modelos, tipo: 'sequencia', valor: () => structuredClone(cfg.sequencias[i]),
+              dataTeste: 'passos-ed-modelo-' + i })),
+          apagando === sequencia.id ? el('div', { class: 'confirmar' },
+            botao('Confirmar exclusão', () => guardar(c => {
+              c.sequencias = c.sequencias.filter(x => x.id !== sequencia.id);
+              if (aberta === sequencia.id) aberta = null;
+              apagando = null;
+            }), { dataTeste: 'passos-ed-apagar-confirmar-' + i, classe: 'botao-p perigo' })) : null)),
+        atual ? el('div', { class: 'subeditor-ferramenta' },
+          el('h3', {}, 'Etapas de ' + atual.nome),
+          atual.etapas.map((etapa, j) => el('div', { class: 'cartao-editor' },
+            campoFigura({ valor: etapa.figura, opcoes: ctx.figurasDaIlha, dataTeste: 'passos-ed-etapa-figura-' + j,
+              escolherFigura: ctx.escolherFigura, aoMudar: v => alterarEtapa(j, 'figura', v) }),
+            campo({ rotulo: 'Texto', tipo: 'texto', valor: etapa.texto, maximo: 80, dataTeste: 'passos-ed-etapa-texto-' + j,
+              aoMudar: v => alterarEtapa(j, 'texto', v) }),
+            campo({ rotulo: 'Voz', tipo: 'opcao', valor: etapa.voz, opcoes: vozOpcoes(etapa.voz), dataTeste: 'passos-ed-etapa-voz-' + j,
+              aoMudar: v => alterarEtapa(j, 'voz', v) }),
+            el('div', { class: 'linha-botoes' },
+              botao('Subir', () => guardar(() => { const es = sequenciaAberta().etapas; [es[j - 1], es[j]] = [es[j], es[j - 1]]; }),
+                { dataTeste: 'passos-ed-etapa-subir-' + j, desligado: j === 0 }),
+              botao('Descer', () => guardar(() => { const es = sequenciaAberta().etapas; [es[j], es[j + 1]] = [es[j + 1], es[j]]; }),
+                { dataTeste: 'passos-ed-etapa-descer-' + j, desligado: j === atual.etapas.length - 1 }),
+              botao('Tirar', () => guardar(() => { sequenciaAberta().etapas.splice(j, 1); }),
+                { dataTeste: 'passos-ed-etapa-tirar-' + j, desligado: atual.etapas.length <= 2 })))),
+          botao('Acrescentar etapa', () => guardar(() => { sequenciaAberta().etapas.push(etapaNova()); }),
+            { dataTeste: 'passos-ed-etapa-nova', desligado: atual.etapas.length >= 12 })) : null,
+        el('div', { class: 'linha-botoes' },
+          botao('Nova sequência', () => {
+            const nova = sequenciaNova();
+            guardar(c => { c.sequencias.push(nova); aberta = nova.id; apagando = null; });
+          }, { dataTeste: 'passos-ed-nova', desligado: cfg.sequencias.length >= 8 }),
+          botao('Pôr um modelo', async () => {
+            const modelo = await ctx.modelos.escolher('sequencia');
+            if (modelo && cfg.sequencias.length < 8) guardar(c => { c.sequencias.push(modelo); aberta = modelo.id; });
+          }, { dataTeste: 'passos-ed-por-modelo', desligado: cfg.sequencias.length >= 8 })),
+        el('h3', {}, 'Só para o adulto'),
+        campo({ rotulo: 'Orientação ao cuidador', tipo: 'texto', valor: cfg.orientacao, maximo: 500, dataTeste: 'passos-ed-orientacao',
+          aoMudar: v => guardar(c => { c.orientacao = v; }) }));
+      raiz.replaceChildren(conteudo);
+    }
+
+    desenhar();
+    return raiz;
   },
   tela(ctx) {
     const { el, figura, botao } = ctx.ui;

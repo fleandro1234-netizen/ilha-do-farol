@@ -2,7 +2,7 @@
 // texto de até 200 caracteres e voz. Sem pergunta de prova: a história descreve, acolhe o sentimento e mostra um
 // caminho ("posso pedir uma pausa"). Guarda só a página em que cada história parou.
 import { definirFerramenta } from './base.js';
-import { sanear } from '../nucleo/sanear.js';
+import { sanear, novoId } from '../nucleo/sanear.js';
 
 // voz da página: 'padrao' (a voz do perfil), 'calado' ou 'midia:<id>' (gravação do adulto, Etapa 5)
 function sanearVozDaPagina(v) {
@@ -111,6 +111,112 @@ export const FERRAMENTA = definirFerramenta({
       saida[h.id] = Number.isInteger(i) && i >= 0 && i < paginasDe(h).length ? i : 0;
     }
     return saida;
+  },
+  editor(ctx) {
+    const { el, botao } = ctx.ui;
+    const { campo, campoFigura } = ctx.campos;
+    const raiz = el('div', { class: 'editor-ferramenta editor-historias', 'data-teste': 'editor-historias' });
+    let cfg = structuredClone(ctx.cfg);
+    let aberta = null;
+    let apagando = null;
+
+    const historiaAberta = () => cfg.historias.find(h => h.id === aberta) || null;
+    const redesenharMantendoFoco = () => {
+      const ativo = document.activeElement;
+      const dataTeste = ativo && ativo.getAttribute ? ativo.getAttribute('data-teste') : null;
+      const inicio = ativo && typeof ativo.selectionStart === 'number' ? ativo.selectionStart : null;
+      const fim = ativo && typeof ativo.selectionEnd === 'number' ? ativo.selectionEnd : null;
+      desenhar();
+      if (!dataTeste) return;
+      const novo = raiz.querySelector('[data-teste="' + dataTeste + '"]');
+      if (!novo) return;
+      novo.focus();
+      if (inicio !== null && novo.setSelectionRange) novo.setSelectionRange(inicio, fim);
+    };
+    const guardar = mutacao => {
+      mutacao(cfg);
+      const copia = structuredClone(cfg);
+      ctx.mudar(atual => Object.assign(atual, copia));
+      redesenharMantendoFoco();
+    };
+    const vozOpcoes = valor => [['padrao', 'Voz do perfil'], ['calado', 'Sem voz'],
+      ...(typeof valor === 'string' && valor.startsWith('midia:') ? [[valor, 'Gravação']] : [])];
+    const paginaNova = () => sanear(ESQ_PAGINA, { id: novoId('g'), figura: null, texto: '', voz: 'padrao' });
+    const historiaNova = () => sanear(ESQ_HISTORIA, { id: novoId('h'), titulo: 'História nova', capa: null, ativa: true, paginas: [paginaNova()] });
+    const alterarHistoria = (i, chave, valor) => guardar(c => { c.historias[i][chave] = valor; });
+    const alterarPagina = (j, chave, valor) => guardar(() => { historiaAberta().paginas[j][chave] = valor; });
+
+    function desenhar() {
+      const h = historiaAberta();
+      if (aberta && !h) aberta = null;
+      const atual = historiaAberta();
+      const conteudo = el('div', { class: 'editor-historias-conteudo' },
+        el('p', { class: 'ajuda aviso-lugar', 'data-teste': 'hist-ed-regra' },
+          'Escreva como a criança falaria (eu), descreva o que acontece e o que ela pode fazer. Sem perguntas de prova e sem prometer o que ninguém controla.'),
+        el('h3', {}, 'Histórias'),
+        cfg.historias.map((historia, i) => el('div', { class: 'cartao-editor' },
+          campo({ rotulo: 'Título', tipo: 'texto', valor: historia.titulo, maximo: 60, dataTeste: 'hist-ed-titulo-' + i,
+            aoMudar: v => alterarHistoria(i, 'titulo', v) }),
+          campoFigura({ rotulo: 'Capa', valor: historia.capa, opcoes: ctx.figurasDaIlha, dataTeste: 'hist-ed-capa-' + i,
+            escolherFigura: ctx.escolherFigura, aoMudar: v => alterarHistoria(i, 'capa', v) }),
+          campo({ rotulo: 'Na estante', tipo: 'interruptor', valor: historia.ativa, dataTeste: 'hist-ed-ativa-' + i,
+            aoMudar: v => alterarHistoria(i, 'ativa', v) }),
+          el('div', { class: 'linha-botoes' },
+            botao('Páginas', () => { aberta = historia.id; apagando = null; redesenharMantendoFoco(); }, { dataTeste: 'hist-ed-abrir-' + i }),
+            botao('Subir', () => guardar(c => { [c.historias[i - 1], c.historias[i]] = [c.historias[i], c.historias[i - 1]]; }),
+              { dataTeste: 'hist-ed-subir-' + i, desligado: i === 0 }),
+            botao('Duplicar', () => guardar(c => {
+              const origem = c.historias[i];
+              const titulo = Array.from(origem.titulo + ' (cópia)').slice(0, 60).join('');
+              const copia = { ...structuredClone(origem), id: novoId('h'), titulo,
+                paginas: origem.paginas.map(p => ({ ...structuredClone(p), id: novoId('g') })) };
+              c.historias.splice(i + 1, 0, copia);
+            }), { dataTeste: 'hist-ed-duplicar-' + i, desligado: cfg.historias.length >= 12 }),
+            botao('Apagar', () => { apagando = historia.id; redesenharMantendoFoco(); }, { dataTeste: 'hist-ed-apagar-' + i, classe: 'botao-p perigo' }),
+            ctx.botaoGuardarModelo({ modelos: ctx.modelos, tipo: 'historia', valor: () => structuredClone(cfg.historias[i]),
+              dataTeste: 'hist-ed-modelo-' + i })),
+          apagando === historia.id ? el('div', { class: 'confirmar' },
+            botao('Confirmar exclusão', () => guardar(c => {
+              c.historias = c.historias.filter(x => x.id !== historia.id);
+              if (aberta === historia.id) aberta = null;
+              apagando = null;
+            }), { dataTeste: 'hist-ed-apagar-confirmar-' + i, classe: 'botao-p perigo' })) : null)),
+        atual ? el('div', { class: 'subeditor-ferramenta' },
+          el('h3', {}, 'Páginas de ' + atual.titulo),
+          atual.paginas.map((pagina, j) => el('div', { class: 'cartao-editor' },
+            campoFigura({ valor: pagina.figura, opcoes: ctx.figurasDaIlha, dataTeste: 'hist-ed-pag-figura-' + j,
+              escolherFigura: ctx.escolherFigura, aoMudar: v => alterarPagina(j, 'figura', v) }),
+            campo({ rotulo: 'Texto', tipo: 'texto', valor: pagina.texto, maximo: 200, dataTeste: 'hist-ed-pag-texto-' + j,
+              aoMudar: v => alterarPagina(j, 'texto', v) }),
+            el('p', { class: 'ajuda contador-editor', 'data-teste': 'hist-ed-pag-conta-' + j }, Array.from(pagina.texto).length + ' de 200'),
+            campo({ rotulo: 'Voz', tipo: 'opcao', valor: pagina.voz, opcoes: vozOpcoes(pagina.voz), dataTeste: 'hist-ed-pag-voz-' + j,
+              aoMudar: v => alterarPagina(j, 'voz', v) }),
+            el('div', { class: 'linha-botoes' },
+              botao('Subir', () => guardar(() => { const ps = historiaAberta().paginas; [ps[j - 1], ps[j]] = [ps[j], ps[j - 1]]; }),
+                { dataTeste: 'hist-ed-pag-subir-' + j, desligado: j === 0 }),
+              botao('Descer', () => guardar(() => { const ps = historiaAberta().paginas; [ps[j], ps[j + 1]] = [ps[j + 1], ps[j]]; }),
+                { dataTeste: 'hist-ed-pag-descer-' + j, desligado: j === atual.paginas.length - 1 }),
+              botao('Tirar', () => guardar(() => { historiaAberta().paginas.splice(j, 1); }),
+                { dataTeste: 'hist-ed-pag-tirar-' + j, desligado: atual.paginas.length <= 1 })))),
+          botao('Acrescentar página', () => guardar(() => { historiaAberta().paginas.push(paginaNova()); }),
+            { dataTeste: 'hist-ed-pag-nova', desligado: atual.paginas.length >= 10 })) : null,
+        el('div', { class: 'linha-botoes' },
+          botao('Nova história', () => {
+            const nova = historiaNova();
+            guardar(c => { c.historias.push(nova); aberta = nova.id; apagando = null; });
+          }, { dataTeste: 'hist-ed-nova', desligado: cfg.historias.length >= 12 }),
+          botao('Pôr um modelo', async () => {
+            const modelo = await ctx.modelos.escolher('historia');
+            if (modelo && cfg.historias.length < 12) guardar(c => { c.historias.push(modelo); aberta = modelo.id; });
+          }, { dataTeste: 'hist-ed-por-modelo', desligado: cfg.historias.length >= 12 })),
+        el('h3', {}, 'Só para o adulto'),
+        campo({ rotulo: 'Orientação ao cuidador', tipo: 'texto', valor: cfg.orientacao, maximo: 500, dataTeste: 'hist-ed-orientacao',
+          aoMudar: v => guardar(c => { c.orientacao = v; }) }));
+      raiz.replaceChildren(conteudo);
+    }
+
+    desenhar();
+    return raiz;
   },
   tela(ctx) {
     const { el, figura, botao } = ctx.ui;

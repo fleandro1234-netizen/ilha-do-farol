@@ -730,6 +730,68 @@ caso('como-estou-editor', async v => {
   v.igual(app.violacoes(), 0, 'sem violação');
 });
 
+/* ---------- Tarefas 27 a 29: editores das Minhas Histórias, do Passo a Passo e das Minhas Escolhas ---------- */
+caso('editores-etapa4', async v => {
+  const app = await v.abrirApp();
+  const ids = await app.semear({ pins: { profissional: '2468' }, perfis: [{ apelido: 'Teste A', ligadas: ['historias', 'passos', 'escolhas', 'tesouro'], mudar: r => {
+    r.cfg.tesouro.catalogo = [{ id: 'item-bola', texto: 'Bola', figura: 'simbolo:bola', custo: 3, disponivel: true, duracaoMin: 0 }];
+  } }] });
+  const A = ids['Teste A'];
+  await app.recarregar();
+  await app.segurar('adulto', 1700);
+  await app.pin('2468');
+  await app.tocar('editar-' + A);
+  const cfg = async id => { await app.T.api.descarregar(); return (await app.T.api.lerPerfil(A)).rascunho.cfg[id]; };
+  const ate = (id, cond, msg) => esperar(async () => cond(await cfg(id)), 3000, msg).then(() => true, () => false);
+
+  // Minhas Histórias
+  await app.tocar('aba-historias');
+  await app.achar('editor-historias');
+  v.ok(/Sem perguntas de prova/.test(app.q('hist-ed-regra').textContent), 'a regra da história fica no alto do editor');
+  const antes = (await cfg('historias')).historias.length;
+  await app.tocar('hist-ed-nova');
+  await app.achar('hist-ed-pag-texto-0');
+  v.ok(app.q('hist-ed-pag-tirar-0').disabled, 'história com 1 página: "Tirar" desligado');
+  await app.digitar('hist-ed-pag-texto-0', 'Eu escovo os dentes.');
+  v.ok(await ate('historias', c => c.historias.length === antes + 1 && c.historias[antes].titulo === 'História nova'
+    && c.historias[antes].paginas[0].texto === 'Eu escovo os dentes.', 'história nova'), 'a história nova chega ao rascunho com o texto');
+  v.igual(app.q('hist-ed-pag-conta-0').textContent, '20 de 200', 'o contador mostra 20 de 200');
+  await app.tocar('hist-ed-pag-nova');
+  await app.achar('hist-ed-pag-texto-1');
+  v.ok(!app.q('hist-ed-pag-tirar-0').disabled, 'com 2 páginas, "Tirar" liga');
+  await app.tocar('hist-ed-duplicar-0');
+  v.ok(await ate('historias', c => c.historias.length === antes + 2 && / \(cópia\)$/.test(c.historias[1].titulo)
+    && c.historias[1].id !== c.historias[0].id && c.historias[1].paginas.every((p, j) => p.id !== c.historias[0].paginas[j].id),
+  'duplicar'), 'duplicar dá id novo à história e às páginas, com "(cópia)" no título');
+
+  // Passo a Passo
+  await app.tocar('aba-passos');
+  await app.achar('editor-passos');
+  await app.digitar('passos-ed-mostrar', 'atual');
+  v.ok(await ate('passos', c => c.mostrar === 'atual', 'mostrar'), '"Só a etapa atual" gravado');
+  const seqs = (await cfg('passos')).sequencias.length;
+  await app.tocar('passos-ed-nova');
+  await app.achar('passos-ed-etapa-texto-1');
+  v.ok(app.q('passos-ed-etapa-tirar-0').disabled, 'sequência com 2 etapas: "Tirar" desligado');
+  await app.digitar('passos-ed-etapa-texto-0', 'Pegar a escova.');
+  v.ok(await ate('passos', c => c.sequencias.length === seqs + 1 && c.sequencias[seqs].etapas.length === 2
+    && c.sequencias[seqs].etapas[0].texto === 'Pegar a escova.', 'sequência nova'), 'a sequência nova chega ao rascunho com 2 etapas');
+
+  // Minhas Escolhas
+  await app.tocar('aba-escolhas');
+  await app.achar('editor-escolhas');
+  await app.tocar('esc-ed-novo');
+  await app.achar('esc-ed-opcao-texto-1');
+  v.ok(app.q('esc-ed-opcao-tirar-0').disabled, 'quadro com 2 opções: "Tirar" desligado');
+  const tesouro = app.q('esc-ed-opcao-tesouro-0');
+  v.igual([...tesouro.options].map(o => o.textContent), ['Nenhum', 'Bola'], 'o campo do Tesouro lista "Nenhum" e os itens do catálogo');
+  await app.digitar('esc-ed-opcao-tesouro-0', 'item-bola');
+  const q = (await cfg('escolhas')).quadros.length - 1;
+  v.ok(await ate('escolhas', c => c.quadros[q].titulo === 'Quadro novo' && c.quadros[q].opcoes[0].itemTesouro === 'item-bola', 'ligação'),
+    'a opção fica ligada ao item do Meu Tesouro');
+  v.igual(app.violacoes(), 0, 'sem violação');
+});
+
 /* ---------- Tarefa 25: impressão ---------- */
 caso('imprimir', async v => {
   const app = await v.abrirApp();

@@ -301,3 +301,41 @@ textarea{font:inherit;border-radius:10px;border:1px solid var(--linha);padding:8
   .cartao-impresso .rotulo{height:1cm;display:grid;place-items:center;padding:0 .08cm;font-size:10pt;line-height:1.1;overflow:hidden}
   .credito-impressao{align-self:end;margin:.35cm 0 0;font-size:7pt;line-height:1.2;color:#333}
 }
+
+/* ---------- Minhas Histórias ---------- */
+.historias{display:grid;justify-items:center;align-content:start;gap:14px;min-height:100%}
+.estante{width:100%}
+.capa-historia{min-height:180px}
+.capa-historia .figura{width:min(120px,70%);height:min(120px,24vh);object-fit:contain}
+.pagina-historia{display:grid;justify-items:center;align-content:start;gap:14px;width:min(100%,820px);text-align:center}
+.pagina-historia .figura{width:min(100%,520px);height:min(55vh,520px);object-fit:contain}
+.texto-historia{margin:0;max-width:60ch;font-size:1.35rem;line-height:1.4}
+.navegar-historia{display:flex;align-items:center;justify-content:center;gap:14px;min-width:min(100%,280px)}
+.navegar-historia .botao-p{min-width:64px;min-height:64px;font-size:1.5rem}
+.numero-pagina{min-width:72px;text-align:center;font-weight:700;font-variant-numeric:tabular-nums}
+.titulo-historia{margin:0;text-align:center;font-size:1.35rem}
+
+/* ---------- Passo a Passo ---------- */
+.passos{display:grid;justify-items:center;align-content:start;gap:14px;min-height:100%}
+.etapa-atual{display:grid;justify-items:center;gap:12px;width:min(100%,760px);text-align:center}
+.etapa-atual .figura{width:min(100%,480px);height:min(50vh,480px);object-fit:contain}
+.texto-grande{margin:0;font-size:1.5rem;line-height:1.35;font-weight:600;text-align:center}
+.fileira-etapas{display:flex;gap:10px;width:100%;margin:0;padding:4px;overflow-x:auto;list-style:none}
+.etapa-pequena{display:grid;grid-template-columns:56px minmax(90px,1fr);align-items:center;gap:8px;flex:0 0 auto;min-width:170px;min-height:72px;padding:7px;border:2px solid var(--linha);border-radius:12px;background:var(--superficie)}
+.etapa-pequena .figura{width:56px;height:56px;object-fit:contain}.etapa-pequena .figura.reserva{height:auto}
+.etapa-pequena.atual{border-color:var(--teal);border-width:4px}.etapa-pequena.antes{opacity:.55}
+.passos-fim{display:grid;justify-items:center;align-content:center;gap:18px;min-height:100%;text-align:center}
+
+/* ---------- Minhas Escolhas ---------- */
+.escolhas{display:grid;justify-items:center;align-content:start;gap:14px;min-height:100%}
+.escolhas>.grade-cartoes,.opcoes-escolhas{width:100%}
+.fila-escolhas{display:flex;gap:12px;width:100%;overflow-x:auto;padding:4px}
+.fila-escolhas .cartao-comunicar{flex:0 0 min(42vw,220px)}
+.opcoes-escolhas{align-content:start}
+.cartao-comunicar.escolhida{border:5px solid var(--teal);background:var(--superficie)}
+.historias button,.passos button,.escolhas button{min-height:48px}
+
+/* ---------- Subeditores das tarefas 27 a 29 ---------- */
+.editor-historias-conteudo,.editor-passos-conteudo,.editor-escolhas-conteudo,.subeditor-ferramenta{display:grid;gap:14px}
+.subeditor-ferramenta{padding:12px;border:1px solid var(--linha);border-radius:12px;background:var(--fundo)}
+.contador-editor{justify-self:end;font-variant-numeric:tabular-nums}

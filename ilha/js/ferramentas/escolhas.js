@@ -3,7 +3,7 @@
 // Nada vai para a loja: a escolha fica na tela enquanto o app está aberto. A única ligação é com o catálogo do Meu
 // Tesouro: a opção ligada a um item vira o "Escolhi" de lá (quem guarda é o Tesouro).
 import { definirFerramenta } from './base.js';
-import { sanear } from '../nucleo/sanear.js';
+import { sanear, novoId } from '../nucleo/sanear.js';
 
 const ID = /^[A-Za-z0-9_-]{1,40}$/;
 const ESQ_OPCAO = {
@@ -89,6 +89,102 @@ export const FERRAMENTA = definirFerramenta({
       id: 'opcao-' + o.id, rotulo: (fora.has(o.id) ? 'Ligar: ' : 'Desligar: ') + o.texto, acesso: 'editarOpcoes',
       fazer: () => { alternarOpcao(ctx.perfilId, o.id); if (ctx.atualizarFaixa) ctx.atualizarFaixa(); },
     }));
+  },
+  editor(ctx) {
+    const { el, botao } = ctx.ui;
+    const { campo, campoFigura } = ctx.campos;
+    const raiz = el('div', { class: 'editor-ferramenta editor-escolhas', 'data-teste': 'editor-escolhas' });
+    let cfg = structuredClone(ctx.cfg);
+    let aberto = null;
+    let apagando = null;
+
+    const quadroAberto = () => cfg.quadros.find(q => q.id === aberto) || null;
+    const redesenharMantendoFoco = () => {
+      const ativo = document.activeElement;
+      const dataTeste = ativo && ativo.getAttribute ? ativo.getAttribute('data-teste') : null;
+      const inicio = ativo && typeof ativo.selectionStart === 'number' ? ativo.selectionStart : null;
+      const fim = ativo && typeof ativo.selectionEnd === 'number' ? ativo.selectionEnd : null;
+      desenhar();
+      if (!dataTeste) return;
+      const novo = raiz.querySelector('[data-teste="' + dataTeste + '"]');
+      if (!novo) return;
+      novo.focus();
+      if (inicio !== null && novo.setSelectionRange) novo.setSelectionRange(inicio, fim);
+    };
+    const guardar = mutacao => {
+      mutacao(cfg);
+      const copia = structuredClone(cfg);
+      ctx.mudar(atual => Object.assign(atual, copia));
+      redesenharMantendoFoco();
+    };
+    const opcaoNova = () => sanear(ESQ_OPCAO, { id: novoId('o'), texto: '', figura: null, disponivel: true, itemTesouro: null });
+    const quadroNovo = () => sanear(ESQ_QUADRO, { id: novoId('k'), titulo: 'Quadro novo', arranjo: 'grade',
+      opcoes: [opcaoNova(), opcaoNova()], outro: true, naoQuero: true });
+    const alterarQuadro = (i, chave, valor) => guardar(c => { c.quadros[i][chave] = valor; });
+    const alterarOpcao = (j, chave, valor) => guardar(() => { quadroAberto().opcoes[j][chave] = valor; });
+
+    function desenhar() {
+      const q = quadroAberto();
+      if (aberto && !q) aberto = null;
+      const atual = quadroAberto();
+      const catalogo = ctx.catalogoDoTesouro();
+      const conteudo = el('div', { class: 'editor-escolhas-conteudo' },
+        el('p', { class: 'ajuda aviso-lugar', 'data-teste': 'esc-ed-regra' },
+          'Escolha não é compromisso, e "Não quero" é resposta válida. Preferência não prova que algo funciona como reforço.'),
+        el('h3', {}, 'Quadros'),
+        cfg.quadros.map((quadro, i) => el('div', { class: 'cartao-editor' },
+          campo({ rotulo: 'Título', tipo: 'texto', valor: quadro.titulo, maximo: 40, dataTeste: 'esc-ed-titulo-' + i,
+            aoMudar: v => alterarQuadro(i, 'titulo', v) }),
+          campo({ rotulo: 'Arranjo', tipo: 'opcao', valor: quadro.arranjo, dataTeste: 'esc-ed-arranjo-' + i,
+            opcoes: [['grade', 'Em grade'], ['linha', 'Em linha']], aoMudar: v => alterarQuadro(i, 'arranjo', v) }),
+          campo({ rotulo: 'Outro', tipo: 'interruptor', valor: quadro.outro, dataTeste: 'esc-ed-outro-' + i,
+            aoMudar: v => alterarQuadro(i, 'outro', v) }),
+          campo({ rotulo: 'Não quero', tipo: 'interruptor', valor: quadro.naoQuero, dataTeste: 'esc-ed-nao-quero-' + i,
+            aoMudar: v => alterarQuadro(i, 'naoQuero', v) }),
+          el('div', { class: 'linha-botoes' },
+            botao('Opções', () => { aberto = quadro.id; apagando = null; redesenharMantendoFoco(); }, { dataTeste: 'esc-ed-abrir-' + i }),
+            botao('Apagar', () => { apagando = quadro.id; redesenharMantendoFoco(); }, { dataTeste: 'esc-ed-apagar-' + i, classe: 'botao-p perigo' }),
+            ctx.botaoGuardarModelo({ modelos: ctx.modelos, tipo: 'quadro', valor: () => structuredClone(cfg.quadros[i]),
+              dataTeste: 'esc-ed-modelo-' + i })),
+          apagando === quadro.id ? el('div', { class: 'confirmar' },
+            botao('Confirmar exclusão', () => guardar(c => {
+              c.quadros = c.quadros.filter(x => x.id !== quadro.id);
+              if (aberto === quadro.id) aberto = null;
+              apagando = null;
+            }), { dataTeste: 'esc-ed-apagar-confirmar-' + i, classe: 'botao-p perigo' })) : null)),
+        atual ? el('div', { class: 'subeditor-ferramenta' },
+          el('h3', {}, 'Opções de ' + atual.titulo),
+          atual.opcoes.map((opcao, j) => el('div', { class: 'cartao-editor' },
+            campo({ rotulo: 'Texto', tipo: 'texto', valor: opcao.texto, maximo: 40, dataTeste: 'esc-ed-opcao-texto-' + j,
+              aoMudar: v => alterarOpcao(j, 'texto', v) }),
+            campoFigura({ valor: opcao.figura, opcoes: ctx.figurasDaIlha, dataTeste: 'esc-ed-opcao-figura-' + j,
+              escolherFigura: ctx.escolherFigura, aoMudar: v => alterarOpcao(j, 'figura', v) }),
+            campo({ rotulo: 'Disponível', tipo: 'interruptor', valor: opcao.disponivel, dataTeste: 'esc-ed-opcao-disponivel-' + j,
+              aoMudar: v => alterarOpcao(j, 'disponivel', v) }),
+            catalogo.length ? campo({ rotulo: 'Item do Meu Tesouro', tipo: 'opcao', valor: opcao.itemTesouro || '',
+              dataTeste: 'esc-ed-opcao-tesouro-' + j, opcoes: [['', 'Nenhum'], ...catalogo.map(i => [i.id, i.texto])],
+              aoMudar: v => alterarOpcao(j, 'itemTesouro', v || null) }) : null,
+            botao('Tirar', () => guardar(() => { quadroAberto().opcoes.splice(j, 1); }),
+              { dataTeste: 'esc-ed-opcao-tirar-' + j, desligado: atual.opcoes.length <= 2 }))),
+          botao('Acrescentar opção', () => guardar(() => { quadroAberto().opcoes.push(opcaoNova()); }),
+            { dataTeste: 'esc-ed-opcao-nova', desligado: atual.opcoes.length >= 6 })) : null,
+        el('div', { class: 'linha-botoes' },
+          botao('Novo quadro', () => {
+            const novo = quadroNovo();
+            guardar(c => { c.quadros.push(novo); aberto = novo.id; apagando = null; });
+          }, { dataTeste: 'esc-ed-novo', desligado: cfg.quadros.length >= 8 }),
+          botao('Pôr um modelo', async () => {
+            const modelo = await ctx.modelos.escolher('quadro');
+            if (modelo && cfg.quadros.length < 8) guardar(c => { c.quadros.push(modelo); aberto = modelo.id; });
+          }, { dataTeste: 'esc-ed-por-modelo', desligado: cfg.quadros.length >= 8 })),
+        el('h3', {}, 'Só para o adulto'),
+        campo({ rotulo: 'Orientação ao cuidador', tipo: 'texto', valor: cfg.orientacao, maximo: 500, dataTeste: 'esc-ed-orientacao',
+          aoMudar: v => guardar(c => { c.orientacao = v; }) }));
+      raiz.replaceChildren(conteudo);
+    }
+
+    desenhar();
+    return raiz;
   },
   tela(ctx) {
     const { el, figura, botao } = ctx.ui;

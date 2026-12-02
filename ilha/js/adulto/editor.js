@@ -83,7 +83,7 @@ export async function abrirEditor({ telas, loja, perfilId, aba = 'ferramentas', 
     if (atual === 'versoes') return versoes();
     const f = ferramenta(atual);
     if (!f || !f.editor) return el('section', { class: 'bloco' }, el('p', {}, 'Esta ferramenta ainda não tem ajustes nesta versão.'));
-    const no = f.editor({ id: atual, perfilId, cfg: structuredClone(r.cfg[atual]), mudar: fn => mudar(x => { fn(x.cfg[atual]); }), ui: { el, figura, botao, limpar }, campos: { campo, escolhaComFiguras, campoFigura }, editorDeCartoes: o => editorDeCartoes({ modelos, ...o }), figurasDaIlha: FIGURAS_DA_ILHA, escolherFigura, modelos, botaoGuardarModelo, blocoImprimir: o => blocoImprimir({ loja, perfilId, ...o }) });
+    const no = f.editor({ id: atual, perfilId, cfg: structuredClone(r.cfg[atual]), mudar: fn => mudar(x => { fn(x.cfg[atual]); }), ui: { el, figura, botao, limpar }, campos: { campo, escolhaComFiguras, campoFigura }, editorDeCartoes: o => editorDeCartoes({ modelos, ...o }), figurasDaIlha: FIGURAS_DA_ILHA, escolherFigura, modelos, botaoGuardarModelo, blocoImprimir: o => blocoImprimir({ loja, perfilId, ...o }), catalogoDoTesouro: () => (r.ferramentas.ligadas.includes('tesouro') ? (r.cfg.tesouro.catalogo || []).filter(i => i.texto.trim()).map(i => ({ id: i.id, texto: i.texto })) : []) });
     return el('section', { class: 'bloco' }, no);
   };
   const aparencia = r => {
