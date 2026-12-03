@@ -749,6 +749,12 @@ caso('editores-etapa4', async v => {
     r.cfg.tesouro.catalogo = [{ id: 'item-bola', texto: 'Bola', figura: 'simbolo:bola', custo: 3, disponivel: true, duracaoMin: 0 }];
   } }] });
   const A = ids['Teste A'];
+  // uma gravação de mentira na primeira página e na primeira etapa de fábrica (para o texto mudado, no fim)
+  await app.T.api.editarRascunho(A, r => {
+    r.cfg.historias.historias[0].paginas[0].voz = 'midia:mtestevoz1';
+    r.cfg.passos.sequencias[0].etapas[0].voz = 'midia:mtestevoz2';
+  });
+  await app.T.api.descarregar();
   await app.recarregar();
   await app.segurar('adulto', 1700);
   await app.pin('2468');
@@ -813,6 +819,23 @@ caso('editores-etapa4', async v => {
   v.ok(await ate('historias', c => c.orientacao === 'Teste orientação das histórias', 'orientação'),
     'trocar de aba logo depois de digitar: o texto vai para as Histórias');
   v.igual((await cfg('passos')).orientacao, orientacaoDosPassos, 'e o Passo a Passo fica como estava');
+
+  // texto mudado numa página ou etapa com gravação: a gravação dizia o texto antigo e sai, com aviso
+  const avisoDe = t => (app.existe(t) ? app.q(t).textContent : '');
+  await app.tocar('aba-historias');
+  await app.tocar('hist-ed-abrir-0');
+  await app.achar('hist-ed-pag-voz-0-ouvir');
+  await app.digitar('hist-ed-pag-texto-0', 'Teste A vai ao parque.');
+  v.ok(await ate('historias', c => c.historias[0].paginas[0].texto === 'Teste A vai ao parque.' && c.historias[0].paginas[0].voz === 'padrao',
+    'voz da página'), 'Histórias: texto mudado tira a gravação antiga da página');
+  v.ok(/O texto mudou/.test(avisoDe('hist-ed-pag-voz-0-aviso')), 'Histórias: o aviso diz por quê');
+  await app.tocar('aba-passos');
+  await app.tocar('passos-ed-abrir-0');
+  await app.achar('passos-ed-etapa-voz-0-ouvir');
+  await app.digitar('passos-ed-etapa-texto-0', 'Teste A pega a mochila.');
+  v.ok(await ate('passos', c => c.sequencias[0].etapas[0].texto === 'Teste A pega a mochila.' && c.sequencias[0].etapas[0].voz === 'padrao',
+    'voz da etapa'), 'Passo a Passo: texto mudado tira a gravação antiga da etapa');
+  v.ok(/O texto mudou/.test(avisoDe('passos-ed-etapa-voz-0-aviso')), 'Passo a Passo: o aviso diz por quê');
   v.igual(app.violacoes(), 0, 'sem violação');
 });
 
@@ -1561,6 +1584,16 @@ caso('gravar-voz', async v => {
   // o silêncio que libera o som também passa pelo play: vale o maior blob tocado
   const tamanhoTocado = () => Math.max(-1, ...tocados.map(u => (blobs.get(u) ? blobs.get(u).size : -1)));
   const rascunho = async () => { await app.T.api.descarregar(); return (await app.T.api.lerPerfil(A)).rascunho.cfg.preciso; };
+  const falar1s = (valor = 0.3) => { for (let i = 0; i < 12; i++) proc.onaudioprocess({ inputBuffer: { getChannelData: () => new Float32Array(4000).fill(valor) } }); };
+  const avisoDe = n => (app.existe('preciso-' + n + '-voz-aviso') ? app.q('preciso-' + n + '-voz-aviso').textContent : '');
+  // sessão de áudio do Safari, de mentira: o Chrome não tem
+  const sessaoAudio = { type: 'playback' };
+  Object.defineProperty(app.w.navigator, 'audioSession', { configurable: true, value: sessaoAudio });
+  // o relógio dos 30 s fica com o teste: só o prazo de 30.000 ms é guardado em vez de agendado
+  const agendarReal = app.w.setTimeout;
+  let limite30 = null;
+  app.w.setTimeout = (fn, ms, ...resto) => { if (ms === 30000) { limite30 = fn; return 0; } return agendarReal.call(app.w, fn, ms, ...resto); };
+  const playEspiao = Object.getOwnPropertyDescriptor(app.w.HTMLMediaElement.prototype, 'play');
   try {
     await abrirEditorDe(app, A);
     await app.tocar('aba-preciso');
@@ -1570,10 +1603,14 @@ caso('gravar-voz', async v => {
     // gravar 1 s e parar: vira um WAV de 16 kHz (32.044 bytes) na mídia do perfil
     await app.tocar('preciso-0-voz-gravar');
     await app.achar('preciso-0-voz-parar');
-    for (let i = 0; i < 12; i++) proc.onaudioprocess({ inputBuffer: { getChannelData: () => new Float32Array(4000).fill(0.3) } });
+    v.igual(sessaoAudio.type, 'play-and-record', 'durante a gravação, a sessão de áudio é a de gravar');
+    app.d.body.dispatchEvent(new app.w.PointerEvent('pointerdown', { bubbles: true, pointerId: 1, pointerType: 'touch', isPrimary: true }));
+    v.igual(sessaoAudio.type, 'play-and-record', 'um toque na tela durante a gravação não troca a sessão de áudio');
+    falar1s();
     v.ok(app.q('preciso-0-voz-nivel').value > 0, 'a barrinha mostra o nível durante a gravação');
     await app.tocar('preciso-0-voz-parar');
     await esperar(async () => /^midia:/.test((await rascunho()).cartoes[0].voz), 3000, 'voz gravada no rascunho');
+    v.igual(sessaoAudio.type, 'playback', 'depois de Parar, a sessão volta a tocar com o aparelho no silencioso');
     const id = (await rascunho()).cartoes[0].voz.slice(6);
     const m = await app.T.loja.ler('midia', id);
     v.igual([m.tipo, m.dono, m.blob.size], ['wav', A, 44 + 16000 * 2], 'a gravação é um WAV do perfil, 1 s a 16 kHz');
@@ -1599,6 +1636,15 @@ caso('gravar-voz', async v => {
     v.igual((await rascunho()).cartoes[1].voz, 'padrao', 'microfone negado: o cartão continua com a voz que tinha');
     negar = false;
 
+    // 1 s de silêncio: não vira gravação (o cartão ficaria mudo para a criança)
+    await app.tocar('preciso-1-voz-gravar');
+    await app.achar('preciso-1-voz-parar');
+    falar1s(0);
+    await app.tocar('preciso-1-voz-parar');
+    await esperar(() => /Não deu para ouvir nada/.test(avisoDe(1)), 2000, 'aviso de gravação muda');
+    v.ok(true, 'gravação em silêncio: aviso "Não deu para ouvir nada"');
+    v.igual((await rascunho()).cartoes[1].voz, 'padrao', 'gravação em silêncio: o cartão fica com a voz que tinha');
+
     // publicado: a criança toca o cartão e ouve a gravação, não a voz do aparelho
     await app.tocar('publicar');
     await app.tocar('publicar-confirmar');
@@ -1612,15 +1658,77 @@ caso('gravar-voz', async v => {
     v.igual(tamanhoTocado(), 44 + 16000 * 2, 'a criança ouve a gravação do adulto');
     v.igual(falou, [], 'e a voz do aparelho não fala');
 
+    // o aparelho recusa a gravação do adulto: toca a gravação de fábrica do cartão, não a voz do aparelho
+    const { chaveFala } = await import('../../ilha/js/nucleo/voz-chave.js');
+    const gravadas = await (await fetch('/ilha/audio/falas.json')).json();
+    v.ok(!!gravadas[chaveFala({ texto: cartao0.texto, quem: 'lume' })], '"' + cartao0.texto + '" tem gravação de fábrica');
+    Object.defineProperty(app.w.HTMLMediaElement.prototype, 'play', { configurable: true, value: function () {
+      tocados.push(this.src);
+      const b = blobs.get(this.src);
+      if (b && b.size === 44 + 16000 * 2) return Promise.reject(new Error('recusado'));
+      setTimeout(() => this.onended && this.onended(), 5);
+      return Promise.resolve();
+    } });
+    const origens = [];
+    app.T.observarFalas(f => origens.push(f.origem));
+    await dormir(300);
+    tocados.length = 0; falou.length = 0;
+    await app.tocar('preciso-cartao-' + cartao0.id);
+    await esperar(() => origens.includes('catalogo') && tocados.length >= 2, 3000, 'a gravação de fábrica');
+    await dormir(200);
+    v.igual(origens, ['adulto', 'catalogo'], 'gravação do adulto recusada: segue para a gravação de fábrica');
+    v.igual(falou, [], 'e a voz do aparelho não fala');
+    app.T.observarFalas(null);
+    Object.defineProperty(app.w.HTMLMediaElement.prototype, 'play', playEspiao);
+
     // Apagar gravação: o cartão volta à voz do perfil
     await abrirEditorDe(app, A);
     await app.tocar('aba-preciso');
     await app.tocar('preciso-0-voz-apagar');
     await esperar(async () => (await rascunho()).cartoes[0].voz === 'padrao', 2000, 'apagar');
     v.ok(true, '"Apagar gravação" volta o cartão à voz do perfil');
+
+    // 30 s: a gravação para sozinha, fica guardada e a tela sai de "Parar"
+    limite30 = null;
+    await app.tocar('preciso-1-voz-gravar');
+    await app.achar('preciso-1-voz-parar');
+    await esperar(() => limite30, 2000, 'o relógio dos 30 s');
+    falar1s();
+    limite30();
+    await esperar(async () => /^midia:/.test((await rascunho()).cartoes[1].voz), 3000, 'guardada nos 30 s');
+    await esperar(() => /parou sozinha nos 30 segundos/.test(avisoDe(1)), 2000, 'aviso dos 30 s');
+    v.ok(app.existe('preciso-1-voz-ouvir') && !app.existe('preciso-1-voz-parar'), 'nos 30 s: a gravação fica guardada, com aviso, e a tela mostra "Ouvir"');
+    v.igual(sessaoAudio.type, 'playback', 'nos 30 s: a sessão de áudio volta a tocar');
+
+    // texto mudado: a gravação dizia o texto antigo, então sai; o cursor fica no texto
+    await app.tocar('preciso-0-voz-gravar');
+    await app.achar('preciso-0-voz-parar');
+    falar1s();
+    await app.tocar('preciso-0-voz-parar');
+    await esperar(async () => /^midia:/.test((await rascunho()).cartoes[0].voz), 3000, 'gravada de novo');
+    await app.digitar('preciso-0-texto', 'Me ajuda agora');
+    const mudado = (await rascunho()).cartoes[0];
+    v.igual([mudado.texto, mudado.voz], ['Me ajuda agora', 'padrao'], 'texto mudado: a gravação antiga sai e o cartão volta à voz do perfil');
+    v.ok(/O texto mudou/.test(avisoDe(0)), 'texto mudado: o aviso diz por quê');
+    const ativo = app.d.activeElement;
+    v.igual(ativo && ativo.getAttribute('data-teste'), 'preciso-0-texto', 'texto mudado: o cursor continua no campo do texto');
+
+    // Parar e Descer quase juntos: a gravação fica no cartão que gravou, mesmo que ele tenha mudado de lugar
+    const cartao1 = (await rascunho()).cartoes[1];
+    await app.tocar('preciso-1-voz-gravar');
+    await app.achar('preciso-1-voz-parar');
+    falar1s();
+    await Promise.all([app.tocar('preciso-1-voz-parar'), app.tocar('preciso-0-descer')]);
+    await esperar(async () => { const c = (await rascunho()).cartoes.find(x => x.id === cartao1.id); return c && c.voz !== cartao1.voz; }, 3000, 'a gravação nova');
+    const depois = (await rascunho()).cartoes;
+    v.igual(depois.slice(0, 2).map(c => c.id), [cartao1.id, cartao0.id], 'Descer trocou os dois primeiros cartões');
+    v.ok(/^midia:/.test(depois[0].voz), 'Parar e Descer juntos: a gravação nova está no cartão que gravou');
+    v.igual(depois[1].voz, 'padrao', 'e o cartão que passou para o lugar dele continua sem gravação');
     v.igual(app.violacoes(), 0, 'sem violação');
   } finally {
     app.w.AudioContext = ctxDeVerdade;
+    app.w.setTimeout = agendarReal;
+    Object.defineProperty(app.w.HTMLMediaElement.prototype, 'play', playEspiao);
   }
 });
 /* ---------- Tarefa 33: falas fixas gravadas ---------- */

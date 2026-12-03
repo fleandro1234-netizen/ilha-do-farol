@@ -103,6 +103,82 @@ test('microfone negado: erro "sem-microfone"; cancelar solta o microfone sem dev
   assert.equal(m.estado.fechado, true);
 });
 
+test('silêncio: 1 s de zeros (ou abaixo de 0,02) não vira gravação; curta e muda segue para o aviso de "curta"', async () => {
+  const m = microfoneDeMentira();
+  const g = await gravarDoMicrofone(m.opcoes);
+  for (let i = 0; i < 12; i++) m.estado.blocos(new Float32Array(4000).fill(0.019));
+  await assert.rejects(g.parar(), /^Error: gravacao-muda$/);
+  assert.equal(m.estado.faixasParadas, 1, 'o microfone foi solto mesmo assim');
+  const m2 = microfoneDeMentira();
+  const g2 = await gravarDoMicrofone(m2.opcoes);
+  m2.estado.blocos(new Float32Array(4800).fill(0)); // 0,1 s: quem chama recusa pelo tamanho
+  assert.equal((await g2.parar()).size, 44 + 1600 * 2);
+  const m3 = microfoneDeMentira();
+  const g3 = await gravarDoMicrofone(m3.opcoes);
+  for (let i = 0; i < 12; i++) m3.estado.blocos(new Float32Array(4000).fill(0.021));
+  assert.equal((await g3.parar()).size, 44 + 16000 * 2, 'fala baixa, mas acima do mínimo, é guardada');
+});
+
+test('nada chegou do microfone: em 1 s ou mais, "sem-som"; antes de 1 s, segue (vira "curta" para quem chama)', async () => {
+  let t = 1000;
+  const m = microfoneDeMentira();
+  const g = await gravarDoMicrofone({ ...m.opcoes, agora: () => t });
+  t += 1000;
+  await assert.rejects(g.parar(), /^Error: sem-som$/);
+  const m2 = microfoneDeMentira();
+  const g2 = await gravarDoMicrofone({ ...m2.opcoes, agora: () => t });
+  t += 999;
+  assert.equal((await g2.parar()).size, 44);
+});
+
+test('contexto de som suspenso: a gravação pede para retomar', async () => {
+  const m = microfoneDeMentira();
+  let retomou = 0;
+  class Suspenso extends m.opcoes.Contexto {
+    constructor() { super(); this.state = 'suspended'; }
+    resume() { retomou++; return Promise.resolve(); }
+  }
+  const g = await gravarDoMicrofone({ ...m.opcoes, Contexto: Suspenso });
+  assert.equal(retomou, 1);
+  g.cancelar();
+});
+
+test('sessão de áudio do Safari: "play-and-record" enquanto grava, "playback" depois (parar, cancelar ou negado)', async () => {
+  for (const fim of ['parar', 'cancelar', 'limite']) {
+    const m = microfoneDeMentira();
+    const sessao = { type: 'playback' };
+    let durante = null;
+    const midia = { getUserMedia: async () => { durante = sessao.type; return m.opcoes.midia.getUserMedia(); } };
+    const g = await gravarDoMicrofone({ ...m.opcoes, midia, sessao });
+    assert.equal(durante, 'play-and-record', fim + ': o microfone abre com a sessão de gravar');
+    assert.equal(sessao.type, 'play-and-record');
+    m.estado.blocos(new Float32Array(48000).fill(0.5));
+    if (fim === 'parar') await g.parar(); else if (fim === 'cancelar') g.cancelar(); else m.estado.agendado[0].fn();
+    assert.equal(sessao.type, 'playback', fim + ': volta a tocar no silencioso');
+  }
+  const negado = microfoneDeMentira({ recusar: true });
+  const sessao = { type: 'playback' };
+  await assert.rejects(gravarDoMicrofone({ ...negado.opcoes, sessao }), /sem-microfone/);
+  assert.equal(sessao.type, 'playback');
+});
+
+test('limite de 30 s: avisa quem chama uma vez (para guardar sozinho); parar depois devolve a gravação', async () => {
+  const m = microfoneDeMentira();
+  let avisos = 0;
+  const g = await gravarDoMicrofone({ ...m.opcoes, aoLimite: () => { avisos++; } });
+  m.estado.blocos(new Float32Array(48000).fill(0.5));
+  m.estado.agendado[0].fn();
+  m.estado.agendado[0].fn();
+  assert.equal(avisos, 1);
+  assert.equal((await g.parar()).size, 44 + 16000 * 2);
+  const m2 = microfoneDeMentira();
+  let avisos2 = 0;
+  const g2 = await gravarDoMicrofone({ ...m2.opcoes, aoLimite: () => { avisos2++; } });
+  g2.cancelar();
+  m2.estado.agendado[0].fn(); // relógio que dispara depois de cancelar não avisa
+  assert.equal(avisos2, 0);
+});
+
 test('_headers: microfone liberado só para a própria Ilha; câmera, localização, pagamento e USB negados', () => {
   const h = readFileSync(new URL('../ilha/_headers', import.meta.url), 'utf8');
   const linha = h.split(/\r?\n/).find(l => l.includes('Permissions-Policy'));

@@ -25,7 +25,7 @@ const FRASES = {
   'arquivo-de-copia': 'Este arquivo é a cópia de segurança da profissional. Peça a ela o arquivo do perfil.',
   'copia-repetida': 'Há dois arquivos do mesmo perfil. Escolha um arquivo de cada perfil.',
   'restauracao-pela-metade': 'Parte da cópia entrou e parte não. Confira os perfis e restaure de novo os que faltaram.',
-  'perfil-grande': 'Com as fotos, este perfil passa de 60 MB. Tire as fotos que ele não usa e tente de novo.',
+  'perfil-grande': 'Com as fotos e as gravações, este perfil passa de 60 MB. Tire as fotos e as gravações que ele não usa e tente de novo.',
 };
 export const fraseDoErro = e => FRASES[e && e.message] || 'Não deu para usar o arquivo. Tente de novo.';
 
@@ -204,7 +204,7 @@ export function copiaDeSeguranca({ telas, loja, voltar, aoRestaurar }) {
     await aoRestaurar(r);
   } });
   const avisoFora = () => (fora.length ? el('p', { class: 'erro', 'data-teste': 'copia-fora' },
-    'Ficou fora da cópia por passar de 60 MB com as fotos: ' + fora.join(', ') + '. Tire as fotos que o perfil não usa e faça a cópia de novo.') : null);
+    'Ficou fora da cópia por passar de 60 MB com as fotos e as gravações: ' + fora.join(', ') + '. Tire as fotos e as gravações que o perfil não usa e faça a cópia de novo.') : null);
   const desenhar = () => telas.abrirCamadaAdulto(moldura('Cópia de segurança', 'copia', voltar,
     el('section', { class: 'bloco' }, el('h2', {}, 'Fazer a cópia'),
       !arquivos ? [

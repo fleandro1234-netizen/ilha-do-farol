@@ -21,6 +21,13 @@ export function falaComVoz(texto, voz) {
   return { texto, quem: 'lume', ...(typeof voz === 'string' && ID_GRAVACAO.test(voz) ? { gravacao: voz } : {}) };
 }
 
+// O texto de um cartão, página ou etapa com gravação do adulto mudou: a gravação diz o texto antigo e sai (a voz
+// volta à do perfil), como a gravação do catálogo, que só toca com o mesmo texto. Devolve a voz que fica.
+export function vozComTextoNovo(voz, textoAntigo, textoNovo) {
+  return textoAntigo !== textoNovo && typeof voz === 'string' && ID_GRAVACAO.test(voz) ? 'padrao' : voz;
+}
+export const AVISO_TEXTO_MUDOU = 'O texto mudou e a gravação saiu, porque dizia o texto antigo. Grave de novo se quiser.';
+
 // falas = conteúdo do audio/falas.json: { chave: { f, t, q, d } }. Só vale se texto e falante conferem.
 export function audioDaFala(falas, fala) {
   if (!falas || !fala || typeof fala.texto !== 'string') return null;

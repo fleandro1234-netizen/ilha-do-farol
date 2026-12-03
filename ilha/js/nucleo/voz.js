@@ -53,7 +53,8 @@ function urlSilencio() {
 // Chamar no primeiro toque da página.
 export function prepararVoz() {
   try {
-    if (navigator.audioSession) navigator.audioSession.type = 'playback'; // Safari 16.4 em diante: toca no silencioso
+    // Safari 16.4 em diante: toca no silencioso; durante uma gravação a sessão fica em 'play-and-record'
+    if (navigator.audioSession && navigator.audioSession.type !== 'play-and-record') navigator.audioSession.type = 'playback';
   } catch (e) { /* sem sessão de áudio */ }
   try {
     const C = globalThis.AudioContext || globalThis.webkitAudioContext;
@@ -160,7 +161,9 @@ export function falar(fala, ajustes = {}) {
     pendentes.push(fim);
     // sem volume, a legenda fica o tempo de uma leitura calma
     if (!(vol > 0)) { notar(fala, 'mudo'); seguranca = setTimeout(fim, Math.min(4500, 900 + fala.texto.length * 45)); return; }
-    const naVozDoAparelho = () => { if (!feito) sintetizar(fala, ajustes, fim); };
+    // o aparelho pode avisar a mesma falha duas vezes (onerror e play recusado): cada plano de falha roda uma vez só
+    const umaVez = fn => { let foi = false; return () => { if (!foi) { foi = true; fn(); } }; };
+    const naVozDoAparelho = umaVez(() => { if (!feito) sintetizar(fala, ajustes, fim); });
     // a gravação do catálogo quando existe; senão a voz do aparelho
     const semGravacaoDoAdulto = () => {
       if (feito) return;
@@ -184,7 +187,11 @@ export function falar(fala, ajustes = {}) {
         if (feito) return;
         if (!blob) { semGravacaoDoAdulto(); return; }
         notar(fala, 'adulto');
-        tocarBlob(blob, vol, fim, naVozDoAparelho);
+        // o prazo segue o tamanho do WAV (16 kHz, 16 bits: 32 bytes por ms) mais 3 s
+        clearTimeout(seguranca);
+        seguranca = setTimeout(fim, Math.min(35000, Math.max(0, (blob.size || 0) - 44) / 32 + 3000));
+        // gravação que o aparelho recusa: a do catálogo, se houver; senão a voz do aparelho
+        tocarBlob(blob, vol, fim, umaVez(semGravacaoDoAdulto));
       }).catch(semGravacaoDoAdulto);
       return;
     }

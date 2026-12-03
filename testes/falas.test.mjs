@@ -57,6 +57,17 @@ test('o nome e a pasta da chave da voz não aparecem em nenhum arquivo do reposi
   assert.equal(r.status, 1, 'achado: ' + (r.stdout || r.stderr));
 });
 
+test('cada MP3 é áudio MPEG de verdade (quadro no começo, depois da etiqueta ID3) e do tamanho da duração anotada', () => {
+  // o robô de aceite prova que o tocador escolhe a gravação; aqui, que a gravação escolhida é som (e não arquivo vazio)
+  for (const a of Object.values(GRAVADAS)) {
+    const b = readFileSync(AUDIO + a.f);
+    let o = 0;
+    if (b.subarray(0, 3).toString('latin1') === 'ID3') o = 10 + ((b[6] & 0x7f) << 21 | (b[7] & 0x7f) << 14 | (b[8] & 0x7f) << 7 | (b[9] & 0x7f));
+    assert.ok(b[o] === 0xff && (b[o + 1] & 0xe0) === 0xe0, a.f + ': sem quadro MPEG no começo');
+    assert.ok(b.length >= a.d * 2000, a.f + ': ' + b.length + ' bytes para ' + a.d + ' s');
+  }
+});
+
 test('ilha/audio/v tem só os MP3 do falas.json: nada sobra nem falta', () => {
   const noDisco = readdirSync(AUDIO + 'v').sort();
   const listados = Object.values(GRAVADAS).map(a => a.f.slice(2)).sort();

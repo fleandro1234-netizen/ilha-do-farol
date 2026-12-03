@@ -8,6 +8,9 @@ import { campo } from './campos.js';
 let gravacaoAtiva = null;
 let observador = null;
 const camposAbertos = new Set();
+// aviso que tem de aparecer no campo desenhado de novo depois de guardar (o editor troca o campo inteiro)
+const avisosPendentes = new Map();
+const AVISO_LIMITE = 'A gravação parou sozinha nos 30 segundos e ficou guardada.';
 
 function encher(no, ...filhos) {
   while (no.firstChild) no.firstChild.remove();
@@ -29,6 +32,8 @@ function textoDoErro(erro) {
   if (erro && erro.message === 'sem-microfone') return 'Sem acesso ao microfone. Fica a voz que já estava.';
   if (erro && erro.message === 'sem-espaco') return 'Sem espaço no aparelho para a gravação. Fica a voz que já estava.';
   if (erro && erro.message === 'gravacao-curta') return 'A gravação ficou curta demais. Grave de novo; fica a voz que já estava.';
+  if (erro && erro.message === 'gravacao-muda') return 'Não deu para ouvir nada na gravação. Fale perto do aparelho e grave de novo; fica a voz que já estava.';
+  if (erro && erro.message === 'sem-som') return 'O microfone não mandou som. Confira o microfone e grave de novo; fica a voz que já estava.';
   return 'A gravação não deu certo. Fica a voz que já estava.';
 }
 
@@ -104,7 +109,7 @@ async function iniciar(estado) {
       if (gravacaoAtiva !== sessao || sessao.cancelada) return;
       sessao.nivel = Math.max(0, Math.min(1, Number(valor) || 0));
       if (estado.nivel) estado.nivel.value = sessao.nivel;
-    } });
+    }, aoLimite: () => { if (gravacaoAtiva === sessao && !sessao.cancelada) parar(sessao, true); } });
     if (gravacaoAtiva !== sessao || sessao.cancelada || (estado.jaEsteveNaTela && !estado.bloco.isConnected)) {
       controle.cancelar();
       if (gravacaoAtiva === sessao) gravacaoAtiva = null;
@@ -120,7 +125,8 @@ async function iniciar(estado) {
   }
 }
 
-async function parar(sessao) {
+// peloLimite: o teto de 30 s soltou o microfone e a gravação é guardada sozinha, com aviso
+async function parar(sessao, peloLimite = false) {
   if (gravacaoAtiva !== sessao || !sessao.controle) return;
   gravacaoAtiva = null;
   atualizarCampos();
@@ -134,8 +140,12 @@ async function parar(sessao) {
       blob,
       origem: 'gravação do adulto'
     });
-    sessao.estado.aviso = '';
+    sessao.estado.aviso = peloLimite ? AVISO_LIMITE : '';
+    if (peloLimite) avisosPendentes.set(sessao.estado.dataTeste, AVISO_LIMITE);
     sessao.estado.aoMudar('midia:' + id);
+    // editor que não desenhou o campo de novo: o aviso fica no campo de agora, nada pendente
+    if (sessao.estado.bloco.isConnected) avisosPendentes.delete(sessao.estado.dataTeste);
+    atualizarCampos();
   } catch (erro) {
     sessao.estado.aviso = textoDoErro(erro);
     atualizarCampos();
@@ -155,7 +165,9 @@ async function ouvir(estado, id) {
 
 export function criarCampoVoz({ loja, perfilId, gravar = gravarDoMicrofone, tocar = tocarGravacao }) {
   observarSaida();
-  return function campoVoz({ rotulo = 'Voz', valor, dataTeste, aoMudar }) {
+  return function campoVoz({ rotulo = 'Voz', valor, dataTeste, aoMudar, aviso = '' }) {
+    const pendente = avisosPendentes.get(dataTeste);
+    avisosPendentes.delete(dataTeste);
     const opcoes = [['padrao', 'Voz do perfil'], ['calado', 'Sem voz']];
     if (idDaMidia(valor)) opcoes.push([valor, 'Gravação']);
     const botoes = el('div', { class: 'campo-voz-botoes' });
@@ -164,7 +176,7 @@ export function criarCampoVoz({ loja, perfilId, gravar = gravarDoMicrofone, toca
     const seletor = campo({ rotulo, tipo: 'opcao', valor, opcoes, dataTeste, aoMudar });
     const bloco = el('div', { class: 'campo-voz', 'data-teste': dataTeste + '-bloco' }, seletor, botoes, areaNivel, areaAviso);
     const estado = { bloco, botoes, areaNivel, areaAviso, valor, dataTeste, aoMudar, loja, perfilId, gravar, tocar,
-      aviso: '', nivel: null, jaEsteveNaTela: false };
+      aviso: pendente || aviso || '', nivel: null, jaEsteveNaTela: false };
     camposAbertos.add(estado);
     desenharCampo(estado);
     return bloco;

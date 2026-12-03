@@ -3,7 +3,7 @@
 // caminho ("posso pedir uma pausa"). Guarda só a página em que cada história parou.
 import { definirFerramenta } from './base.js';
 import { sanear, novoId } from '../nucleo/sanear.js';
-import { falaComVoz } from '../nucleo/voz-chave.js';
+import { falaComVoz, vozComTextoNovo, AVISO_TEXTO_MUDOU } from '../nucleo/voz-chave.js';
 
 // voz da página: 'padrao' (a voz do perfil), 'calado' ou 'midia:<id>' (gravação do adulto, Etapa 5)
 function sanearVozDaPagina(v) {
@@ -145,7 +145,17 @@ export const FERRAMENTA = definirFerramenta({
     const paginaNova = () => sanear(ESQ_PAGINA, { id: novoId('g'), figura: null, texto: '', voz: 'padrao' });
     const historiaNova = () => sanear(ESQ_HISTORIA, { id: novoId('h'), titulo: 'História nova', capa: null, ativa: true, paginas: [paginaNova()] });
     const alterarHistoria = (i, chave, valor) => guardar(c => { c.historias[i][chave] = valor; });
-    const alterarPagina = (j, chave, valor) => guardar(() => { historiaAberta().paginas[j][chave] = valor; });
+    let avisoVoz = null; // página cuja gravação saiu porque o texto mudou
+    const alterarPagina = (j, chave, valor) => guardar(() => {
+      const p = historiaAberta().paginas[j];
+      if (chave === 'texto') { const v = vozComTextoNovo(p.voz, p.texto, valor); if (v !== p.voz) { p.voz = v; avisoVoz = p.id; } }
+      p[chave] = valor;
+    });
+    // a gravação pode terminar de salvar depois de um Subir, Descer ou da troca de história: acha a página pelo id
+    const mudarVozDaPagina = (id, valor) => guardar(c => {
+      avisoVoz = null;
+      for (const h of c.historias) for (const p of h.paginas) if (p.id === id) p.voz = valor;
+    });
 
     function desenhar() {
       const h = historiaAberta();
@@ -191,7 +201,8 @@ export const FERRAMENTA = definirFerramenta({
               aoMudar: v => alterarPagina(j, 'texto', v) }),
             el('p', { class: 'ajuda contador-editor', 'data-teste': 'hist-ed-pag-conta-' + j }, Array.from(pagina.texto).length + ' de 200'),
             ctx.campos.campoVoz
-              ? ctx.campos.campoVoz({ valor: pagina.voz, dataTeste: 'hist-ed-pag-voz-' + j, aoMudar: v => alterarPagina(j, 'voz', v) })
+              ? ctx.campos.campoVoz({ valor: pagina.voz, dataTeste: 'hist-ed-pag-voz-' + j,
+                aviso: avisoVoz === pagina.id ? AVISO_TEXTO_MUDOU : '', aoMudar: v => mudarVozDaPagina(pagina.id, v) })
               : campo({ rotulo: 'Voz', tipo: 'opcao', valor: pagina.voz, opcoes: vozOpcoes(pagina.voz), dataTeste: 'hist-ed-pag-voz-' + j,
                 aoMudar: v => alterarPagina(j, 'voz', v) }),
             el('div', { class: 'linha-botoes' },

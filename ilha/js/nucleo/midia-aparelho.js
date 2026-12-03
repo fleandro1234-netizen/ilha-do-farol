@@ -179,16 +179,29 @@ export function paraWav(amostras, taxaOrigem) {
   return new Uint8Array(v.buffer);
 }
 
+// Abaixo deste pico a gravação inteira é silêncio (microfone tapado, fone que manda só zeros): não é guardada.
+export const PICO_MINIMO = 0.02;
+
+// No Safari, a sessão de áudio em 'playback' só toca: gravar pede 'play-and-record' (volta a 'playback' ao soltar).
+function trocarSessao(sessao, tipo) {
+  try { if (sessao) sessao.type = tipo; } catch (e) { /* sem sessão de áudio */ }
+}
+
 // Abre o microfone e grava. Devolve { parar() → Promise<Blob WAV>, cancelar() }. Sem microfone, ou com o acesso
-// negado, lança 'sem-microfone'. aoNivel(0 a 1) recebe o pico de cada bloco (para a barrinha da tela). Microfone,
-// contexto de som e relógio entram por parâmetro no teste.
-export async function gravarDoMicrofone({ limiteMs = LIMITE_GRAVACAO_MS, aoNivel,
+// negado, lança 'sem-microfone'. aoNivel(0 a 1) recebe o pico de cada bloco (para a barrinha da tela); aoLimite()
+// avisa que o teto de 30 s soltou o microfone. parar() lança 'gravacao-muda' se tudo foi silêncio e 'sem-som' se nada
+// chegou em 1 s (o som do aparelho não começou). Microfone, contexto de som, sessão de áudio e relógios entram por
+// parâmetro no teste.
+export async function gravarDoMicrofone({ limiteMs = LIMITE_GRAVACAO_MS, aoNivel, aoLimite,
   midia = globalThis.navigator ? globalThis.navigator.mediaDevices : undefined,
   Contexto = globalThis.AudioContext || globalThis.webkitAudioContext,
+  sessao = globalThis.navigator ? globalThis.navigator.audioSession : undefined,
+  agora = () => Date.now(),
   agendar = (fn, ms) => setTimeout(fn, ms), desagendar = id => clearTimeout(id) } = {}) {
   if (!midia || typeof midia.getUserMedia !== 'function' || !Contexto) throw new Error('sem-microfone');
+  trocarSessao(sessao, 'play-and-record');
   let fluxo;
-  try { fluxo = await midia.getUserMedia({ audio: true }); } catch (e) { throw new Error('sem-microfone'); }
+  try { fluxo = await midia.getUserMedia({ audio: true }); } catch (e) { trocarSessao(sessao, 'playback'); throw new Error('sem-microfone'); }
   const limite = Number.isFinite(limiteMs) && limiteMs > 0 ? Math.min(limiteMs, LIMITE_GRAVACAO_MS) : LIMITE_GRAVACAO_MS;
   let ctx, fonte, proc;
   try {
@@ -197,12 +210,17 @@ export async function gravarDoMicrofone({ limiteMs = LIMITE_GRAVACAO_MS, aoNivel
     proc = ctx.createScriptProcessor(4096, 1, 1);
   } catch (e) {
     for (const f of fluxo.getTracks()) try { f.stop(); } catch (x) { /* já parada */ }
+    trocarSessao(sessao, 'playback');
     throw new Error('sem-microfone');
   }
+  // contexto criado sem toque pode nascer suspenso e não mandar nada ao processador
+  try { if (ctx.state === 'suspended' && typeof ctx.resume === 'function') { const r = ctx.resume(); if (r && typeof r.catch === 'function') r.catch(() => {}); } } catch (e) { /* segue */ }
   const taxa = ctx.sampleRate;
   const teto = Math.ceil(taxa * limite / 1000);
+  const inicio = agora();
   const blocos = [];
   let total = 0;
+  let picoTotal = 0;
   let aberto = true;
   proc.onaudioprocess = e => {
     if (!aberto || total >= teto) return;
@@ -210,11 +228,10 @@ export async function gravarDoMicrofone({ limiteMs = LIMITE_GRAVACAO_MS, aoNivel
     const parte = d.slice(0, Math.min(d.length, teto - total));
     blocos.push(parte);
     total += parte.length;
-    if (typeof aoNivel === 'function') {
-      let pico = 0;
-      for (let i = 0; i < parte.length; i++) pico = Math.max(pico, Math.abs(parte[i]));
-      aoNivel(Math.min(1, pico));
-    }
+    let pico = 0;
+    for (let i = 0; i < parte.length; i++) pico = Math.max(pico, Math.abs(parte[i]));
+    picoTotal = Math.max(picoTotal, pico);
+    if (typeof aoNivel === 'function') aoNivel(Math.min(1, pico));
   };
   let relogio = null;
   const soltar = () => {
@@ -224,13 +241,17 @@ export async function gravarDoMicrofone({ limiteMs = LIMITE_GRAVACAO_MS, aoNivel
     try { proc.onaudioprocess = null; proc.disconnect(); fonte.disconnect(); } catch (e) { /* já desligado */ }
     for (const f of fluxo.getTracks()) try { f.stop(); } catch (e) { /* já parada */ }
     try { const r = ctx.close(); if (r && typeof r.catch === 'function') r.catch(() => {}); } catch (e) { /* já fechado */ }
+    trocarSessao(sessao, 'playback');
   };
   fonte.connect(proc);
   proc.connect(ctx.destination);
-  relogio = agendar(soltar, limite);
+  relogio = agendar(() => { const ia = aberto; soltar(); if (ia && typeof aoLimite === 'function') aoLimite(); }, limite);
   return {
     async parar() {
       soltar();
+      if (total === 0 && agora() - inicio >= 1000) throw new Error('sem-som');
+      // curta (menos de 0,3 s) segue: quem chama recusa pelo tamanho, com o aviso de "curta demais"
+      if (total >= taxa * 0.3 && picoTotal < PICO_MINIMO) throw new Error('gravacao-muda');
       const tudo = new Float32Array(total);
       let o = 0;
       for (const b of blocos) { tudo.set(b, o); o += b.length; }

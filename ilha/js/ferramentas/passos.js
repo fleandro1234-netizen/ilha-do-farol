@@ -4,7 +4,7 @@
 // só a etapa atual de cada sequência.
 import { definirFerramenta } from './base.js';
 import { sanear, novoId } from '../nucleo/sanear.js';
-import { falaComVoz } from '../nucleo/voz-chave.js';
+import { falaComVoz, vozComTextoNovo, AVISO_TEXTO_MUDOU } from '../nucleo/voz-chave.js';
 
 function sanearVozDaEtapa(v) {
   if (v === 'padrao' || v === 'calado') return v;
@@ -129,7 +129,17 @@ export const FERRAMENTA = definirFerramenta({
     const etapaNova = () => sanear(ESQ_ETAPA, { id: novoId('t'), figura: null, texto: '', voz: 'padrao' });
     const sequenciaNova = () => sanear(ESQ_SEQUENCIA, { id: novoId('q'), nome: 'Sequência nova', etapas: [etapaNova(), etapaNova()] });
     const alterarSequencia = (i, chave, valor) => guardar(c => { c.sequencias[i][chave] = valor; });
-    const alterarEtapa = (j, chave, valor) => guardar(() => { sequenciaAberta().etapas[j][chave] = valor; });
+    let avisoVoz = null; // etapa cuja gravação saiu porque o texto mudou
+    const alterarEtapa = (j, chave, valor) => guardar(() => {
+      const e = sequenciaAberta().etapas[j];
+      if (chave === 'texto') { const v = vozComTextoNovo(e.voz, e.texto, valor); if (v !== e.voz) { e.voz = v; avisoVoz = e.id; } }
+      e[chave] = valor;
+    });
+    // a gravação pode terminar de salvar depois de um Subir, Descer ou da troca de sequência: acha a etapa pelo id
+    const mudarVozDaEtapa = (id, valor) => guardar(c => {
+      avisoVoz = null;
+      for (const s of c.sequencias) for (const e of s.etapas) if (e.id === id) e.voz = valor;
+    });
 
     function desenhar() {
       const s = sequenciaAberta();
@@ -176,7 +186,8 @@ export const FERRAMENTA = definirFerramenta({
             campo({ rotulo: 'Texto', tipo: 'texto', valor: etapa.texto, maximo: 80, dataTeste: 'passos-ed-etapa-texto-' + j,
               aoMudar: v => alterarEtapa(j, 'texto', v) }),
             ctx.campos.campoVoz
-              ? ctx.campos.campoVoz({ valor: etapa.voz, dataTeste: 'passos-ed-etapa-voz-' + j, aoMudar: v => alterarEtapa(j, 'voz', v) })
+              ? ctx.campos.campoVoz({ valor: etapa.voz, dataTeste: 'passos-ed-etapa-voz-' + j,
+                aviso: avisoVoz === etapa.id ? AVISO_TEXTO_MUDOU : '', aoMudar: v => mudarVozDaEtapa(etapa.id, v) })
               : campo({ rotulo: 'Voz', tipo: 'opcao', valor: etapa.voz, opcoes: vozOpcoes(etapa.voz), dataTeste: 'passos-ed-etapa-voz-' + j,
                 aoMudar: v => alterarEtapa(j, 'voz', v) }),
             el('div', { class: 'linha-botoes' },

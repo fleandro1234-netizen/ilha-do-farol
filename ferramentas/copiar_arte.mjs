@@ -33,8 +33,10 @@ if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
     else semArte.push(k);
   }
   const usados = new Set(Object.values(mapa));
-  for (const n of readdirSync(destino)) if (n !== 'arte.json' && !usados.has(n)) unlinkSync(join(destino, n));
+  // a arte da V2 só existe aqui: confere antes de apagar qualquer coisa, e nunca a apaga (nem se deixar de ser citada)
   for (const k of DA_V2) if (!existsSync(join(destino, k + '.webp'))) throw new Error('falta a arte da V2: ilha/img/' + k + '.webp');
+  const daV2 = new Set(DA_V2.map(k => k + '.webp'));
+  for (const n of readdirSync(destino)) if (n !== 'arte.json' && !usados.has(n) && !daV2.has(n)) unlinkSync(join(destino, n));
   for (const f of usados) if (!existsSync(join(destino, f))) copyFileSync(join(RAIZ, 'docs', 'jogo', 'img', f), join(destino, f));
   writeFileSync(join(destino, 'arte.json'), JSON.stringify(mapa, null, 1) + '\n');
   console.log(`${Object.keys(mapa).length} imagens em ilha/img; sem arte ainda (desenho de reserva): ${semArte.join(', ')}`);
