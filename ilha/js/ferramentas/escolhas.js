@@ -40,12 +40,14 @@ const ESQUEMA = {
 };
 
 const minuscula = s => s.charAt(0).toLowerCase() + s.slice(1);
-export const fraseDaEscolha = texto => 'Eu escolho ' + minuscula(String(texto).trim()) + '.';
+// opção só com figura: nada a dizer (a figura aparece grande)
+export const fraseDaEscolha = texto => (String(texto).trim() ? 'Eu escolho ' + minuscula(String(texto).trim()) + '.' : '');
 export const FRASE_NAO_QUERO = 'Eu não quero.';
 export const FRASE_OUTRO = 'Eu quero outra coisa.';
 
 const opcaoValida = o => !!(o.texto.trim() || o.figura);
 const contaOpcoes = q => q.opcoes.filter(opcaoValida).length;
+const contaDisponiveis = q => q.opcoes.filter(o => opcaoValida(o) && o.disponivel).length;
 
 // Desligadas pela faixa do adulto: só na memória, por perfil, enquanto o app está aberto.
 const desligadas = new Map();   // perfilId -> Set(opcaoId)
@@ -75,7 +77,8 @@ export const FERRAMENTA = definirFerramenta({
   aoSair: 'manter',
   esquema: ESQUEMA,
   problemas(cfg) {
-    const ruim = q => contaOpcoes(q) === 0 || (contaOpcoes(q) === 1 && !q.outro);
+    // conta só o que a criança vê: opção indisponível não vale como opção
+    const ruim = q => contaDisponiveis(q) === 0 || (contaDisponiveis(q) === 1 && !q.outro);
     return cfg && cfg.quadros.some(ruim) ? ['quadro-sem-opcao'] : [];
   },
   mensagens: { 'quadro-sem-opcao': 'Há quadro de Minhas Escolhas sem opção para escolher (ponha pelo menos 2, ou 1 com "Outro").' },
@@ -86,7 +89,8 @@ export const FERRAMENTA = definirFerramenta({
     if (!q) return [];
     const fora = desligadasDe(ctx.perfilId);
     return q.opcoes.filter(o => opcaoValida(o) && o.disponivel).map(o => ({
-      id: 'opcao-' + o.id, rotulo: (fora.has(o.id) ? 'Ligar: ' : 'Desligar: ') + o.texto, acesso: 'editarOpcoes',
+      id: 'opcao-' + o.id, rotulo: (fora.has(o.id) ? 'Ligar: ' : 'Desligar: ') + (o.texto.trim() || 'opção ' + (q.opcoes.indexOf(o) + 1) + ' (só figura)'),
+      acesso: 'editarOpcoes',
       fazer: () => { alternarOpcao(ctx.perfilId, o.id); if (ctx.atualizarFaixa) ctx.atualizarFaixa(); },
     }));
   },
@@ -196,14 +200,15 @@ export const FERRAMENTA = definirFerramenta({
       if (ctx.atualizarFaixa) ctx.atualizarFaixa();
     };
     const dizer = (texto, cartao) => {
-      ctx.falar({ texto, quem: 'lume' });
+      if (texto) ctx.falar({ texto, quem: 'lume' });
       if (cartao) ctx.cartaoGrande(cartao);
     };
     const escolher = o => {
       escolhida = o.id;
       dizer(fraseDaEscolha(o.texto), { id: o.id, texto: o.texto, figura: o.figura, tipo: 'outro' });
       // a única ligação: o item do catálogo vira o "Escolhi" do Meu Tesouro (o Tesouro confere se o item existe)
-      if (o.itemTesouro) Promise.resolve(ctx.mudarEm('tesouro', 'escolher', { item: o.itemTesouro })).catch(() => {});
+      // uma troca que espera o adulto no Tesouro não é cancelada por aqui
+      if (o.itemTesouro) Promise.resolve(ctx.mudarEm('tesouro', 'escolher', { item: o.itemTesouro, semCancelarTroca: true })).catch(() => {});
       desenhar();
     };
     const cartaoDe = (dataTeste, ref, texto, aoTocar, marcado) => el('button', {

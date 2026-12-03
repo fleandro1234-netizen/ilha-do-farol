@@ -58,7 +58,9 @@ export const FERRAMENTA = definirFerramenta({
     desfazerFicha: (e, cfg, { faixaId = null } = {}) => (e.ultimaFicha && e.ultimaFicha.faixaId === faixaId
       ? { ...e, saldo: Math.max(0, e.saldo - e.ultimaFicha.quantidade), ultimaFicha: null } : e),
     retirarFicha: (e, cfg) => (cfg.permitirRetirar === true ? { ...e, saldo: Math.max(0, e.saldo - 1), ultimaFicha: null } : e),
-    escolher: (e, cfg, { item }) => {
+    // semCancelarTroca (vindo das Minhas Escolhas): com troca esperando o adulto, nada muda
+    escolher: (e, cfg, { item, semCancelarTroca = false }) => {
+      if (semCancelarTroca && e.pendente) return e;
       const i = itemDe(cfg, item);
       return i && i.disponivel ? { ...e, escolhido: i.id, pendente: false } : e;
     },

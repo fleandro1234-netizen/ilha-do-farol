@@ -67,3 +67,14 @@ test('sequência com menos de 2 etapas não publica e diz por quê', () => {
   assert.equal(passos.mensagens['sequencia-curta'], 'Há sequência do Passo a Passo com menos de 2 etapas.');
   assert.deepEqual(sequenciasNaLista(p.cfg.passos).map(s => s.id), ['teste-a']);
 });
+
+test('toque duplo no "Feito": o segundo chega com a etapa velha e não faz nada (nem pula, nem dá a volta)', () => {
+  const cfg = cfgCom({ permitirPular: false }, seq('teste-a', 4));
+  let e = passos.acoes.feito(passos.estadoInicial(), cfg, { id: 'teste-a', de: 0 });
+  e = passos.acoes.feito(e, cfg, { id: 'teste-a', de: 0 });
+  assert.equal(e['teste-a'], 1, 'dois toques na etapa 1 levam só à 2');
+  e = { 'teste-a': 2 };
+  e = passos.acoes.feito(e, cfg, { id: 'teste-a', de: 2 });
+  e = passos.acoes.feito(e, cfg, { id: 'teste-a', de: 2 });
+  assert.equal(e['teste-a'], 3, 'dois toques na penúltima param na última, sem voltar à primeira');
+});

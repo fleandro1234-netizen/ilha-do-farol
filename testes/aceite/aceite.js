@@ -789,6 +789,18 @@ caso('editores-etapa4', async v => {
   const q = (await cfg('escolhas')).quadros.length - 1;
   v.ok(await ate('escolhas', c => c.quadros[q].titulo === 'Quadro novo' && c.quadros[q].opcoes[0].itemTesouro === 'item-bola', 'ligação'),
     'a opção fica ligada ao item do Meu Tesouro');
+
+  // a fila do editor grava na ferramenta de quem a criou, mesmo quando a aba troca antes de ela rodar
+  await app.tocar('aba-historias');
+  await app.achar('hist-ed-orientacao');
+  const orientacaoDosPassos = (await cfg('passos')).orientacao;
+  const campoOrientacao = app.q('hist-ed-orientacao');
+  campoOrientacao.value = 'Teste orientação das histórias';
+  campoOrientacao.dispatchEvent(new app.w.Event('input', { bubbles: true }));
+  app.q('aba-passos').click();
+  v.ok(await ate('historias', c => c.orientacao === 'Teste orientação das histórias', 'orientação'),
+    'trocar de aba logo depois de digitar: o texto vai para as Histórias');
+  v.igual((await cfg('passos')).orientacao, orientacaoDosPassos, 'e o Passo a Passo fica como estava');
   v.igual(app.violacoes(), 0, 'sem violação');
 });
 

@@ -10,9 +10,11 @@ import { reconciliarTudo } from './estado.js';
 import { trocarPinPorArquivo } from './pin.js';
 import { naFila } from './fila.js';
 import { LIMITES } from './esquema.js';
-import { modelosParaCopia, juntarModelos } from './modelos.js';
+import { modelosParaCopia, juntarModelos, modelosRecebidos } from './modelos.js';
 
-export const FORMATO_PACOTE = 1;
+// 2 desde a 2.3.0 (Histórias, Passo a Passo, Escolhas e os modelos na cópia): a 2.2.0 recusa o arquivo novo com
+// "atualize a Ilha" em vez de zerar sem aviso o que ela não conhece. Arquivo de formato 1 abre igual.
+export const FORMATO_PACOTE = 2;
 const TIPOS = ['perfil', 'copia'];
 const MIME = { jpeg: 'image/jpeg', png: 'image/png', webp: 'image/webp', wav: 'audio/wav' };
 const ID = /^[A-Za-z0-9_-]{1,40}$/;
@@ -221,7 +223,7 @@ async function prepararImportacao(loja, bytes, senha, opcoes) {
     for (const v of versoes) ops.push({ tipo: 'put', colecao: 'versoes', chave: chaveVersao(perfilId, v.n), valor: v });
   }
   const selo = conteudo.tipo === 'copia' && typeof conteudo.selo === 'string' && SELO.test(conteudo.selo) ? conteudo.selo : null;
-  const modelos = conteudo.tipo === 'copia' && conteudo.modelos && typeof conteudo.modelos === 'object' ? conteudo.modelos : null;
+  const modelos = conteudo.tipo === 'copia' ? modelosRecebidos(conteudo.modelos) : null;
   return { perfilId, versao, versaoAntes, voltou, apelido, selo, modelos, atualizado: !!existente, tipo: conteudo.tipo, ops };
 }
 
@@ -270,7 +272,8 @@ export async function restaurarTudo(loja, listaDeBytes, senha, opcoes = {}) {
     throw x;
   }
   await adotarSelos(loja, preparos.map(p => p.selo).filter(Boolean));
-  await juntarModelos(loja, preparos.map(p => p.modelos).filter(Boolean));
+  // os modelos são extra: se a gravação deles falhar (cota cheia), os perfis restaurados valem e a limpeza roda
+  try { await juntarModelos(loja, preparos.map(p => p.modelos).filter(Boolean)); } catch (e) { /* melhor esforço */ }
   // a mídia do aparelho vem com id novo a cada restauração: a de antes, sem uso, sai (como depois de publicar)
   await limparMidiasSemUso(loja);
   return saida;

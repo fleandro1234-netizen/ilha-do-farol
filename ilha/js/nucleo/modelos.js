@@ -91,20 +91,41 @@ export async function apagarModelo(loja, tipo, id) {
 const ID_MODELO = /^[A-Za-z0-9_-]{1,40}$/;
 export async function modelosParaCopia(loja) { return lerTudo(loja); }
 
+// Os modelos que vieram num arquivo, já limpos e antes de gravar qualquer coisa: só tipo conhecido, id do formato, nome
+// em texto e valor saneado; a lista é cortada no máximo por tipo ANTES de sanear (lista gigante num arquivo forjado não
+// pesa). Modelo estranho fica fora sem derrubar a restauração.
+export function modelosRecebidos(r) {
+  const saida = {};
+  for (const [tipo, def] of Object.entries(TIPOS_DE_MODELO)) {
+    saida[tipo] = [];
+    const lista = r && typeof r === 'object' && Array.isArray(r[tipo]) ? r[tipo].slice(0, MAXIMO_POR_TIPO) : [];
+    const ids = new Set();
+    for (const m of lista) {
+      try {
+        if (!m || typeof m.id !== 'string' || !ID_MODELO.test(m.id) || ids.has(m.id)) continue;
+        const valor = sanear(def.esquema, limpar(m.valor, false));
+        const nome = (typeof m.nome === 'string' ? ate60(m.nome) : '') || ate60(def.nomeDe(valor)) || 'Modelo';
+        ids.add(m.id);
+        saida[tipo].push({ id: m.id, nome, valor });
+      } catch (e) { /* modelo estranho fica fora */ }
+    }
+  }
+  return saida;
+}
+
 export async function juntarModelos(loja, recebidos) {
   return naFila(loja, 'aparelho:' + CHAVE, async () => {
     const tudo = await lerTudo(loja);
     let entraram = 0;
     for (const r of recebidos) {
-      if (!r || typeof r !== 'object') continue;
-      for (const [tipo, def] of Object.entries(TIPOS_DE_MODELO)) {
+      const limpos = modelosRecebidos(r);
+      for (const tipo of Object.keys(TIPOS_DE_MODELO)) {
         const ids = new Set(tudo[tipo].map(m => m.id));
-        for (const m of Array.isArray(r[tipo]) ? r[tipo] : []) {
+        for (const m of limpos[tipo]) {
           if (tudo[tipo].length >= MAXIMO_POR_TIPO) break;
-          if (!m || typeof m.id !== 'string' || !ID_MODELO.test(m.id) || ids.has(m.id)) continue;
-          const valor = sanear(def.esquema, limpar(m.valor, false));
+          if (ids.has(m.id)) continue;
           ids.add(m.id);
-          tudo[tipo].push({ id: m.id, nome: ate60(m.nome) || ate60(def.nomeDe(valor)) || 'Modelo', valor });
+          tudo[tipo].push(m);
           entraram++;
         }
       }

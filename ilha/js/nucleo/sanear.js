@@ -64,8 +64,14 @@ export function sanear(esq, v) {
     case 'id': return typeof v === 'string' && ID.test(v) && !RESERVADOS.has(v) ? v : padraoDe(esq);
     case 'lista': {
       if (!Array.isArray(v)) return padraoDe(esq);
-      const itens = v.map(x => sanear(esq.item, x)).filter(x => x !== null && x !== undefined);
-      return esq.max ? itens.slice(0, esq.max) : itens;
+      // para no máximo: lista gigante num arquivo forjado não é saneada inteira
+      const itens = [];
+      for (const x of v) {
+        if (esq.max && itens.length >= esq.max) break;
+        const s = sanear(esq.item, x);
+        if (s !== null && s !== undefined) itens.push(s);
+      }
+      return itens;
     }
     case 'obj': {
       const o = {};

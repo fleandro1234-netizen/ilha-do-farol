@@ -22,12 +22,13 @@ try {
   $falhas = @(Get-Content $json -Raw | ConvertFrom-Json | Where-Object {
     $_.status -eq 'FALHA' -and -not ($_.num -eq 15 -and @($_.evid | Where-Object { $_ -like 'ilha/*' }).Count -eq 0) })
   if ($falhas.Count) { throw "varredura dos 20 itens com falha na V2: item(ns) $($falhas.num -join ', ')." }
-  $cru = @(Get-ChildItem ilha -Recurse -File | Where-Object { $_.Extension -in '.js', '.mjs', '.html' } |
-    Select-String -Pattern 'innerHTML|outerHTML\s*=|insertAdjacentHTML|dangerouslySetInnerHTML')
+  $cru = @(Get-ChildItem ilha -Recurse -File -Force | Where-Object { $_.Extension -in '.js', '.mjs', '.cjs', '.html', '.htm', '.svg' } |
+    Select-String -Pattern 'innerHTML|outerHTML\s*=|insertAdjacentHTML|dangerouslySetInnerHTML|document\.write|setHTMLUnsafe|createContextualFragment|srcdoc')
   if ($cru.Count) { throw "HTML cru em ilha/: nada publicado.`n$($cru -join "`n")" }
   # o wrangler sobe a pasta inteira: nem mudança nem arquivo solto (não rastreado) em ilha/
-  $sujo = git status --porcelain -- ilha
-  if ($sujo) { throw "há mudança ou arquivo solto em ilha/: commit e etiqueta antes de publicar.`n$sujo" }
+  # --ignored: o wrangler sobe também o que o .gitignore esconde (.env, chave): nada disso pode estar em ilha/
+  $sujo = git status --porcelain --ignored -- ilha
+  if ($sujo) { throw "há mudança, arquivo solto ou arquivo ignorado em ilha/: commit e etiqueta antes de publicar.`n$sujo" }
   if ($Subir) {
     $env:WRANGLER_SEND_METRICS = "false"
     npx -y wrangler@4.152.0 pages deploy ilha --project-name ilha-do-farol --branch main --commit-dirty=true --commit-message $Mensagem

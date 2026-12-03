@@ -8,7 +8,8 @@ import { guardarMidia } from '../ilha/js/nucleo/midia.js';
 import { mudarEstado, lerEstado } from '../ilha/js/nucleo/estado.js';
 import { criarPin, conferirPin } from '../ilha/js/nucleo/pin.js';
 import { cifrar } from '../ilha/js/nucleo/cifra.js';
-import { guardarModelo, listarModelos } from '../ilha/js/nucleo/modelos.js';
+import { guardarModelo, listarModelos, MAXIMO_POR_TIPO } from '../ilha/js/nucleo/modelos.js';
+import { sanear } from '../ilha/js/nucleo/sanear.js';
 import {
   FORMATO_PACOTE, empacotar, exportarPerfil, exportarTudo, importarPacote, restaurarTudo, conferirArquivoParaPin,
 } from '../ilha/js/nucleo/pacote.js';
@@ -343,4 +344,48 @@ test('cópia de segurança leva os modelos do aparelho; restaurar junta pelo id,
   await restaurarTudo(terceira, [deFora], SENHA_F, O);
   const lista = await listarModelos(terceira, 'cartao');
   assert.deepEqual(lista.map(m => [m.id, m.nome.length, m.valor.texto, m.valor.figura]), [['mod-teste1', 60, 'Teste bom', null]]);
+});
+
+test('modelo forjado na cópia (nome que não é texto, lista de 5 mil) e gravação dos modelos que falha: os perfis entram', async () => {
+  const p = await aparelhoDaProfissional();
+  const rascunho = (await lerPerfil(p.loja, p.idA)).rascunho;
+  const SENHA_F = 'pato-pato-pato-pato-pato';
+  const muitos = Array.from({ length: 5000 }, (_, i) => ({ id: 'mod-t' + i, nome: 'Teste ' + i, valor: { texto: 'Teste ' + i } }));
+  const forjada = await cifrar(empacotar({ formato: 1, tipo: 'copia', perfilId: p.idA, rascunho, versoes: [], ultimaVersao: 0,
+    modelos: { cartao: [{ id: 'mod-nome', nome: { toString: 1 }, valor: { texto: 'Teste nome' } }], historia: muitos } }, []), SENHA_F, O);
+
+  const nova = novaLoja();
+  const feitos = await restaurarTudo(nova, [forjada], SENHA_F, O);
+  assert.deepEqual(feitos.map(f => f.perfilId), [p.idA], 'o perfil entra');
+  assert.deepEqual((await listarModelos(nova, 'cartao')).map(m => [m.id, m.nome]), [['mod-nome', 'Teste nome']], 'nome que não é texto vira o nome do conteúdo');
+  assert.equal((await listarModelos(nova, 'historia')).length, MAXIMO_POR_TIPO, 'a lista gigante para no máximo');
+
+  // a gravação dos modelos falha (cota cheia): os perfis restaurados valem, a limpeza da mídia roda e nada é lançado
+  const cheia = novaLoja();
+  const gravar = cheia.gravar.bind(cheia);
+  cheia.gravar = async (colecao, chave, valor) => {
+    if (colecao === 'aparelho' && chave === 'modelos') throw Object.assign(new Error('cota'), { name: 'QuotaExceededError' });
+    return gravar(colecao, chave, valor);
+  };
+  await guardarMidia(cheia, { dono: 'aparelho', tipo: 'png', blob: new Uint8Array([0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A, 0]) });
+  await guardarModelo(p.loja, 'cartao', { texto: 'Teste água', figura: null });
+  const arquivos = await Promise.all((await exportarTudo(p.loja, SENHA, O)).map(bytesDe));
+  const r = await restaurarTudo(cheia, arquivos, SENHA, O);
+  assert.ok(r.length >= 1, 'restaurou');
+  assert.ok((await lerPerfil(cheia, p.idA)).rascunho, 'o perfil está no aparelho');
+  assert.equal((await cheia.listar('midia')).filter(([, m]) => m.dono === 'aparelho' && m.blob.length === 9).length, 0, 'a mídia sem uso saiu');
+});
+
+test('formato 2 desde a 2.3.0; arquivo de formato 1 abre; lista saneada para no máximo sem sanear o resto', async () => {
+  assert.equal(FORMATO_PACOTE, 2);
+  const p = await aparelhoDaProfissional();
+  const perfil = (await lerPerfil(p.loja, p.idA)).publicado || (await lerPerfil(p.loja, p.idA)).rascunho;
+  const SENHA_F = 'pato-pato-pato-pato-pato';
+  const velho = await cifrar(empacotar({ formato: 1, tipo: 'perfil', perfilId: 'pTesteV', versao: 1, perfil }, []), SENHA_F, O);
+  const r = await importarPacote(novaLoja(), velho, SENHA_F, O);
+  assert.equal(r.perfilId, 'pTesteV');
+  let vistos = 0;
+  const saida = sanear({ t: 'lista', max: 3, item: { t: 'fn', sanear: x => { vistos++; return x; } } }, Array.from({ length: 10000 }, (_, i) => i));
+  assert.deepEqual(saida, [0, 1, 2]);
+  assert.equal(vistos, 3, 'só os 3 que entram são saneados');
 });

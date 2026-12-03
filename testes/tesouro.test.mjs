@@ -117,3 +117,12 @@ test('ficha no limite de 99: guarda só o que entrou, e Desfazer volta ao saldo 
   assert.equal(dado.ultimaFicha.quantidade, 1, 'entrou 1, não 3');
   assert.equal(A.desfazerFicha(dado, cfg, { faixaId: 'f' }).saldo, 98);
 });
+
+test('escolher vindo das Minhas Escolhas não cancela a troca que espera o adulto; o do próprio Tesouro troca como antes', () => {
+  const cfg = cfgCom();
+  const esperando = { ...comSaldo(9, 'blocos'), pendente: true };
+  assert.equal(A.escolher(esperando, cfg, { item: 'bola', semCancelarTroca: true }), esperando);
+  const doTesouro = A.escolher(esperando, cfg, { item: 'bola' });
+  assert.deepEqual([doTesouro.escolhido, doTesouro.pendente], ['bola', false]);
+  assert.equal(A.escolher(comSaldo(9, null), cfg, { item: 'bola', semCancelarTroca: true }).escolhido, 'bola', 'sem troca esperando, escolhe');
+});

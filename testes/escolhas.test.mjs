@@ -72,3 +72,22 @@ test('a única ligação é com o Meu Tesouro; o módulo não importa outra ferr
   for (const [, i] of fonte.matchAll(/^import .* from '([^']+)';$/gm)) assert.ok(i === './base.js' || i.startsWith('../nucleo/'), i);
   assert.deepEqual([...fonte.matchAll(/mudarEm\('([a-z]+)'/g)].map(m => m[1]), ['tesouro']);
 });
+
+test('opção só com figura não diz "Eu escolho ."; a faixa dá um nome a ela; quadro sem opção disponível não publica', () => {
+  assert.equal(fraseDaEscolha(''), '');
+  assert.equal(fraseDaEscolha('  '), '');
+  assert.equal(fraseDaEscolha('Bola'), 'Eu escolho bola.');
+  const tudoIndisponivel = quadro('teste-a', [['o1', 'Bola', { disponivel: false }], ['o2', 'Blocos', { disponivel: false }]], { outro: true, naoQuero: true });
+  assert.deepEqual(validarParaPublicar(perfilCom(tudoIndisponivel)), ['quadro-sem-opcao']);
+  const umaSoSemOutro = quadro('teste-a', [['o1', 'Bola'], ['o2', 'Blocos', { disponivel: false }]], { outro: false });
+  assert.deepEqual(validarParaPublicar(perfilCom(umaSoSemOutro)), ['quadro-sem-opcao']);
+  const q = quadro('teste-b', [['o1', '', { figura: 'simbolo:bola' }], ['o2', 'Blocos']]);
+  const perfil = perfilCom(q);
+  esquecerDesligadas('pTesteF');
+  alternarOpcao('pTesteF', '__nada__');
+  const ctx = { perfilId: 'pTesteF', cfgAdulto: perfil.cfg.escolhas };
+  assert.deepEqual(escolhas.controlesAdulto(ctx), [], 'sem tela aberta, nada');
+  const fonte = readFileSync(new URL('../ilha/js/ferramentas/escolhas.js', import.meta.url), 'utf8');
+  assert.match(fonte, /'opção ' \+ \(q\.opcoes\.indexOf\(o\) \+ 1\) \+ ' \(só figura\)'/);
+  assert.match(fonte, /semCancelarTroca: true/, 'a escolha não cancela a troca que espera o adulto');
+});

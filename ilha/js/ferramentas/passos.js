@@ -68,10 +68,12 @@ export const FERRAMENTA = definirFerramenta({
   problemas(cfg) { return cfg && cfg.sequencias.some(s => etapasDe(s).length < 2) ? ['sequencia-curta'] : []; },
   mensagens: { 'sequencia-curta': 'Há sequência do Passo a Passo com menos de 2 etapas.' },
   acoes: {
-    // "Feito" avança; na última etapa, volta à primeira (o fim aparece na tela, nada é contado)
-    feito(e, cfg, { id }) {
+    // "Feito" avança; na última etapa, volta à primeira (o fim aparece na tela, nada é contado). de = a etapa que a
+    // tela mostrava: um segundo toque antes do redesenho chega com a etapa velha e não faz nada.
+    feito(e, cfg, { id, de }) {
       const s = acharSeq(cfg, id); if (!s) return e;
       const n = etapasDe(s).length, i = e[id] || 0;
+      if (Number.isInteger(de) && de !== i) return e;
       return comIndice(e, id, i + 1 >= n ? 0 : i + 1);
     },
     ir(e, cfg, { id, etapa }) {
@@ -233,7 +235,7 @@ export const FERRAMENTA = definirFerramenta({
           el('span', { class: 'numero-pagina', 'data-teste': 'passos-numero' }, (i + 1) + ' / ' + etapas.length),
           ctx.cfg.permitirPular ? botao('›', () => ctx.mudar('ir', { id: s.id, etapa: i + 1 }), { dataTeste: 'passos-proxima', desligado: i === etapas.length - 1, ariaLabel: 'Próxima etapa' }) : null),
         el('div', { class: 'linha-botoes' },
-          botao('Feito', () => { const ultima = i === etapas.length - 1; ctx.mudar('feito', { id: s.id }); if (ultima) { fim = true; desenhar(); } }, { dataTeste: 'passos-feito', classe: 'botao-grande' }),
+          botao('Feito', () => { const ultima = i === etapas.length - 1; ctx.mudar('feito', { id: s.id, de: i }); if (ultima) { fim = true; desenhar(); } }, { dataTeste: 'passos-feito', classe: 'botao-grande' }),
           botao('Ouvir', () => falarEtapa(t), { dataTeste: 'passos-ouvir' }),
           botao('Recomeçar', () => ctx.mudar('recomecar', { id: s.id }), { dataTeste: 'passos-recomecar' }),
           botao('Lista', () => { aberta = null; desenhar(); }, { dataTeste: 'passos-lista-voltar' })),
