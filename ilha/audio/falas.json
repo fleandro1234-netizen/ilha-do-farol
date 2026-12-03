@@ -1,9 +1,243 @@
 {
+ "001b1d8f0ea622b2": {
+  "f": "v/001b1d8f0ea622b2.mp3",
+  "t": "Desenhar",
+  "q": "lume",
+  "d": 1.24
+ },
+ "0300884fe0f23fa2": {
+  "f": "v/0300884fe0f23fa2.mp3",
+  "t": "Sopa",
+  "q": "lume",
+  "d": 1.3
+ },
+ "03114c56156fcbf1": {
+  "f": "v/03114c56156fcbf1.mp3",
+  "t": "Calmo",
+  "q": "lume",
+  "d": 1.25
+ },
+ "03cfa3fac915e35c": {
+  "f": "v/03cfa3fac915e35c.mp3",
+  "t": "Quando a consulta acaba, eu volto para casa.",
+  "q": "lume",
+  "d": 3.2
+ },
+ "03f7f88e4d0a6890": {
+  "f": "v/03f7f88e4d0a6890.mp3",
+  "t": "Fome",
+  "q": "lume",
+  "d": 1.28
+ },
+ "04d742d8b071ba18": {
+  "f": "v/04d742d8b071ba18.mp3",
+  "t": "Minhas Histórias",
+  "q": "lume",
+  "d": 1.85
+ },
+ "0587a9f3fef80f97": {
+  "f": "v/0587a9f3fef80f97.mp3",
+  "t": "Secar",
+  "q": "lume",
+  "d": 1.35
+ },
+ "06741c862c718010": {
+  "f": "v/06741c862c718010.mp3",
+  "t": "Meias",
+  "q": "lume",
+  "d": 1.43
+ },
+ "0676655e77f1d72d": {
+  "f": "v/0676655e77f1d72d.mp3",
+  "t": "Oi",
+  "q": "lume",
+  "d": 1.01
+ },
+ "06cec49fc662da13": {
+  "f": "v/06cec49fc662da13.mp3",
+  "t": "Iogurte",
+  "q": "lume",
+  "d": 1.39
+ },
+ "07042226cf997423": {
+  "f": "v/07042226cf997423.mp3",
+  "t": "Quebra-cabeça",
+  "q": "lume",
+  "d": 1.63
+ },
+ "070d2ca117042c70": {
+  "f": "v/070d2ca117042c70.mp3",
+  "t": "Frango",
+  "q": "lume",
+  "d": 1.41
+ },
+ "07c6afdce5ef8e78": {
+  "f": "v/07c6afdce5ef8e78.mp3",
+  "t": "Às vezes eu vou ao médico. Um adulto que eu conheço vai comigo.",
+  "q": "lume",
+  "d": 4.94
+ },
+ "08b2f398fa582376": {
+  "f": "v/08b2f398fa582376.mp3",
+  "t": "Chocolate",
+  "q": "lume",
+  "d": 1.3
+ },
+ "0a1ab1cf47ace415": {
+  "f": "v/0a1ab1cf47ace415.mp3",
+  "t": "Me ajuda",
+  "q": "lume",
+  "d": 1.3
+ },
+ "0a7c56b2f8dad8ab": {
+  "f": "v/0a7c56b2f8dad8ab.mp3",
+  "t": "Tio",
+  "q": "lume",
+  "d": 1.16
+ },
+ "0a9f6c2c0d0b16c0": {
+  "f": "v/0a9f6c2c0d0b16c0.mp3",
+  "t": "Passo a Passo",
+  "q": "lume",
+  "d": 1.5
+ },
+ "0bca70278869fc74": {
+  "f": "v/0bca70278869fc74.mp3",
+  "t": "Lanche",
+  "q": "lume",
+  "d": 1.39
+ },
+ "0ca1812c25cdc626": {
+  "f": "v/0ca1812c25cdc626.mp3",
+  "t": "Sim",
+  "q": "lume",
+  "d": 1.3
+ },
+ "0cfc5cc795fbbc62": {
+  "f": "v/0cfc5cc795fbbc62.mp3",
+  "t": "Minha Rotina",
+  "q": "lume",
+  "d": 1.46
+ },
+ "0d6f32efd1009f26": {
+  "f": "v/0d6f32efd1009f26.mp3",
+  "t": "Celular",
+  "q": "lume",
+  "d": 1.32
+ },
+ "0de9b48a25272ff8": {
+  "f": "v/0de9b48a25272ff8.mp3",
+  "t": "Ajuda",
+  "q": "lume",
+  "d": 1.33
+ },
+ "0e489bce4d173855": {
+  "f": "v/0e489bce4d173855.mp3",
+  "t": "Agora: se vestir.",
+  "q": "lume",
+  "d": 1.71
+ },
  "0eb6307ae69630d7": {
   "f": "v/0eb6307ae69630d7.mp3",
   "t": "Depois: lanchar.",
   "q": "lume",
   "d": 1.98
+ },
+ "0f57b9356788b3c6": {
+  "f": "v/0f57b9356788b3c6.mp3",
+  "t": "Agora: brincar.",
+  "q": "lume",
+  "d": 1.55
+ },
+ "123892690a30ca56": {
+  "f": "v/123892690a30ca56.mp3",
+  "t": "Hospital",
+  "q": "lume",
+  "d": 1.44
+ },
+ "1346fc57e2a06fd9": {
+  "f": "v/1346fc57e2a06fd9.mp3",
+  "t": "Irmã",
+  "q": "lume",
+  "d": 1.35
+ },
+ "13a607c3eaec639f": {
+  "f": "v/13a607c3eaec639f.mp3",
+  "t": "Beber água",
+  "q": "lume",
+  "d": 1.42
+ },
+ "13b28be16bfc7cc1": {
+  "f": "v/13b28be16bfc7cc1.mp3",
+  "t": "Pracinha",
+  "q": "lume",
+  "d": 1.49
+ },
+ "14bb14001abc5fcb": {
+  "f": "v/14bb14001abc5fcb.mp3",
+  "t": "Pipoca",
+  "q": "lume",
+  "d": 1.4
+ },
+ "15dfed25481b7d30": {
+  "f": "v/15dfed25481b7d30.mp3",
+  "t": "Bermuda",
+  "q": "lume",
+  "d": 1.29
+ },
+ "1718cd34bcdb3a08": {
+  "f": "v/1718cd34bcdb3a08.mp3",
+  "t": "Mercado",
+  "q": "lume",
+  "d": 1.28
+ },
+ "19df19d894a8e297": {
+  "f": "v/19df19d894a8e297.mp3",
+  "t": "Esfregar",
+  "q": "lume",
+  "d": 1.32
+ },
+ "1adef61501c25026": {
+  "f": "v/1adef61501c25026.mp3",
+  "t": "Agora: passear.",
+  "q": "lume",
+  "d": 1.66
+ },
+ "1c1c4612d75593a7": {
+  "f": "v/1c1c4612d75593a7.mp3",
+  "t": "Onde",
+  "q": "lume",
+  "d": 1.35
+ },
+ "1c4d552a7bc66665": {
+  "f": "v/1c4d552a7bc66665.mp3",
+  "t": "Meu Tesouro",
+  "q": "lume",
+  "d": 1.43
+ },
+ "1d8728614ab4272e": {
+  "f": "v/1d8728614ab4272e.mp3",
+  "t": "Padaria",
+  "q": "lume",
+  "d": 1.25
+ },
+ "1e2edbc3aa7b9dc6": {
+  "f": "v/1e2edbc3aa7b9dc6.mp3",
+  "t": "Tênis",
+  "q": "lume",
+  "d": 1.24
+ },
+ "1ee992ffb4498c07": {
+  "f": "v/1ee992ffb4498c07.mp3",
+  "t": "Molhar as mãos",
+  "q": "lume",
+  "d": 1.63
+ },
+ "2003eea4ee8c21e1": {
+  "f": "v/2003eea4ee8c21e1.mp3",
+  "t": "Depois, posso jogar de novo ou escolher outra brincadeira.",
+  "q": "lume",
+  "d": 3.88
  },
  "2148cd5b340abbac": {
   "f": "v/2148cd5b340abbac.mp3",
@@ -11,11 +245,131 @@
   "q": "lume",
   "d": 2.37
  },
+ "21ef76ebacb870db": {
+  "f": "v/21ef76ebacb870db.mp3",
+  "t": "Eu quero outra coisa.",
+  "q": "lume",
+  "d": 1.71
+ },
+ "234e90d746b26db5": {
+  "f": "v/234e90d746b26db5.mp3",
+  "t": "Eu estou triste.",
+  "q": "lume",
+  "d": 1.51
+ },
+ "24beabfb23372541": {
+  "f": "v/24beabfb23372541.mp3",
+  "t": "Fruta",
+  "q": "lume",
+  "d": 1.28
+ },
+ "25513231fd8b32db": {
+  "f": "v/25513231fd8b32db.mp3",
+  "t": "Na sala de espera tem cadeiras e brinquedos. Às vezes a espera é longa. Enquanto espero, posso brincar ou pedir uma pausa.",
+  "q": "lume",
+  "d": 9.59
+ },
+ "25f57426fb3a6b0d": {
+  "f": "v/25f57426fb3a6b0d.mp3",
+  "t": "Eu estou assustado.",
+  "q": "lume",
+  "d": 1.72
+ },
+ "260f6d30e31f17fb": {
+  "f": "v/260f6d30e31f17fb.mp3",
+  "t": "Meu Tempo",
+  "q": "lume",
+  "d": 1.34
+ },
  "287b3f9174d01b10": {
   "f": "v/287b3f9174d01b10.mp3",
   "t": "Depois: ir à escola.",
   "q": "lume",
   "d": 2.55
+ },
+ "28afc2006dccd115": {
+  "f": "v/28afc2006dccd115.mp3",
+  "t": "Mudou.",
+  "q": "lume",
+  "d": 1.23
+ },
+ "2a3282a9626bafda": {
+  "f": "v/2a3282a9626bafda.mp3",
+  "t": "Posso pedir ajuda, pedir uma pausa ou olhar a minha rotina.",
+  "q": "lume",
+  "d": 4.29
+ },
+ "2a758743d6c70765": {
+  "f": "v/2a758743d6c70765.mp3",
+  "t": "Clínica",
+  "q": "lume",
+  "d": 1.34
+ },
+ "2e3b6b55139a9514": {
+  "f": "v/2e3b6b55139a9514.mp3",
+  "t": "Boneca",
+  "q": "lume",
+  "d": 1.34
+ },
+ "2e4fdb93569bff31": {
+  "f": "v/2e4fdb93569bff31.mp3",
+  "t": "Bolo",
+  "q": "lume",
+  "d": 1.28
+ },
+ "2e68c0557fc35e78": {
+  "f": "v/2e68c0557fc35e78.mp3",
+  "t": "Bravo",
+  "q": "lume",
+  "d": 1.29
+ },
+ "31b16a7841322c16": {
+  "f": "v/31b16a7841322c16.mp3",
+  "t": "Copo",
+  "q": "lume",
+  "d": 1.26
+ },
+ "31bed7718430d380": {
+  "f": "v/31bed7718430d380.mp3",
+  "t": "Minhas Escolhas",
+  "q": "lume",
+  "d": 1.75
+ },
+ "31c450e4349bd8ec": {
+  "f": "v/31c450e4349bd8ec.mp3",
+  "t": "Pintar",
+  "q": "lume",
+  "d": 1.41
+ },
+ "327525d8ea9cd37f": {
+  "f": "v/327525d8ea9cd37f.mp3",
+  "t": "Dente",
+  "q": "lume",
+  "d": 1.24
+ },
+ "32ac293e73817a9f": {
+  "f": "v/32ac293e73817a9f.mp3",
+  "t": "Não",
+  "q": "lume",
+  "d": 1.21
+ },
+ "33f71269450b76f3": {
+  "f": "v/33f71269450b76f3.mp3",
+  "t": "Irmão",
+  "q": "lume",
+  "d": 1.17
+ },
+ "34bb8cef908f8e31": {
+  "f": "v/34bb8cef908f8e31.mp3",
+  "t": "Agora: tomar café.",
+  "q": "lume",
+  "d": 1.96
+ },
+ "34f932292f4e2bf2": {
+  "f": "v/34f932292f4e2bf2.mp3",
+  "t": "Você",
+  "q": "lume",
+  "d": 1.2
  },
  "35c2a3f91d3bdf53": {
   "f": "v/35c2a3f91d3bdf53.mp3",
@@ -23,17 +377,155 @@
   "q": "lume",
   "d": 1.61
  },
+ "372f05458bdf3506": {
+  "f": "v/372f05458bdf3506.mp3",
+  "t": "Em um jogo, às vezes eu ganho e às vezes outra pessoa ganha.",
+  "q": "lume",
+  "d": 4.08
+ },
+ "3b1f4f7ad444347f": {
+  "f": "v/3b1f4f7ad444347f.mp3",
+  "t": "Quando eu perco, posso ficar triste ou bravo. Tudo bem sentir isso.",
+  "q": "lume",
+  "d": 4.76
+ },
+ "3c1f1c587a749901": {
+  "f": "v/3c1f1c587a749901.mp3",
+  "t": "Eu estou calmo.",
+  "q": "lume",
+  "d": 1.42
+ },
+ "3ffd8a0c81f19a18": {
+  "f": "v/3ffd8a0c81f19a18.mp3",
+  "t": "Ouvido",
+  "q": "lume",
+  "d": 1.37
+ },
+ "43c4d40f62db14b6": {
+  "f": "v/43c4d40f62db14b6.mp3",
+  "t": "Eu escolho massinha.",
+  "q": "lume",
+  "d": 1.63
+ },
+ "4459f5401871f7a4": {
+  "f": "v/4459f5401871f7a4.mp3",
+  "t": "Banana",
+  "q": "lume",
+  "d": 1.43
+ },
+ "47787f1631ada5c1": {
+  "f": "v/47787f1631ada5c1.mp3",
+  "t": "Quero trocar.",
+  "q": "lume",
+  "d": 1.3
+ },
+ "47dab3a8db6255c2": {
+  "f": "v/47dab3a8db6255c2.mp3",
+  "t": "Escorregador",
+  "q": "lume",
+  "d": 1.57
+ },
+ "4b91d9123dcc4d41": {
+  "f": "v/4b91d9123dcc4d41.mp3",
+  "t": "Feito.",
+  "q": "lume",
+  "d": 1.16
+ },
+ "4bb7f5e98086e34e": {
+  "f": "v/4bb7f5e98086e34e.mp3",
+  "t": "Camiseta",
+  "q": "lume",
+  "d": 1.41
+ },
+ "4bdb095731f64629": {
+  "f": "v/4bdb095731f64629.mp3",
+  "t": "Médico",
+  "q": "lume",
+  "d": 1.29
+ },
+ "4c75cbf7be255c16": {
+  "f": "v/4c75cbf7be255c16.mp3",
+  "t": "Eu",
+  "q": "lume",
+  "d": 1.07
+ },
+ "4c7f31d2eba4684a": {
+  "f": "v/4c7f31d2eba4684a.mp3",
+  "t": "Escovar",
+  "q": "lume",
+  "d": 1.39
+ },
  "4ca23c7728f97556": {
   "f": "v/4ca23c7728f97556.mp3",
   "t": "Primeiro: brincar.",
   "q": "lume",
   "d": 1.83
  },
+ "4e04e1255d025601": {
+  "f": "v/4e04e1255d025601.mp3",
+  "t": "Cansado",
+  "q": "lume",
+  "d": 1.27
+ },
  "516f5c3758b15b23": {
   "f": "v/516f5c3758b15b23.mp3",
   "t": "Primeiro: ir à escola.",
   "q": "lume",
   "d": 2.09
+ },
+ "5195335ca7071208": {
+  "f": "v/5195335ca7071208.mp3",
+  "t": "Menos barulho",
+  "q": "lume",
+  "d": 1.46
+ },
+ "52fcdb78e9205558": {
+  "f": "v/52fcdb78e9205558.mp3",
+  "t": "De novo",
+  "q": "lume",
+  "d": 1.28
+ },
+ "532c152ff5ba1518": {
+  "f": "v/532c152ff5ba1518.mp3",
+  "t": "Maçã",
+  "q": "lume",
+  "d": 1.39
+ },
+ "53f4348cf405fde5": {
+  "f": "v/53f4348cf405fde5.mp3",
+  "t": "Vitamina",
+  "q": "lume",
+  "d": 1.29
+ },
+ "57b594ae41587a66": {
+  "f": "v/57b594ae41587a66.mp3",
+  "t": "Massinha",
+  "q": "lume",
+  "d": 1.43
+ },
+ "57ca5a415f81afd6": {
+  "f": "v/57ca5a415f81afd6.mp3",
+  "t": "Calor",
+  "q": "lume",
+  "d": 1.31
+ },
+ "57d4f57aa37d039d": {
+  "f": "v/57d4f57aa37d039d.mp3",
+  "t": "Olha",
+  "q": "lume",
+  "d": 1.39
+ },
+ "58995679b8712ec7": {
+  "f": "v/58995679b8712ec7.mp3",
+  "t": "Por favor",
+  "q": "lume",
+  "d": 1.16
+ },
+ "614f37f67b37ff71": {
+  "f": "v/614f37f67b37ff71.mp3",
+  "t": "Livro",
+  "q": "lume",
+  "d": 1.43
  },
  "6430acb81ebe3846": {
   "f": "v/6430acb81ebe3846.mp3",
@@ -47,11 +539,119 @@
   "q": "lume",
   "d": 1.7
  },
+ "64dd31f89556da3c": {
+  "f": "v/64dd31f89556da3c.mp3",
+  "t": "Eu escolho desenhar.",
+  "q": "lume",
+  "d": 1.74
+ },
+ "64f451494892e6bd": {
+  "f": "v/64f451494892e6bd.mp3",
+  "t": "Agora: acordar.",
+  "q": "lume",
+  "d": 1.65
+ },
+ "65460e398ce21fba": {
+  "f": "v/65460e398ce21fba.mp3",
+  "t": "Passar sabão",
+  "q": "lume",
+  "d": 1.53
+ },
+ "66c27c2d81b10568": {
+  "f": "v/66c27c2d81b10568.mp3",
+  "t": "Arroz",
+  "q": "lume",
+  "d": 1.29
+ },
+ "69c387826f6b3540": {
+  "f": "v/69c387826f6b3540.mp3",
+  "t": "Queijo",
+  "q": "lume",
+  "d": 1.08
+ },
+ "6b1f984e66483753": {
+  "f": "v/6b1f984e66483753.mp3",
+  "t": "Tablet",
+  "q": "lume",
+  "d": 1.26
+ },
+ "6b531e83b775c0f4": {
+  "f": "v/6b531e83b775c0f4.mp3",
+  "t": "Barriga",
+  "q": "lume",
+  "d": 1.34
+ },
+ "6b73e11d12ced737": {
+  "f": "v/6b73e11d12ced737.mp3",
+  "t": "Quarto",
+  "q": "lume",
+  "d": 1.24
+ },
+ "6c71125f61940017": {
+  "f": "v/6c71125f61940017.mp3",
+  "t": "Blocos",
+  "q": "lume",
+  "d": 1.11
+ },
  "6d731dd6e2193c13": {
   "f": "v/6d731dd6e2193c13.mp3",
   "t": "Primeiro: lanchar.",
   "q": "lume",
   "d": 1.74
+ },
+ "6e20497f734cf18a": {
+  "f": "v/6e20497f734cf18a.mp3",
+  "t": "A médica pode escutar o meu coração. O aparelho é gelado.",
+  "q": "lume",
+  "d": 4.71
+ },
+ "6ed0f95fdfeae135": {
+  "f": "v/6ed0f95fdfeae135.mp3",
+  "t": "Tia",
+  "q": "lume",
+  "d": 1.27
+ },
+ "6f269cf3f4401178": {
+  "f": "v/6f269cf3f4401178.mp3",
+  "t": "Carrinho",
+  "q": "lume",
+  "d": 1.58
+ },
+ "71b5c7e3be53c676": {
+  "f": "v/71b5c7e3be53c676.mp3",
+  "t": "Carne",
+  "q": "lume",
+  "d": 1.32
+ },
+ "72b1966cda59fc90": {
+  "f": "v/72b1966cda59fc90.mp3",
+  "t": "Caminhar",
+  "q": "lume",
+  "d": 1.12
+ },
+ "753a68a223dabe83": {
+  "f": "v/753a68a223dabe83.mp3",
+  "t": "Escola",
+  "q": "lume",
+  "d": 1.34
+ },
+ "758b6d51e00e9613": {
+  "f": "v/758b6d51e00e9613.mp3",
+  "t": "Eu estou bravo.",
+  "q": "lume",
+  "d": 1.45
+ },
+ "77714f9809ce6164": {
+  "f": "v/77714f9809ce6164.mp3",
+  "t": "Garrafa",
+  "q": "lume",
+  "d": 1.34
+ },
+ "77a8833cf7d9537a": {
+  "f": "v/77a8833cf7d9537a.mp3",
+  "t": "Acabou",
+  "q": "lume",
+  "d": 1.33
  },
  "784874f355712a75": {
   "f": "v/784874f355712a75.mp3",
@@ -59,17 +659,137 @@
   "q": "lume",
   "d": 2.68
  },
+ "7853db604702642f": {
+  "f": "v/7853db604702642f.mp3",
+  "t": "Parque",
+  "q": "lume",
+  "d": 1.38
+ },
+ "790b13f8b3f819f5": {
+  "f": "v/790b13f8b3f819f5.mp3",
+  "t": "Chamar um adulto",
+  "q": "lume",
+  "d": 1.53
+ },
+ "7923ff966100c612": {
+  "f": "v/7923ff966100c612.mp3",
+  "t": "Enxaguar",
+  "q": "lume",
+  "d": 1.3
+ },
  "7a36b31ba4acec0f": {
   "f": "v/7a36b31ba4acec0f.mp3",
   "t": "Primeiro: acordar.",
   "q": "lume",
   "d": 1.86
  },
+ "7d4671b5f18e8dc4": {
+  "f": "v/7d4671b5f18e8dc4.mp3",
+  "t": "Chá",
+  "q": "lume",
+  "d": 1.26
+ },
+ "7dc9c00ceac2e716": {
+  "f": "v/7dc9c00ceac2e716.mp3",
+  "t": "Eu não quero.",
+  "q": "lume",
+  "d": 1.39
+ },
+ "8306930684d5a510": {
+  "f": "v/8306930684d5a510.mp3",
+  "t": "Restaurante",
+  "q": "lume",
+  "d": 1.53
+ },
+ "8507284ef429f923": {
+  "f": "v/8507284ef429f923.mp3",
+  "t": "Surpreso",
+  "q": "lume",
+  "d": 1.25
+ },
+ "851ba3ec5e70f678": {
+  "f": "v/851ba3ec5e70f678.mp3",
+  "t": "Balanço",
+  "q": "lume",
+  "d": 1.29
+ },
+ "8537bdca1832ac45": {
+  "f": "v/8537bdca1832ac45.mp3",
+  "t": "Videogame",
+  "q": "lume",
+  "d": 1.38
+ },
  "8625752328a4c8be": {
   "f": "v/8625752328a4c8be.mp3",
   "t": "Primeiro: tomar café.",
   "q": "lume",
-  "d": 2
+  "d": 2.0
+ },
+ "87ef5c9a8ad2d13a": {
+  "f": "v/87ef5c9a8ad2d13a.mp3",
+  "t": "Cozinha",
+  "q": "lume",
+  "d": 1.45
+ },
+ "8924e8b27d77fc66": {
+  "f": "v/8924e8b27d77fc66.mp3",
+  "t": "Mãe",
+  "q": "lume",
+  "d": 1.25
+ },
+ "8d8beb2e8cba509d": {
+  "f": "v/8d8beb2e8cba509d.mp3",
+  "t": "Avó",
+  "q": "lume",
+  "d": 1.14
+ },
+ "8f2931dd3831b74f": {
+  "f": "v/8f2931dd3831b74f.mp3",
+  "t": "Música",
+  "q": "lume",
+  "d": 1.31
+ },
+ "8f2aa594beaa9456": {
+  "f": "v/8f2aa594beaa9456.mp3",
+  "t": "Falta pouco.",
+  "q": "lume",
+  "d": 1.39
+ },
+ "9265db77b9bd79c0": {
+  "f": "v/9265db77b9bd79c0.mp3",
+  "t": "Dor",
+  "q": "lume",
+  "d": 1.27
+ },
+ "93dceaf3b8ed7efc": {
+  "f": "v/93dceaf3b8ed7efc.mp3",
+  "t": "Eu gosto de jogar com outras pessoas.",
+  "q": "lume",
+  "d": 2.66
+ },
+ "93de04e53ed12938": {
+  "f": "v/93de04e53ed12938.mp3",
+  "t": "Agora: escovar os dentes.",
+  "q": "lume",
+  "d": 2.29
+ },
+ "94b38a3a9fc97ad8": {
+  "f": "v/94b38a3a9fc97ad8.mp3",
+  "t": "Professor",
+  "q": "lume",
+  "d": 1.41
+ },
+ "95898de0e65f0461": {
+  "f": "v/95898de0e65f0461.mp3",
+  "t": "Eu estou cansado.",
+  "q": "lume",
+  "d": 1.73
+ },
+ "95e49da4755f6ced": {
+  "f": "v/95e49da4755f6ced.mp3",
+  "t": "Bola",
+  "q": "lume",
+  "d": 1.39
  },
  "963d5d2e7c6eb124": {
   "f": "v/963d5d2e7c6eb124.mp3",
@@ -77,11 +797,83 @@
   "q": "lume",
   "d": 1.98
  },
+ "96e4781245487864": {
+  "f": "v/96e4781245487864.mp3",
+  "t": "Cuidador",
+  "q": "lume",
+  "d": 1.35
+ },
+ "9842cc087ffb9127": {
+  "f": "v/9842cc087ffb9127.mp3",
+  "t": "Obrigado",
+  "q": "lume",
+  "d": 1.37
+ },
+ "992dd0ad184e2194": {
+  "f": "v/992dd0ad184e2194.mp3",
+  "t": "Agora: ir à escola.",
+  "q": "lume",
+  "d": 1.86
+ },
+ "9a5927f5f67ee305": {
+  "f": "v/9a5927f5f67ee305.mp3",
+  "t": "Quem",
+  "q": "lume",
+  "d": 1.35
+ },
+ "9ab26f8b57d7e3b8": {
+  "f": "v/9ab26f8b57d7e3b8.mp3",
+  "t": "Biscoito",
+  "q": "lume",
+  "d": 1.24
+ },
  "9d2a979eaa5862d6": {
   "f": "v/9d2a979eaa5862d6.mp3",
   "t": "Depois: dormir.",
   "q": "lume",
   "d": 2.08
+ },
+ "9e26ec1cf09bc25f": {
+  "f": "v/9e26ec1cf09bc25f.mp3",
+  "t": "Eu escolho bola.",
+  "q": "lume",
+  "d": 1.65
+ },
+ "a022a0ded2e2cfb4": {
+  "f": "v/a022a0ded2e2cfb4.mp3",
+  "t": "Fazer uma pausa",
+  "q": "lume",
+  "d": 1.63
+ },
+ "a0ba653759000476": {
+  "f": "v/a0ba653759000476.mp3",
+  "t": "Pôr a pasta na escova",
+  "q": "lume",
+  "d": 1.86
+ },
+ "a139622014f18365": {
+  "f": "v/a139622014f18365.mp3",
+  "t": "Não sei",
+  "q": "lume",
+  "d": 1.33
+ },
+ "a2b647ee4a8f70ec": {
+  "f": "v/a2b647ee4a8f70ec.mp3",
+  "t": "Amigo",
+  "q": "lume",
+  "d": 1.25
+ },
+ "a41eea44f170d635": {
+  "f": "v/a41eea44f170d635.mp3",
+  "t": "Feliz",
+  "q": "lume",
+  "d": 1.36
+ },
+ "a42310724fa025d4": {
+  "f": "v/a42310724fa025d4.mp3",
+  "t": "Frio",
+  "q": "lume",
+  "d": 1.16
  },
  "a469e1385a7975df": {
   "f": "v/a469e1385a7975df.mp3",
@@ -89,11 +881,125 @@
   "q": "lume",
   "d": 1.95
  },
+ "a4b928448608156d": {
+  "f": "v/a4b928448608156d.mp3",
+  "t": "Pão",
+  "q": "lume",
+  "d": 1.13
+ },
+ "a76aff7bf44e42fa": {
+  "f": "v/a76aff7bf44e42fa.mp3",
+  "t": "Comida",
+  "q": "lume",
+  "d": 1.36
+ },
+ "a80b590e14c079c6": {
+  "f": "v/a80b590e14c079c6.mp3",
+  "t": "Legal",
+  "q": "lume",
+  "d": 1.39
+ },
+ "a8897a3a5cacd26b": {
+  "f": "v/a8897a3a5cacd26b.mp3",
+  "t": "Família",
+  "q": "lume",
+  "d": 1.5
+ },
+ "a9a045a7e4a0f89e": {
+  "f": "v/a9a045a7e4a0f89e.mp3",
+  "t": "Macarrão",
+  "q": "lume",
+  "d": 1.26
+ },
+ "a9fd8159702cd585": {
+  "f": "v/a9fd8159702cd585.mp3",
+  "t": "Como Estou",
+  "q": "lume",
+  "d": 1.35
+ },
+ "aa68de6141da6e3d": {
+  "f": "v/aa68de6141da6e3d.mp3",
+  "t": "Refrigerante",
+  "q": "lume",
+  "d": 1.63
+ },
+ "aa96b7fe2d9a39dd": {
+  "f": "v/aa96b7fe2d9a39dd.mp3",
+  "t": "Suco",
+  "q": "lume",
+  "d": 1.25
+ },
+ "ab400b429b6014af": {
+  "f": "v/ab400b429b6014af.mp3",
+  "t": "Carro",
+  "q": "lume",
+  "d": 1.39
+ },
+ "ab6726014cda6922": {
+  "f": "v/ab6726014cda6922.mp3",
+  "t": "Eu estou agitado.",
+  "q": "lume",
+  "d": 1.72
+ },
+ "abda97156e86fbe4": {
+  "f": "v/abda97156e86fbe4.mp3",
+  "t": "O quê",
+  "q": "lume",
+  "d": 1.34
+ },
+ "ac1a5ae1a296d7d6": {
+  "f": "v/ac1a5ae1a296d7d6.mp3",
+  "t": "Peixe",
+  "q": "lume",
+  "d": 1.3
+ },
  "adb905a76efa38d7": {
   "f": "v/adb905a76efa38d7.mp3",
   "t": "Depois: tomar café.",
   "q": "lume",
   "d": 1.86
+ },
+ "ae25143ac42bd833": {
+  "f": "v/ae25143ac42bd833.mp3",
+  "t": "Acabou o tempo.",
+  "q": "lume",
+  "d": 1.52
+ },
+ "af32163ddfb60a32": {
+  "f": "v/af32163ddfb60a32.mp3",
+  "t": "Casinha",
+  "q": "lume",
+  "d": 1.41
+ },
+ "b04515c3ed33540a": {
+  "f": "v/b04515c3ed33540a.mp3",
+  "t": "Com medo",
+  "q": "lume",
+  "d": 1.43
+ },
+ "b11a2d28b4269a78": {
+  "f": "v/b11a2d28b4269a78.mp3",
+  "t": "Eu escolho blocos.",
+  "q": "lume",
+  "d": 1.77
+ },
+ "b21a1d9d22bb5393": {
+  "f": "v/b21a1d9d22bb5393.mp3",
+  "t": "Abrir a torneira",
+  "q": "lume",
+  "d": 1.71
+ },
+ "b3e5503ca1699889": {
+  "f": "v/b3e5503ca1699889.mp3",
+  "t": "Pausa",
+  "q": "lume",
+  "d": 1.26
+ },
+ "b6b4ded5bbbfa9ae": {
+  "f": "v/b6b4ded5bbbfa9ae.mp3",
+  "t": "Quero",
+  "q": "lume",
+  "d": 1.44
  },
  "b829d561fb90acd2": {
   "f": "v/b829d561fb90acd2.mp3",
@@ -101,10 +1007,316 @@
   "q": "lume",
   "d": 1.66
  },
+ "b9e072f19de6993a": {
+  "f": "v/b9e072f19de6993a.mp3",
+  "t": "Agora: lanchar.",
+  "q": "lume",
+  "d": 1.71
+ },
+ "bab3a2396aff39c6": {
+  "f": "v/bab3a2396aff39c6.mp3",
+  "t": "Farmácia",
+  "q": "lume",
+  "d": 1.4
+ },
+ "baddea420b45e8d7": {
+  "f": "v/baddea420b45e8d7.mp3",
+  "t": "Água",
+  "q": "lume",
+  "d": 1.35
+ },
+ "bc46305d20e00979": {
+  "f": "v/bc46305d20e00979.mp3",
+  "t": "Cabeça",
+  "q": "lume",
+  "d": 1.38
+ },
+ "bcb060086d0be4b5": {
+  "f": "v/bcb060086d0be4b5.mp3",
+  "t": "Salada",
+  "q": "lume",
+  "d": 1.34
+ },
+ "bed0472648af2e12": {
+  "f": "v/bed0472648af2e12.mp3",
+  "t": "Avô",
+  "q": "lume",
+  "d": 1.18
+ },
+ "bedda5522b748875": {
+  "f": "v/bedda5522b748875.mp3",
+  "t": "Eu estou feliz.",
+  "q": "lume",
+  "d": 1.76
+ },
+ "bff1bd5bd8bdfd03": {
+  "f": "v/bff1bd5bd8bdfd03.mp3",
+  "t": "Salgadinho",
+  "q": "lume",
+  "d": 1.58
+ },
+ "c1716fa03042a775": {
+  "f": "v/c1716fa03042a775.mp3",
+  "t": "Sala",
+  "q": "lume",
+  "d": 1.39
+ },
+ "c1876c661b0bbf2f": {
+  "f": "v/c1876c661b0bbf2f.mp3",
+  "t": "A médica pode olhar a minha boca com uma luzinha.",
+  "q": "lume",
+  "d": 3.71
+ },
+ "c4cf0f49bbd05013": {
+  "f": "v/c4cf0f49bbd05013.mp3",
+  "t": "Psicóloga",
+  "q": "lume",
+  "d": 1.4
+ },
+ "c5d57be9568569be": {
+  "f": "v/c5d57be9568569be.mp3",
+  "t": "Eu quero mais tempo.",
+  "q": "lume",
+  "d": 1.75
+ },
+ "c619e523fa3769f3": {
+  "f": "v/c619e523fa3769f3.mp3",
+  "t": "Consultório",
+  "q": "lume",
+  "d": 1.37
+ },
+ "c685b4e96b70a763": {
+  "f": "v/c685b4e96b70a763.mp3",
+  "t": "Machucado",
+  "q": "lume",
+  "d": 1.33
+ },
+ "c7464da5b944e625": {
+  "f": "v/c7464da5b944e625.mp3",
+  "t": "Eu não sei como estou.",
+  "q": "lume",
+  "d": 1.71
+ },
+ "c7f7ba3bdd544039": {
+  "f": "v/c7f7ba3bdd544039.mp3",
+  "t": "Posso respirar devagar, pedir uma pausa ou dizer como estou.",
+  "q": "lume",
+  "d": 4.41
+ },
+ "c80f3461bda90e59": {
+  "f": "v/c80f3461bda90e59.mp3",
+  "t": "Pare",
+  "q": "lume",
+  "d": 1.34
+ },
+ "c98b894163c9e07a": {
+  "f": "v/c98b894163c9e07a.mp3",
+  "t": "Mais",
+  "q": "lume",
+  "d": 1.35
+ },
+ "cb5700866451dd45": {
+  "f": "v/cb5700866451dd45.mp3",
+  "t": "Um adulto pode me mostrar o que vai acontecer agora.",
+  "q": "lume",
+  "d": 3.89
+ },
+ "cc7fedebf929764c": {
+  "f": "v/cc7fedebf929764c.mp3",
+  "t": "Feijão",
+  "q": "lume",
+  "d": 1.3
+ },
+ "cdf93f99c5b8c6fa": {
+  "f": "v/cdf93f99c5b8c6fa.mp3",
+  "t": "Leite",
+  "q": "lume",
+  "d": 1.44
+ },
+ "ceeec37715cef52c": {
+  "f": "v/ceeec37715cef52c.mp3",
+  "t": "Agitado",
+  "q": "lume",
+  "d": 1.42
+ },
+ "d006c3f5fbefbb77": {
+  "f": "v/d006c3f5fbefbb77.mp3",
+  "t": "Agora: tomar banho.",
+  "q": "lume",
+  "d": 1.76
+ },
+ "d0248ee786d37655": {
+  "f": "v/d0248ee786d37655.mp3",
+  "t": "Sede",
+  "q": "lume",
+  "d": 1.3
+ },
+ "d0dd5dcaef4c6415": {
+  "f": "v/d0dd5dcaef4c6415.mp3",
+  "t": "Às vezes o plano muda.",
+  "q": "lume",
+  "d": 1.88
+ },
+ "d25a6f99eb4a305d": {
+  "f": "v/d25a6f99eb4a305d.mp3",
+  "t": "Sono",
+  "q": "lume",
+  "d": 1.21
+ },
+ "d35f111f2053df11": {
+  "f": "v/d35f111f2053df11.mp3",
+  "t": "Se eu ficar com medo, posso segurar a mão do adulto e respirar devagar. Tudo bem sentir medo.",
+  "q": "lume",
+  "d": 6.73
+ },
+ "d4ddee6c596be8ba": {
+  "f": "v/d4ddee6c596be8ba.mp3",
+  "t": "Brincar",
+  "q": "lume",
+  "d": 1.29
+ },
+ "d51e0ca9c7a32749": {
+  "f": "v/d51e0ca9c7a32749.mp3",
+  "t": "Uma coisa que eu esperava pode não acontecer agora.",
+  "q": "lume",
+  "d": 3.98
+ },
+ "d7631f33452bb4f3": {
+  "f": "v/d7631f33452bb4f3.mp3",
+  "t": "Não quero",
+  "q": "lume",
+  "d": 1.44
+ },
+ "d870db4f5783d91e": {
+  "f": "v/d870db4f5783d91e.mp3",
+  "t": "Quando o plano muda, posso ficar triste ou bravo. Tudo bem sentir isso.",
+  "q": "lume",
+  "d": 5.52
+ },
+ "dd97827d60c1606f": {
+  "f": "v/dd97827d60c1606f.mp3",
+  "t": "Banheiro",
+  "q": "lume",
+  "d": 1.32
+ },
+ "de6ee33e5e672ae3": {
+  "f": "v/de6ee33e5e672ae3.mp3",
+  "t": "Eu Preciso",
+  "q": "lume",
+  "d": 1.47
+ },
  "dee754597b18da70": {
   "f": "v/dee754597b18da70.mp3",
   "t": "Primeiro: escovar os dentes.",
   "q": "lume",
   "d": 2.3
+ },
+ "e31a07ebbe409648": {
+  "f": "v/e31a07ebbe409648.mp3",
+  "t": "Primeiro: passear.",
+  "q": "lume",
+  "d": 1.63
+ },
+ "e57b6cdfce7dccda": {
+  "f": "v/e57b6cdfce7dccda.mp3",
+  "t": "Batata",
+  "q": "lume",
+  "d": 1.43
+ },
+ "e57f2ed7695672c3": {
+  "f": "v/e57f2ed7695672c3.mp3",
+  "t": "Triste",
+  "q": "lume",
+  "d": 1.11
+ },
+ "e6840cfef7124991": {
+  "f": "v/e6840cfef7124991.mp3",
+  "t": "Envergonhado",
+  "q": "lume",
+  "d": 1.5
+ },
+ "e8c6499a16fcc824": {
+  "f": "v/e8c6499a16fcc824.mp3",
+  "t": "Ovo",
+  "q": "lume",
+  "d": 1.21
+ },
+ "eb9711636e935dd4": {
+  "f": "v/eb9711636e935dd4.mp3",
+  "t": "Cuspir",
+  "q": "lume",
+  "d": 1.27
+ },
+ "edd2213a4b6e1bef": {
+  "f": "v/edd2213a4b6e1bef.mp3",
+  "t": "Casa",
+  "q": "lume",
+  "d": 1.36
+ },
+ "ef89a66fc0fd4646": {
+  "f": "v/ef89a66fc0fd4646.mp3",
+  "t": "Minha Voz",
+  "q": "lume",
+  "d": 1.42
+ },
+ "f1a85e08edbc7464": {
+  "f": "v/f1a85e08edbc7464.mp3",
+  "t": "Mão",
+  "q": "lume",
+  "d": 1.25
+ },
+ "f583689fa85cf811": {
+  "f": "v/f583689fa85cf811.mp3",
+  "t": "Animado",
+  "q": "lume",
+  "d": 1.33
+ },
+ "f8e6e6290f9c7ab4": {
+  "f": "v/f8e6e6290f9c7ab4.mp3",
+  "t": "Preocupado",
+  "q": "lume",
+  "d": 1.43
+ },
+ "f91c1e190f537583": {
+  "f": "v/f91c1e190f537583.mp3",
+  "t": "Rua",
+  "q": "lume",
+  "d": 1.21
+ },
+ "fa1bcc143a0a603f": {
+  "f": "v/fa1bcc143a0a603f.mp3",
+  "t": "Apertar",
+  "q": "lume",
+  "d": 1.27
+ },
+ "fc66a57329a1e54e": {
+  "f": "v/fc66a57329a1e54e.mp3",
+  "t": "Agora: dormir.",
+  "q": "lume",
+  "d": 1.43
+ },
+ "fcb2189e69fe8aaf": {
+  "f": "v/fcb2189e69fe8aaf.mp3",
+  "t": "Depois: passear.",
+  "q": "lume",
+  "d": 1.53
+ },
+ "fdd35f30cc45ac01": {
+  "f": "v/fdd35f30cc45ac01.mp3",
+  "t": "Amiga",
+  "q": "lume",
+  "d": 1.35
+ },
+ "fe0be6aa703760ed": {
+  "f": "v/fe0be6aa703760ed.mp3",
+  "t": "Mais tempo",
+  "q": "lume",
+  "d": 1.48
+ },
+ "ffc999c228830104": {
+  "f": "v/ffc999c228830104.mp3",
+  "t": "Professora",
+  "q": "lume",
+  "d": 1.44
  }
 }

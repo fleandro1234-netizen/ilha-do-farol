@@ -3,11 +3,12 @@
 texto ENVIADO à voz; as palavras e a legenda não mudam) e fica com a primeira que a transcrição cuidadosa aprova.
 Imprime o ajuste vencedor, para ele entrar em AJUSTE_POR_FALA / TEXTO_PARA_VOZ do gravar_eleven.py."""
 import json
+import os
 import sys
 import wave
 from pathlib import Path
 
-sys.path.insert(0, "C:/eleven")
+sys.path.insert(0, os.environ["ELEVEN_DIR"])  # pasta do eleven_tts.py, só nesta máquina, fora do repositório
 sys.path.insert(0, str(Path(__file__).parent))
 import eleven_tts  # noqa: E402
 import gravar_eleven as g  # noqa: E402

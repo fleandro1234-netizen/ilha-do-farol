@@ -24,7 +24,7 @@ Rodar numa pasta de caminho curto e sem acento (por exemplo `C:\voz\ilha`), com 
 Ajustes desta voz: velocidade 0,75 (na velocidade natural ela fala 3,3 palavras por segundo e emenda as frases).
 A marca de pausa do ElevenLabs (`<break>`) não serve com ela: a voz inventa som e palavra no lugar da pausa.
 
-A chave da API **não fica aqui**: o script lê `C:\eleven\chave.txt` pelo `eleven_tts.py` daquela pasta.
+A chave da API **não fica aqui**: quem a lê é o `eleven_tts.py`, numa pasta só desta máquina, fora do repositório (o caminho dela vai na variável `ELEVEN_DIR`).
 
 ## Por que a voz é achada pelo texto
 

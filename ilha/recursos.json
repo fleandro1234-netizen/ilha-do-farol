@@ -1,33 +1,361 @@
 {
- "versao": "765b18b8234b",
+ "versao": "f29e5a471ba1",
  "arquivos": [
   {
    "caminho": "audio/falas.json",
-   "hash": "b6b12c531c34b3bf"
+   "hash": "a40f945ac6769ced"
+  },
+  {
+   "caminho": "audio/v/001b1d8f0ea622b2.mp3",
+   "hash": "2f5dfbb5bfeab17b"
+  },
+  {
+   "caminho": "audio/v/0300884fe0f23fa2.mp3",
+   "hash": "01c5b237ec54b66a"
+  },
+  {
+   "caminho": "audio/v/03114c56156fcbf1.mp3",
+   "hash": "ce2a9c66098074f1"
+  },
+  {
+   "caminho": "audio/v/03cfa3fac915e35c.mp3",
+   "hash": "facddce1836b1b83"
+  },
+  {
+   "caminho": "audio/v/03f7f88e4d0a6890.mp3",
+   "hash": "92ef12f74c83ef3c"
+  },
+  {
+   "caminho": "audio/v/04d742d8b071ba18.mp3",
+   "hash": "d5a76069184f0af7"
+  },
+  {
+   "caminho": "audio/v/0587a9f3fef80f97.mp3",
+   "hash": "e399e0ae246898da"
+  },
+  {
+   "caminho": "audio/v/06741c862c718010.mp3",
+   "hash": "aa676a3940097803"
+  },
+  {
+   "caminho": "audio/v/0676655e77f1d72d.mp3",
+   "hash": "9310244b24a4cc35"
+  },
+  {
+   "caminho": "audio/v/06cec49fc662da13.mp3",
+   "hash": "19753e41dbcd3402"
+  },
+  {
+   "caminho": "audio/v/07042226cf997423.mp3",
+   "hash": "9b39bbbe4b757f9e"
+  },
+  {
+   "caminho": "audio/v/070d2ca117042c70.mp3",
+   "hash": "f86c6c2b8dc3d21d"
+  },
+  {
+   "caminho": "audio/v/07c6afdce5ef8e78.mp3",
+   "hash": "4395408c7dc6ecc2"
+  },
+  {
+   "caminho": "audio/v/08b2f398fa582376.mp3",
+   "hash": "1167520c0f2b3844"
+  },
+  {
+   "caminho": "audio/v/0a1ab1cf47ace415.mp3",
+   "hash": "07368aefa40ca532"
+  },
+  {
+   "caminho": "audio/v/0a7c56b2f8dad8ab.mp3",
+   "hash": "67abb0d26ea3b3c7"
+  },
+  {
+   "caminho": "audio/v/0a9f6c2c0d0b16c0.mp3",
+   "hash": "6c1004c7af96757e"
+  },
+  {
+   "caminho": "audio/v/0bca70278869fc74.mp3",
+   "hash": "185b26bfa497fb51"
+  },
+  {
+   "caminho": "audio/v/0ca1812c25cdc626.mp3",
+   "hash": "a5020af6662879bf"
+  },
+  {
+   "caminho": "audio/v/0cfc5cc795fbbc62.mp3",
+   "hash": "0aeb8e0b610f5a1b"
+  },
+  {
+   "caminho": "audio/v/0d6f32efd1009f26.mp3",
+   "hash": "c9f6825889476c8f"
+  },
+  {
+   "caminho": "audio/v/0de9b48a25272ff8.mp3",
+   "hash": "9f5f748243a1f53e"
+  },
+  {
+   "caminho": "audio/v/0e489bce4d173855.mp3",
+   "hash": "6466f4396f68e814"
   },
   {
    "caminho": "audio/v/0eb6307ae69630d7.mp3",
    "hash": "5ac5e6e7d37ce97a"
   },
   {
+   "caminho": "audio/v/0f57b9356788b3c6.mp3",
+   "hash": "a59c45eda33050b8"
+  },
+  {
+   "caminho": "audio/v/123892690a30ca56.mp3",
+   "hash": "015476dafaa40713"
+  },
+  {
+   "caminho": "audio/v/1346fc57e2a06fd9.mp3",
+   "hash": "c50296c7bc6c2983"
+  },
+  {
+   "caminho": "audio/v/13a607c3eaec639f.mp3",
+   "hash": "13fa079a767fec25"
+  },
+  {
+   "caminho": "audio/v/13b28be16bfc7cc1.mp3",
+   "hash": "8dc1afed3c085cb5"
+  },
+  {
+   "caminho": "audio/v/14bb14001abc5fcb.mp3",
+   "hash": "967e835f33139039"
+  },
+  {
+   "caminho": "audio/v/15dfed25481b7d30.mp3",
+   "hash": "d473a304a5e45da9"
+  },
+  {
+   "caminho": "audio/v/1718cd34bcdb3a08.mp3",
+   "hash": "2da7191f820ad8cc"
+  },
+  {
+   "caminho": "audio/v/19df19d894a8e297.mp3",
+   "hash": "2baf23d194a5c2c9"
+  },
+  {
+   "caminho": "audio/v/1adef61501c25026.mp3",
+   "hash": "fb712263fef7885d"
+  },
+  {
+   "caminho": "audio/v/1c1c4612d75593a7.mp3",
+   "hash": "b7bc21f01f3c7291"
+  },
+  {
+   "caminho": "audio/v/1c4d552a7bc66665.mp3",
+   "hash": "375b393177693be8"
+  },
+  {
+   "caminho": "audio/v/1d8728614ab4272e.mp3",
+   "hash": "db8ec51b3817f05f"
+  },
+  {
+   "caminho": "audio/v/1e2edbc3aa7b9dc6.mp3",
+   "hash": "851ce4bbc4996a34"
+  },
+  {
+   "caminho": "audio/v/1ee992ffb4498c07.mp3",
+   "hash": "a8d574edc863bcbd"
+  },
+  {
+   "caminho": "audio/v/2003eea4ee8c21e1.mp3",
+   "hash": "897ea4e6738c9437"
+  },
+  {
    "caminho": "audio/v/2148cd5b340abbac.mp3",
    "hash": "99d8ee89f43a234a"
+  },
+  {
+   "caminho": "audio/v/21ef76ebacb870db.mp3",
+   "hash": "e671c7171224602b"
+  },
+  {
+   "caminho": "audio/v/234e90d746b26db5.mp3",
+   "hash": "e4689b5c801a1641"
+  },
+  {
+   "caminho": "audio/v/24beabfb23372541.mp3",
+   "hash": "acc810a741d719a0"
+  },
+  {
+   "caminho": "audio/v/25513231fd8b32db.mp3",
+   "hash": "7d6821068aa50d58"
+  },
+  {
+   "caminho": "audio/v/25f57426fb3a6b0d.mp3",
+   "hash": "0aef422bab16589d"
+  },
+  {
+   "caminho": "audio/v/260f6d30e31f17fb.mp3",
+   "hash": "2ac6db9d77a875d8"
   },
   {
    "caminho": "audio/v/287b3f9174d01b10.mp3",
    "hash": "040e35ed826a139c"
   },
   {
+   "caminho": "audio/v/28afc2006dccd115.mp3",
+   "hash": "03e6efb7d7e4ea70"
+  },
+  {
+   "caminho": "audio/v/2a3282a9626bafda.mp3",
+   "hash": "f3ed2ffb4ad45820"
+  },
+  {
+   "caminho": "audio/v/2a758743d6c70765.mp3",
+   "hash": "173f556753799f5e"
+  },
+  {
+   "caminho": "audio/v/2e3b6b55139a9514.mp3",
+   "hash": "2438e1c41ab4025d"
+  },
+  {
+   "caminho": "audio/v/2e4fdb93569bff31.mp3",
+   "hash": "37e95a471afc98f3"
+  },
+  {
+   "caminho": "audio/v/2e68c0557fc35e78.mp3",
+   "hash": "f58ecb353d231c8a"
+  },
+  {
+   "caminho": "audio/v/31b16a7841322c16.mp3",
+   "hash": "8d697357fd2581a1"
+  },
+  {
+   "caminho": "audio/v/31bed7718430d380.mp3",
+   "hash": "b76d2ab95918b2dd"
+  },
+  {
+   "caminho": "audio/v/31c450e4349bd8ec.mp3",
+   "hash": "c505f501abeecaf7"
+  },
+  {
+   "caminho": "audio/v/327525d8ea9cd37f.mp3",
+   "hash": "93a7cec06f33b86c"
+  },
+  {
+   "caminho": "audio/v/32ac293e73817a9f.mp3",
+   "hash": "1e5f6b6f25c6f04d"
+  },
+  {
+   "caminho": "audio/v/33f71269450b76f3.mp3",
+   "hash": "3005e0dc0973ae94"
+  },
+  {
+   "caminho": "audio/v/34bb8cef908f8e31.mp3",
+   "hash": "0b98d1f684112572"
+  },
+  {
+   "caminho": "audio/v/34f932292f4e2bf2.mp3",
+   "hash": "b60bd03bd2a2a1dc"
+  },
+  {
    "caminho": "audio/v/35c2a3f91d3bdf53.mp3",
    "hash": "8797735e1f07fb10"
+  },
+  {
+   "caminho": "audio/v/372f05458bdf3506.mp3",
+   "hash": "6585ddd6265ffc8c"
+  },
+  {
+   "caminho": "audio/v/3b1f4f7ad444347f.mp3",
+   "hash": "53d38fddaef45dcf"
+  },
+  {
+   "caminho": "audio/v/3c1f1c587a749901.mp3",
+   "hash": "9a137d7eac39e1af"
+  },
+  {
+   "caminho": "audio/v/3ffd8a0c81f19a18.mp3",
+   "hash": "150f71dbe9dd4b84"
+  },
+  {
+   "caminho": "audio/v/43c4d40f62db14b6.mp3",
+   "hash": "9120b344598387a1"
+  },
+  {
+   "caminho": "audio/v/4459f5401871f7a4.mp3",
+   "hash": "45f3e2d0222b219a"
+  },
+  {
+   "caminho": "audio/v/47787f1631ada5c1.mp3",
+   "hash": "fef396887acffddf"
+  },
+  {
+   "caminho": "audio/v/47dab3a8db6255c2.mp3",
+   "hash": "d202b9e416f3bc0c"
+  },
+  {
+   "caminho": "audio/v/4b91d9123dcc4d41.mp3",
+   "hash": "fb1aedc945aac203"
+  },
+  {
+   "caminho": "audio/v/4bb7f5e98086e34e.mp3",
+   "hash": "0c049a9451563762"
+  },
+  {
+   "caminho": "audio/v/4bdb095731f64629.mp3",
+   "hash": "6e02fdfbc4de935f"
+  },
+  {
+   "caminho": "audio/v/4c75cbf7be255c16.mp3",
+   "hash": "87fa7f6234eceb35"
+  },
+  {
+   "caminho": "audio/v/4c7f31d2eba4684a.mp3",
+   "hash": "c56fd55e8a6c4159"
   },
   {
    "caminho": "audio/v/4ca23c7728f97556.mp3",
    "hash": "d3bbdff48a87f60e"
   },
   {
+   "caminho": "audio/v/4e04e1255d025601.mp3",
+   "hash": "5ec35db50e7183e7"
+  },
+  {
    "caminho": "audio/v/516f5c3758b15b23.mp3",
    "hash": "0b0cea395a002fa7"
+  },
+  {
+   "caminho": "audio/v/5195335ca7071208.mp3",
+   "hash": "c7b603bc0a156b31"
+  },
+  {
+   "caminho": "audio/v/52fcdb78e9205558.mp3",
+   "hash": "c50b31fec8bd6692"
+  },
+  {
+   "caminho": "audio/v/532c152ff5ba1518.mp3",
+   "hash": "d03204bbcd95f81c"
+  },
+  {
+   "caminho": "audio/v/53f4348cf405fde5.mp3",
+   "hash": "597cf35fa0c97349"
+  },
+  {
+   "caminho": "audio/v/57b594ae41587a66.mp3",
+   "hash": "f60765bd39c7f516"
+  },
+  {
+   "caminho": "audio/v/57ca5a415f81afd6.mp3",
+   "hash": "67b444c3c3ef3c3d"
+  },
+  {
+   "caminho": "audio/v/57d4f57aa37d039d.mp3",
+   "hash": "aa16b11ac8400253"
+  },
+  {
+   "caminho": "audio/v/58995679b8712ec7.mp3",
+   "hash": "092e384ff63d6e79"
+  },
+  {
+   "caminho": "audio/v/614f37f67b37ff71.mp3",
+   "hash": "b6974bc21103ff65"
   },
   {
    "caminho": "audio/v/6430acb81ebe3846.mp3",
@@ -38,44 +366,524 @@
    "hash": "99ee4bebbd694a81"
   },
   {
+   "caminho": "audio/v/64dd31f89556da3c.mp3",
+   "hash": "464b45aadc42815b"
+  },
+  {
+   "caminho": "audio/v/64f451494892e6bd.mp3",
+   "hash": "24444204961caa95"
+  },
+  {
+   "caminho": "audio/v/65460e398ce21fba.mp3",
+   "hash": "6583ba23e66dabfb"
+  },
+  {
+   "caminho": "audio/v/66c27c2d81b10568.mp3",
+   "hash": "d5d290ee5dc69700"
+  },
+  {
+   "caminho": "audio/v/69c387826f6b3540.mp3",
+   "hash": "9111fd1b65eaca78"
+  },
+  {
+   "caminho": "audio/v/6b1f984e66483753.mp3",
+   "hash": "eb6cdf157096c032"
+  },
+  {
+   "caminho": "audio/v/6b531e83b775c0f4.mp3",
+   "hash": "e930cbd8f4c14e10"
+  },
+  {
+   "caminho": "audio/v/6b73e11d12ced737.mp3",
+   "hash": "15f2f7ded08fc981"
+  },
+  {
+   "caminho": "audio/v/6c71125f61940017.mp3",
+   "hash": "909f8f7f715ab16c"
+  },
+  {
    "caminho": "audio/v/6d731dd6e2193c13.mp3",
    "hash": "2a94d43a0d858cbe"
+  },
+  {
+   "caminho": "audio/v/6e20497f734cf18a.mp3",
+   "hash": "62c7f4f231fc129c"
+  },
+  {
+   "caminho": "audio/v/6ed0f95fdfeae135.mp3",
+   "hash": "b3f10dbf8d27624d"
+  },
+  {
+   "caminho": "audio/v/6f269cf3f4401178.mp3",
+   "hash": "c7536462433d25c9"
+  },
+  {
+   "caminho": "audio/v/71b5c7e3be53c676.mp3",
+   "hash": "54acd25e210b3a16"
+  },
+  {
+   "caminho": "audio/v/72b1966cda59fc90.mp3",
+   "hash": "5622ea024b592890"
+  },
+  {
+   "caminho": "audio/v/753a68a223dabe83.mp3",
+   "hash": "d3470c67b374aedb"
+  },
+  {
+   "caminho": "audio/v/758b6d51e00e9613.mp3",
+   "hash": "80d2f3b234f3c832"
+  },
+  {
+   "caminho": "audio/v/77714f9809ce6164.mp3",
+   "hash": "acd9859d650f5d7e"
+  },
+  {
+   "caminho": "audio/v/77a8833cf7d9537a.mp3",
+   "hash": "7106e44eef300c56"
   },
   {
    "caminho": "audio/v/784874f355712a75.mp3",
    "hash": "0d0660d5a877f7f3"
   },
   {
+   "caminho": "audio/v/7853db604702642f.mp3",
+   "hash": "e75de455057f6c16"
+  },
+  {
+   "caminho": "audio/v/790b13f8b3f819f5.mp3",
+   "hash": "7b35edd325ba451e"
+  },
+  {
+   "caminho": "audio/v/7923ff966100c612.mp3",
+   "hash": "7788ed1ac48d25c5"
+  },
+  {
    "caminho": "audio/v/7a36b31ba4acec0f.mp3",
    "hash": "4567116e704ee4cc"
+  },
+  {
+   "caminho": "audio/v/7d4671b5f18e8dc4.mp3",
+   "hash": "62dd8e5597820537"
+  },
+  {
+   "caminho": "audio/v/7dc9c00ceac2e716.mp3",
+   "hash": "ed0a57cdd7e3c5de"
+  },
+  {
+   "caminho": "audio/v/8306930684d5a510.mp3",
+   "hash": "da04d1b2c49bc417"
+  },
+  {
+   "caminho": "audio/v/8507284ef429f923.mp3",
+   "hash": "4506bc15164bcf3c"
+  },
+  {
+   "caminho": "audio/v/851ba3ec5e70f678.mp3",
+   "hash": "fcb8f915d4cc4fa4"
+  },
+  {
+   "caminho": "audio/v/8537bdca1832ac45.mp3",
+   "hash": "edb39bc066b686ae"
   },
   {
    "caminho": "audio/v/8625752328a4c8be.mp3",
    "hash": "cbc838b6032bbf73"
   },
   {
+   "caminho": "audio/v/87ef5c9a8ad2d13a.mp3",
+   "hash": "ab6f78a040d6f201"
+  },
+  {
+   "caminho": "audio/v/8924e8b27d77fc66.mp3",
+   "hash": "52b583eca6e32895"
+  },
+  {
+   "caminho": "audio/v/8d8beb2e8cba509d.mp3",
+   "hash": "6746f371acb5bddc"
+  },
+  {
+   "caminho": "audio/v/8f2931dd3831b74f.mp3",
+   "hash": "489947bb0d40e66b"
+  },
+  {
+   "caminho": "audio/v/8f2aa594beaa9456.mp3",
+   "hash": "efe70daf9ca99702"
+  },
+  {
+   "caminho": "audio/v/9265db77b9bd79c0.mp3",
+   "hash": "3fdb75cc2bd1902e"
+  },
+  {
+   "caminho": "audio/v/93dceaf3b8ed7efc.mp3",
+   "hash": "7f60da45e3014463"
+  },
+  {
+   "caminho": "audio/v/93de04e53ed12938.mp3",
+   "hash": "77470cb325c60ffc"
+  },
+  {
+   "caminho": "audio/v/94b38a3a9fc97ad8.mp3",
+   "hash": "e5415bb27d77cdc6"
+  },
+  {
+   "caminho": "audio/v/95898de0e65f0461.mp3",
+   "hash": "53f47276ef142c5d"
+  },
+  {
+   "caminho": "audio/v/95e49da4755f6ced.mp3",
+   "hash": "f24a42d4598aaa45"
+  },
+  {
    "caminho": "audio/v/963d5d2e7c6eb124.mp3",
    "hash": "62f7d4eed9bf4096"
+  },
+  {
+   "caminho": "audio/v/96e4781245487864.mp3",
+   "hash": "47dbc948b5ddff79"
+  },
+  {
+   "caminho": "audio/v/9842cc087ffb9127.mp3",
+   "hash": "24e2ff8e9cd1b05e"
+  },
+  {
+   "caminho": "audio/v/992dd0ad184e2194.mp3",
+   "hash": "076a9ec5e108fa10"
+  },
+  {
+   "caminho": "audio/v/9a5927f5f67ee305.mp3",
+   "hash": "88feeba24cea2f1d"
+  },
+  {
+   "caminho": "audio/v/9ab26f8b57d7e3b8.mp3",
+   "hash": "70160b75929de88b"
   },
   {
    "caminho": "audio/v/9d2a979eaa5862d6.mp3",
    "hash": "f147bb9692c3f7cb"
   },
   {
+   "caminho": "audio/v/9e26ec1cf09bc25f.mp3",
+   "hash": "92905cd713b76025"
+  },
+  {
+   "caminho": "audio/v/a022a0ded2e2cfb4.mp3",
+   "hash": "39d7043656a5b18f"
+  },
+  {
+   "caminho": "audio/v/a0ba653759000476.mp3",
+   "hash": "a9ee8831f5bff060"
+  },
+  {
+   "caminho": "audio/v/a139622014f18365.mp3",
+   "hash": "a49232e8d768cb54"
+  },
+  {
+   "caminho": "audio/v/a2b647ee4a8f70ec.mp3",
+   "hash": "eba3ad67c80137af"
+  },
+  {
+   "caminho": "audio/v/a41eea44f170d635.mp3",
+   "hash": "cc72737e438600be"
+  },
+  {
+   "caminho": "audio/v/a42310724fa025d4.mp3",
+   "hash": "01482f8b2b6b5451"
+  },
+  {
    "caminho": "audio/v/a469e1385a7975df.mp3",
    "hash": "6d13b8eb9e7111be"
+  },
+  {
+   "caminho": "audio/v/a4b928448608156d.mp3",
+   "hash": "dc0cfebc9d34916f"
+  },
+  {
+   "caminho": "audio/v/a76aff7bf44e42fa.mp3",
+   "hash": "8e6b381235746c7c"
+  },
+  {
+   "caminho": "audio/v/a80b590e14c079c6.mp3",
+   "hash": "123b6582b6ed1ff6"
+  },
+  {
+   "caminho": "audio/v/a8897a3a5cacd26b.mp3",
+   "hash": "77a95d9f8dd34bea"
+  },
+  {
+   "caminho": "audio/v/a9a045a7e4a0f89e.mp3",
+   "hash": "20dd22c5f6fce922"
+  },
+  {
+   "caminho": "audio/v/a9fd8159702cd585.mp3",
+   "hash": "0b5e8c06461e95b9"
+  },
+  {
+   "caminho": "audio/v/aa68de6141da6e3d.mp3",
+   "hash": "63a72b0c88069358"
+  },
+  {
+   "caminho": "audio/v/aa96b7fe2d9a39dd.mp3",
+   "hash": "8220fc0bf3a11785"
+  },
+  {
+   "caminho": "audio/v/ab400b429b6014af.mp3",
+   "hash": "615ea6490b7413a5"
+  },
+  {
+   "caminho": "audio/v/ab6726014cda6922.mp3",
+   "hash": "16ddcd3ba9739cd6"
+  },
+  {
+   "caminho": "audio/v/abda97156e86fbe4.mp3",
+   "hash": "27247cfef51c4509"
+  },
+  {
+   "caminho": "audio/v/ac1a5ae1a296d7d6.mp3",
+   "hash": "aa3c19e77c860ebe"
   },
   {
    "caminho": "audio/v/adb905a76efa38d7.mp3",
    "hash": "9805908a02e2e84b"
   },
   {
+   "caminho": "audio/v/ae25143ac42bd833.mp3",
+   "hash": "a64b09949cfcbc5e"
+  },
+  {
+   "caminho": "audio/v/af32163ddfb60a32.mp3",
+   "hash": "cdb1c376b4e64bf2"
+  },
+  {
+   "caminho": "audio/v/b04515c3ed33540a.mp3",
+   "hash": "f1ba284ebab55c60"
+  },
+  {
+   "caminho": "audio/v/b11a2d28b4269a78.mp3",
+   "hash": "987d60d6aa66b74a"
+  },
+  {
+   "caminho": "audio/v/b21a1d9d22bb5393.mp3",
+   "hash": "9f308cd9c506cf06"
+  },
+  {
+   "caminho": "audio/v/b3e5503ca1699889.mp3",
+   "hash": "2ee8468fe0f02760"
+  },
+  {
+   "caminho": "audio/v/b6b4ded5bbbfa9ae.mp3",
+   "hash": "b64c894af51ada2a"
+  },
+  {
    "caminho": "audio/v/b829d561fb90acd2.mp3",
    "hash": "4df51847c42c9ae3"
   },
   {
+   "caminho": "audio/v/b9e072f19de6993a.mp3",
+   "hash": "6ded517f8357983b"
+  },
+  {
+   "caminho": "audio/v/bab3a2396aff39c6.mp3",
+   "hash": "6ef0f524fc3960c7"
+  },
+  {
+   "caminho": "audio/v/baddea420b45e8d7.mp3",
+   "hash": "5a8da53a66877e53"
+  },
+  {
+   "caminho": "audio/v/bc46305d20e00979.mp3",
+   "hash": "4b532aceabf43e7c"
+  },
+  {
+   "caminho": "audio/v/bcb060086d0be4b5.mp3",
+   "hash": "225db54bf916bcce"
+  },
+  {
+   "caminho": "audio/v/bed0472648af2e12.mp3",
+   "hash": "11cabcc21a478d58"
+  },
+  {
+   "caminho": "audio/v/bedda5522b748875.mp3",
+   "hash": "cc29606568538a15"
+  },
+  {
+   "caminho": "audio/v/bff1bd5bd8bdfd03.mp3",
+   "hash": "bcd4000c09ba9300"
+  },
+  {
+   "caminho": "audio/v/c1716fa03042a775.mp3",
+   "hash": "a6974e94b2bb740b"
+  },
+  {
+   "caminho": "audio/v/c1876c661b0bbf2f.mp3",
+   "hash": "a80f52c86a0ad14d"
+  },
+  {
+   "caminho": "audio/v/c4cf0f49bbd05013.mp3",
+   "hash": "5e28d9839fff1320"
+  },
+  {
+   "caminho": "audio/v/c5d57be9568569be.mp3",
+   "hash": "b6f445871e9c95fa"
+  },
+  {
+   "caminho": "audio/v/c619e523fa3769f3.mp3",
+   "hash": "230214271d00dfe7"
+  },
+  {
+   "caminho": "audio/v/c685b4e96b70a763.mp3",
+   "hash": "a264b927ed7921de"
+  },
+  {
+   "caminho": "audio/v/c7464da5b944e625.mp3",
+   "hash": "f276d0bb5054576c"
+  },
+  {
+   "caminho": "audio/v/c7f7ba3bdd544039.mp3",
+   "hash": "93aa59217a090052"
+  },
+  {
+   "caminho": "audio/v/c80f3461bda90e59.mp3",
+   "hash": "ce7fadf915de69ab"
+  },
+  {
+   "caminho": "audio/v/c98b894163c9e07a.mp3",
+   "hash": "18a0118d1c6197ce"
+  },
+  {
+   "caminho": "audio/v/cb5700866451dd45.mp3",
+   "hash": "78eb8fd255c942de"
+  },
+  {
+   "caminho": "audio/v/cc7fedebf929764c.mp3",
+   "hash": "dc2a480c69460db5"
+  },
+  {
+   "caminho": "audio/v/cdf93f99c5b8c6fa.mp3",
+   "hash": "93f9115bc9d20af4"
+  },
+  {
+   "caminho": "audio/v/ceeec37715cef52c.mp3",
+   "hash": "7531d148a1578349"
+  },
+  {
+   "caminho": "audio/v/d006c3f5fbefbb77.mp3",
+   "hash": "4b2efdeab555b3ff"
+  },
+  {
+   "caminho": "audio/v/d0248ee786d37655.mp3",
+   "hash": "aa8570ad594b633d"
+  },
+  {
+   "caminho": "audio/v/d0dd5dcaef4c6415.mp3",
+   "hash": "5db0cbdd0f366d0d"
+  },
+  {
+   "caminho": "audio/v/d25a6f99eb4a305d.mp3",
+   "hash": "7682fa6721262d3b"
+  },
+  {
+   "caminho": "audio/v/d35f111f2053df11.mp3",
+   "hash": "a54d048d60382c7a"
+  },
+  {
+   "caminho": "audio/v/d4ddee6c596be8ba.mp3",
+   "hash": "a53dd6c3f0521a77"
+  },
+  {
+   "caminho": "audio/v/d51e0ca9c7a32749.mp3",
+   "hash": "30b93377621d42ef"
+  },
+  {
+   "caminho": "audio/v/d7631f33452bb4f3.mp3",
+   "hash": "b8d76a709bbf3a58"
+  },
+  {
+   "caminho": "audio/v/d870db4f5783d91e.mp3",
+   "hash": "ac79c1a65479a785"
+  },
+  {
+   "caminho": "audio/v/dd97827d60c1606f.mp3",
+   "hash": "05fd3d56541062a2"
+  },
+  {
+   "caminho": "audio/v/de6ee33e5e672ae3.mp3",
+   "hash": "083a3cd6b6714277"
+  },
+  {
    "caminho": "audio/v/dee754597b18da70.mp3",
    "hash": "1336c31e66e149c0"
+  },
+  {
+   "caminho": "audio/v/e31a07ebbe409648.mp3",
+   "hash": "7cbd2db5e6267e69"
+  },
+  {
+   "caminho": "audio/v/e57b6cdfce7dccda.mp3",
+   "hash": "0c983de7ffa93cb0"
+  },
+  {
+   "caminho": "audio/v/e57f2ed7695672c3.mp3",
+   "hash": "794a56f8f36a8f93"
+  },
+  {
+   "caminho": "audio/v/e6840cfef7124991.mp3",
+   "hash": "0d4aa3b45c7744ff"
+  },
+  {
+   "caminho": "audio/v/e8c6499a16fcc824.mp3",
+   "hash": "5a2ea28c2e35fee6"
+  },
+  {
+   "caminho": "audio/v/eb9711636e935dd4.mp3",
+   "hash": "28faba4798718c4b"
+  },
+  {
+   "caminho": "audio/v/edd2213a4b6e1bef.mp3",
+   "hash": "14811dc8ef143929"
+  },
+  {
+   "caminho": "audio/v/ef89a66fc0fd4646.mp3",
+   "hash": "d323ddeb3911cf43"
+  },
+  {
+   "caminho": "audio/v/f1a85e08edbc7464.mp3",
+   "hash": "e426b093ba0a3db1"
+  },
+  {
+   "caminho": "audio/v/f583689fa85cf811.mp3",
+   "hash": "df33cc5ed6c952de"
+  },
+  {
+   "caminho": "audio/v/f8e6e6290f9c7ab4.mp3",
+   "hash": "63b669c20a2aa0dc"
+  },
+  {
+   "caminho": "audio/v/f91c1e190f537583.mp3",
+   "hash": "e071082472ffdca0"
+  },
+  {
+   "caminho": "audio/v/fa1bcc143a0a603f.mp3",
+   "hash": "fd6a00c16f2706f5"
+  },
+  {
+   "caminho": "audio/v/fc66a57329a1e54e.mp3",
+   "hash": "0e52fdb89715c64f"
+  },
+  {
+   "caminho": "audio/v/fcb2189e69fe8aaf.mp3",
+   "hash": "c4e344ac56ac1134"
+  },
+  {
+   "caminho": "audio/v/fdd35f30cc45ac01.mp3",
+   "hash": "fc515c7092dcf519"
+  },
+  {
+   "caminho": "audio/v/fe0be6aa703760ed.mp3",
+   "hash": "83f6b90be16220ae"
+  },
+  {
+   "caminho": "audio/v/ffc999c228830104.mp3",
+   "hash": "d50362bf6ed7bb5a"
   },
   {
    "caminho": "estilo.css",
@@ -511,11 +1319,11 @@
   },
   {
    "caminho": "js/nucleo/voz.js",
-   "hash": "9b4a442d4075a75a"
+   "hash": "5d5a20711e32c5b2"
   },
   {
    "caminho": "js/principal.js",
-   "hash": "88a1b771d6d05dfb"
+   "hash": "aed7dc8cd51a2691"
   },
   {
    "caminho": "js/versao.js",

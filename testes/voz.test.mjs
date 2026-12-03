@@ -6,6 +6,7 @@ import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { chaveFala, audioDaFala, falaComVoz } from '../ilha/js/nucleo/voz-chave.js';
 import { FALAS, fala, MOLDES, ITENS_DE_ROTINA } from '../ilha/js/nucleo/falas.js';
+import { catalogoCompleto } from '../ferramentas/frases_de_fabrica.mjs';
 
 const AUDIO = fileURLToPath(new URL('../ilha/audio/', import.meta.url));
 const ANTIGO = JSON.parse(readFileSync(fileURLToPath(new URL('../docs/jogo/audio/falas.json', import.meta.url)), 'utf8'));
@@ -47,16 +48,20 @@ test('todo arquivo de ilha/audio/v é usado pelo falas.json, e toda entrada apon
   for (const a of Object.values(falas)) assert.ok(existsSync(join(AUDIO, a.f)), 'faltando: ' + a.f);
 });
 
-test('cada gravação copiada é de uma fala do catálogo (mesmo texto e falante) e igual à da 0.4.2', () => {
+test('cada gravação é de uma fala do catálogo (mesmo texto e falante); as 18 copiadas da 0.4.2 são iguais às de lá', () => {
+  // Tarefa 33: as gravações novas da V2 (frases fixas e de fábrica) são conferidas em falas.test.mjs
   const falas = JSON.parse(readFileSync(join(AUDIO, 'falas.json'), 'utf8'));
-  const doCatalogo = new Map(FALAS.map(f => [chaveFala(f), f]));
-  assert.ok(Object.keys(falas).length > 0);
+  const doCatalogo = new Map(catalogoCompleto().map(f => [f.chave, f]));
+  let daAntiga = 0;
   for (const [k, a] of Object.entries(falas)) {
     const f = doCatalogo.get(k);
-    assert.ok(f && f.texto === a.t && (f.quem || 'lume') === a.q, 'fora do catálogo: ' + a.t);
+    assert.ok(f && f.texto === a.t && f.quem === a.q, 'fora do catálogo: ' + a.t);
+    if (!ANTIGO[k]) continue;
+    daAntiga++;
     assert.deepEqual(a, ANTIGO[k]);
     assert.deepEqual(readFileSync(join(AUDIO, a.f)), readFileSync(fileURLToPath(new URL('../docs/jogo/audio/' + a.f, import.meta.url))));
   }
+  assert.equal(daAntiga, 18);
 });
 
 test('fala de cartão, página ou etapa: a gravação do adulto vai junto; "calado" e texto vazio não falam; id estranho fica fora', () => {

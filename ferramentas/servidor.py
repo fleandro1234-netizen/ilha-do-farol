@@ -10,6 +10,8 @@ import sys
 
 RAIZ = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 PERMITIDAS = ('ilha', 'testes')
+# fora dessas pastas, só este módulo: o robô de aceite toca as frases de fábrica a partir dele
+ARQUIVOS = ('ferramentas/frases_de_fabrica.mjs',)
 
 
 class Manipulador(http.server.SimpleHTTPRequestHandler):
@@ -32,7 +34,7 @@ class Manipulador(http.server.SimpleHTTPRequestHandler):
                 return True
             if alvo.startswith(base + os.sep):
                 return not any(p.startswith('.') for p in os.path.relpath(alvo, base).split(os.sep))
-        return False
+        return any(alvo == os.path.realpath(os.path.join(RAIZ, *a.split('/'))) for a in ARQUIVOS)
 
     def do_GET(self):
         if not self._permitido():

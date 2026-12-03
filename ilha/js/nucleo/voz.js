@@ -17,6 +17,11 @@ let vozesPt = [];
 // nunca lê a gravação de outro).
 let leitorDeGravacao = null;
 export function definirLeitorDeGravacao(fn) { leitorDeGravacao = typeof fn === 'function' ? fn : null; }
+// Modo de teste: cada fala avisa por onde saiu ('catalogo', 'adulto', 'aparelho' ou 'mudo'); o robô conta as falas
+// fixas que caíram na voz do aparelho. Fora do teste ninguém observa.
+let observador = null;
+export function observarFalas(fn) { observador = typeof fn === 'function' ? fn : null; }
+function notar(fala, origem) { if (observador) { try { observador({ texto: fala.texto, origem }); } catch (e) { /* do teste */ } } }
 
 export async function carregarFalasGravadas(url = 'audio/falas.json') {
   try { const r = await fetch(url); GRAVADAS = r.ok ? await r.json() : {}; } catch (e) { GRAVADAS = {}; }
@@ -92,6 +97,7 @@ function cortar() {
 export function pararFala() { sequencia++; cortar(); }
 
 function sintetizar(f, ajustes, fim) {
+  notar(f, 'aparelho');
   if (!globalThis.speechSynthesis || !globalThis.SpeechSynthesisUtterance) { fim(); return; }
   try {
     const u = new SpeechSynthesisUtterance(f.texto);
@@ -153,7 +159,7 @@ export function falar(fala, ajustes = {}) {
     const fim = () => { if (!feito) { feito = true; clearTimeout(seguranca); pendentes = pendentes.filter(x => x !== fim); resolver(); } };
     pendentes.push(fim);
     // sem volume, a legenda fica o tempo de uma leitura calma
-    if (!(vol > 0)) { seguranca = setTimeout(fim, Math.min(4500, 900 + fala.texto.length * 45)); return; }
+    if (!(vol > 0)) { notar(fala, 'mudo'); seguranca = setTimeout(fim, Math.min(4500, 900 + fala.texto.length * 45)); return; }
     const naVozDoAparelho = () => { if (!feito) sintetizar(fala, ajustes, fim); };
     // a gravação do catálogo quando existe; senão a voz do aparelho
     const semGravacaoDoAdulto = () => {
@@ -162,6 +168,7 @@ export function falar(fala, ajustes = {}) {
       const gravada = ajustes.fonte !== 'aparelho' ? gravadaDe(fala) : null;
       if (gravada && voz.el && voz.liberado) {
         const ritmo = limitar(ajustes.velocidade || 1, 0.7, 1.3);
+        notar(fala, 'catalogo');
         seguranca = setTimeout(fim, (gravada.d || 5) * 1000 / ritmo + 3000);
         urlDaFala(gravada.f).then(url => { if (!feito) tocarNoElemento(url, ritmo, vol, fim, naVozDoAparelho); })
           .catch(naVozDoAparelho);
@@ -176,6 +183,7 @@ export function falar(fala, ajustes = {}) {
       Promise.resolve().then(() => leitorDeGravacao(mid[1])).then(blob => {
         if (feito) return;
         if (!blob) { semGravacaoDoAdulto(); return; }
+        notar(fala, 'adulto');
         tocarBlob(blob, vol, fim, naVozDoAparelho);
       }).catch(semGravacaoDoAdulto);
       return;

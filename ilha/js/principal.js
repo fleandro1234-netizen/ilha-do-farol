@@ -5,7 +5,7 @@ import { adaptadorIndexedDB, adaptadorMemoria, criarLoja, sobrepor, espiar } fro
 import { abrirEMigrar } from './nucleo/formato.js';
 import { iniciarTelas, CARTOES_EMERGENCIA } from './nucleo/telas.js';
 import { carregarArte } from './nucleo/arte.js';
-import { carregarFalasGravadas, falar } from './nucleo/voz.js';
+import { carregarFalasGravadas, falar, observarFalas } from './nucleo/voz.js';
 import { listarPerfis, criarPerfil, editarRascunho, publicar, lerPerfil } from './nucleo/perfis.js';
 import { adiantar, agora } from './nucleo/relogio.js';
 import { criarPin } from './nucleo/pin.js';
@@ -28,7 +28,7 @@ if (TESTE) {
 }
 let soltarPronto;
 const pronto = new Promise(r => { soltarPronto = r; });
-if (TESTE) window.__ilhaTeste = { pronto, violacoes, erros, adiantar, agora, versao: VERSAO, inicio };
+if (TESTE) window.__ilhaTeste = { pronto, violacoes, erros, adiantar, agora, versao: VERSAO, inicio, observarFalas };
 
 function pegarTrava() {
   if (!navigator.locks || !navigator.locks.request) return Promise.resolve(true);

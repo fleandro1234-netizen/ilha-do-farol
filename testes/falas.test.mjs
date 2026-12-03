@@ -1,0 +1,64 @@
+// Tarefa 33: as falas fixas da V2 (FALAS e frases de fábrica das ferramentas) gravadas na voz do jogo.
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync, readdirSync } from 'node:fs';
+import { spawnSync } from 'node:child_process';
+import { fileURLToPath } from 'node:url';
+import { FALAS } from '../ilha/js/nucleo/falas.js';
+import { chaveFala } from '../ilha/js/nucleo/voz-chave.js';
+import { catalogoCompleto, frasesDeFabrica, SEM_GRAVACAO } from '../ferramentas/frases_de_fabrica.mjs';
+
+const RAIZ = fileURLToPath(new URL('..', import.meta.url));
+const AUDIO = fileURLToPath(new URL('../ilha/audio/', import.meta.url));
+const GRAVADAS = JSON.parse(readFileSync(AUDIO + 'falas.json', 'utf8'));
+const CATALOGO = catalogoCompleto();
+
+test('frases de fábrica: as cinco ferramentas, com os textos que a criança ouve', () => {
+  const lista = frasesDeFabrica();
+  const por = {};
+  for (const f of lista) { const o = f.id.split('.')[1]; por[o] = (por[o] || 0) + 1; }
+  assert.deepEqual(por, { comoestou: 15, voz: 126, escolhas: 6, historias: 16, passos: 13 });
+  const textos = lista.map(f => f.texto);
+  for (const t of ['Eu estou calmo.', 'Ir para o cantinho', 'Eu', 'Mãe', 'Ouvido', 'Eu escolho blocos.', 'Eu não quero.',
+    'Eu quero outra coisa.', 'Às vezes eu vou ao médico. Um adulto que eu conheço vai comigo.', 'Pôr a pasta na escova', 'Tênis']) {
+    assert.ok(textos.includes(t), t);
+  }
+  assert.ok(lista.every(f => f.quem === 'lume'));
+});
+
+test('o catálogo tem o FALAS inteiro e as frases de fábrica, sem chave repetida', () => {
+  const chaves = CATALOGO.map(f => f.chave);
+  assert.equal(new Set(chaves).size, chaves.length);
+  for (const f of FALAS) assert.ok(chaves.includes(chaveFala(f)), f.id);
+  for (const f of frasesDeFabrica()) assert.ok(chaves.includes(chaveFala(f)), f.texto);
+  assert.equal(CATALOGO.length, 225);
+});
+
+test('toda fala do catálogo tem gravação com t e q iguais, fora as 5 sem gravação aprovada', () => {
+  const faltam = CATALOGO.filter(f => { const a = GRAVADAS[f.chave]; return !(a && a.t === f.texto && a.q === f.quem); });
+  assert.deepEqual(faltam.map(f => f.texto).sort(), [...SEM_GRAVACAO].sort());
+  assert.equal(Object.keys(GRAVADAS).length, 220);
+});
+
+test('cada gravação do falas.json é de uma fala do catálogo, com a chave do texto e do falante', () => {
+  const chaves = new Set(CATALOGO.map(f => f.chave));
+  for (const [k, a] of Object.entries(GRAVADAS)) {
+    assert.equal(chaveFala({ quem: a.q, texto: a.t }), k, 'chave de ' + a.t);
+    assert.ok(chaves.has(k), 'fora do catálogo: ' + a.t);
+    assert.equal(a.f, 'v/' + k + '.mp3');
+    assert.ok(typeof a.d === 'number' && a.d > 0 && a.d < 30, 'duração de ' + a.t);
+  }
+});
+
+test('o nome e a pasta da chave da voz não aparecem em nenhum arquivo do repositório', () => {
+  // o padrão vai em pedaços para este arquivo não achar a si mesmo
+  const padrao = ['c', ':.\\{1,2\\}', 'eleven', '\\|', 'chave', '\\.txt'].join('');
+  const r = spawnSync('git', ['grep', '-n', '-I', '-i', padrao, '--', '.'], { cwd: RAIZ, encoding: 'utf8' });
+  assert.equal(r.status, 1, 'achado: ' + (r.stdout || r.stderr));
+});
+
+test('ilha/audio/v tem só os MP3 do falas.json: nada sobra nem falta', () => {
+  const noDisco = readdirSync(AUDIO + 'v').sort();
+  const listados = Object.values(GRAVADAS).map(a => a.f.slice(2)).sort();
+  assert.deepEqual(noDisco, listados);
+});

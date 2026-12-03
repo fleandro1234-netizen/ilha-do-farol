@@ -124,6 +124,20 @@ function criarControle(f, banco) {
   return app;
 }
 
+// Voz espiada (tarefa 33): o tocador e a voz do aparelho terminam na hora, sem som. Devolve os textos falados, na
+// ordem (gravação do catálogo, do adulto ou voz do aparelho); falou.origens diz por onde cada fala saiu.
+function espiarVoz(app) {
+  const falou = [];
+  falou.origens = [];
+  Object.defineProperty(app.w.HTMLMediaElement.prototype, 'play', { configurable: true, value: function () {
+    setTimeout(() => this.onended && this.onended(), 5);
+    return Promise.resolve();
+  } });
+  Object.defineProperty(app.w.speechSynthesis, 'speak', { configurable: true, value: u => { setTimeout(() => u.onend && u.onend(), 5); } });
+  app.T.observarFalas(f => { falou.push(f.texto); falou.origens.push(f); });
+  return falou;
+}
+
 /* ---------- Execução ---------- */
 function linha(c) {
   const li = document.createElement('li');
@@ -559,8 +573,7 @@ caso('minha-voz', async v => {
   v.igual(antes.slice(0, 4), ['voz-casa-v-eu', 'voz-casa-v-voce', 'voz-casa-v-quero', 'voz-casa-v-nao'], 'as palavras essenciais nas primeiras casas, na ordem');
   v.igual(antes.slice(20), ['vazia', 'vazia', 'vazia', 'vazia'], 'casas vazias guardam o lugar');
   // espião da voz do aparelho (as palavras não têm gravação: cada uma vai pela voz do aparelho)
-  const falou = [];
-  Object.defineProperty(app.w.speechSynthesis, 'speak', { configurable: true, value: u => { falou.push(u.text); setTimeout(() => u.onend && u.onend(), 5); } });
+  const falou = espiarVoz(app);
 
   app.T.espiao.chamadas.length = 0;
   await app.tocar('voz-casa-v-eu');
@@ -649,8 +662,7 @@ caso('como-estou', async v => {
     r.cfg.comoestou.estrategias[1].estados = ['triste'];
   } }] });
   await app.recarregar();
-  const falou = [];
-  Object.defineProperty(app.w.speechSynthesis, 'speak', { configurable: true, value: u => { falou.push(u.text); setTimeout(() => u.onend && u.onend(), 5); } });
+  const falou = espiarVoz(app);
   const escritas = () => app.T.espiao.chamadas.filter(c => c.op === 'put' || c.op === 'del' || c.op.startsWith('lote')).map(c => c.colecao + ':' + c.chave)
     .filter(k => k !== 'aparelho:tentativas'); // o PIN digitado para abrir a faixa conta as tentativas
 
@@ -976,8 +988,7 @@ caso('historias', async v => {
   const app = await v.abrirApp();
   const ids = await app.semear({ modo: 'familia', pins: { responsavel: '1357' }, perfis: [{ apelido: 'Teste A', ligadas: ['historias'] }] });
   await app.recarregar();
-  const falou = [];
-  Object.defineProperty(app.w.speechSynthesis, 'speak', { configurable: true, value: u => { falou.push(u.text); setTimeout(() => u.onend && u.onend(), 5); } });
+  const falou = espiarVoz(app);
   const numero = () => app.q('historias-numero').textContent.trim();
 
   await app.tocar('abrir-historias');
@@ -1067,8 +1078,7 @@ caso('escolhas', async v => {
       { id: 'o-sumiu', texto: 'Pipa', figura: null, disponivel: true, itemTesouro: 'item-que-saiu' }] }];
   } }] });
   await app.recarregar();
-  const falou = [];
-  Object.defineProperty(app.w.speechSynthesis, 'speak', { configurable: true, value: u => { falou.push(u.text); setTimeout(() => u.onend && u.onend(), 5); } });
+  const falou = espiarVoz(app);
   const tesouro = ids['Teste A'] + ':tesouro';
   const escritas = () => app.T.espiao.chamadas.filter(c => c.op === 'put' || c.op === 'del' || c.op.startsWith('lote'))
     .map(c => c.colecao + ':' + c.chave).filter(k => k !== 'aparelho:tentativas');
@@ -1613,6 +1623,84 @@ caso('gravar-voz', async v => {
     app.w.AudioContext = ctxDeVerdade;
   }
 });
+/* ---------- Tarefa 33: falas fixas gravadas ---------- */
+// O robô passa por todas as telas das Etapas 3 e 4 e toca tudo que fala frase de fábrica: nenhuma cai na voz do aparelho.
+caso('falas-fixas', async v => {
+  const { frasesDeFabrica, padroesDeFabrica, SEM_GRAVACAO } = await import('../../ferramentas/frases_de_fabrica.mjs');
+  const { estrategiasPara } = await import('../../ilha/js/ferramentas/comoestou.js');
+  const fabrica = frasesDeFabrica();
+  const { comoestou: ce, voz: vz, escolhas: es, historias: hi, passos: pa } = padroesDeFabrica();
+  const app = await v.abrirApp();
+  await app.semear({ modo: 'familia', pins: { responsavel: '1357' }, perfis: [{ apelido: 'Teste A', ligadas: ['comoestou', 'voz', 'escolhas', 'historias', 'passos'] }] });
+  await app.recarregar();
+  const falou = espiarVoz(app);
+
+  await app.tocar('abrir-comoestou');
+  const tocadas = new Set();
+  for (const e of ce.estados.filter(x => x.palavra.trim())) {
+    await app.tocar('comoestou-estado-' + e.id);
+    for (const s of estrategiasPara(ce, e.id).filter(x => !tocadas.has(x.id))) { tocadas.add(s.id); await app.tocar('comoestou-estrategia-' + s.id); }
+    await app.tocar('comoestou-voltar');
+  }
+  await app.tocar('inicio');
+
+  await app.tocar('abrir-voz');
+  for (const c of vz.principal.filter(Boolean)) await app.tocar('voz-casa-' + c.id);
+  for (const pasta of vz.pastas) {
+    for (const c of pasta.casas.filter(Boolean)) {
+      if (!app.existe('voz-casa-' + c.id) || app.q('voz-pasta-' + pasta.id).getAttribute('aria-pressed') !== 'true') await app.tocar('voz-pasta-' + pasta.id);
+      await app.tocar('voz-casa-' + c.id);
+      if (app.existe('voz-limpar')) await app.tocar('voz-limpar');
+    }
+  }
+  await app.tocar('inicio');
+
+  await app.tocar('abrir-escolhas');
+  for (const q of es.quadros.filter(x => x.opcoes.some(o => o.disponivel !== false && (o.texto.trim() || o.figura)))) {
+    await app.tocar('escolhas-quadro-' + q.id);
+    for (const o of q.opcoes.filter(x => x.disponivel !== false && x.texto.trim())) await app.tocar('escolhas-opcao-' + o.id);
+    if (q.naoQuero) await app.tocar('escolhas-nao-quero');
+    if (q.outro) await app.tocar('escolhas-outro');
+    await app.tocar('escolhas-voltar');
+  }
+  await app.tocar('inicio');
+
+  await app.tocar('abrir-historias');
+  for (const h of hi.historias.filter(x => x.ativa)) {
+    await app.tocar('historia-' + h.id);
+    const paginas = h.paginas.filter(x => x.texto.trim() || x.figura);
+    for (let j = 0; j < paginas.length; j++) {
+      await app.tocar('historias-ouvir');
+      if (j < paginas.length - 1) {
+        await app.tocar('historias-proxima');
+        await esperar(() => app.q('historias-numero').textContent.startsWith((j + 2) + ' '), 2000, 'página ' + (j + 2));
+      }
+    }
+    await app.tocar('historias-voltar');
+  }
+  await app.tocar('inicio');
+
+  await app.tocar('abrir-passos');
+  for (const s of pa.sequencias) {
+    await app.tocar('passos-' + s.id);
+    const n = s.etapas.filter(x => x.texto.trim() || x.figura).length;
+    for (let j = 0; j < n; j++) {
+      await esperar(() => app.q('passos-numero').textContent.startsWith((j + 1) + ' '), 2000, 'etapa ' + (j + 1));
+      await app.tocar('passos-ouvir');
+      await app.tocar('passos-feito');
+    }
+    await app.tocar('passos-voltar');
+  }
+  await esperar(() => falou.length >= fabrica.length, 5000, 'as falas');
+
+  const naVozDoAparelho = falou.origens.filter(o => o.origem === 'aparelho').map(o => o.texto).sort();
+  v.igual(naVozDoAparelho, [...SEM_GRAVACAO].sort(), 'na voz do aparelho, só as 5 falas fixas sem gravação aprovada');
+  const doCatalogo = new Set(falou.origens.filter(o => o.origem === 'catalogo').map(o => o.texto));
+  v.igual(fabrica.map(f => f.texto).filter(t => !doCatalogo.has(t) && !SEM_GRAVACAO.includes(t)), [],
+    `as ${fabrica.length - SEM_GRAVACAO.length} frases de fábrica gravadas tocaram com a gravação do catálogo`);
+  v.igual(app.violacoes(), 0, 'sem violação');
+});
+
 // Aceite 5 (a parte "sem internet" roda em __aceite.conferirSemInternet, com o servidor parado).
 caso('comunicar', async v => {
   const app = await v.abrirApp();

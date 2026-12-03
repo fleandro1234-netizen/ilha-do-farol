@@ -8,10 +8,11 @@ Uso:
   python gravar_eleven.py publicar      # trata o áudio e grava docs/jogo/audio (mp3 + falas.json)
 
 Resumível: o bruto de cada fala fica em bruto/<chave>.wav; apague um para regravar só aquela fala.
-A chave da API mora só em C:\\eleven\\chave.txt.
+A chave da API fica fora do repositório: quem a lê é o eleven_tts.py, numa pasta só desta máquina (ELEVEN_DIR).
 """
 import concurrent.futures as cf
 import json
+import os
 import re
 import subprocess
 import sys
@@ -21,7 +22,7 @@ from pathlib import Path
 
 import numpy as np
 
-sys.path.insert(0, r"C:\eleven")
+sys.path.insert(0, os.environ["ELEVEN_DIR"])  # pasta do eleven_tts.py, só nesta máquina, fora do repositório
 sys.path.insert(0, str(Path(__file__).parent))
 import alinhar  # noqa: E402
 import eleven_tts  # noqa: E402

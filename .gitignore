@@ -1,5 +1,7 @@
 arte-fonte/
 __pycache__/
+# gerado por ferramentas/catalogo_falas.mjs para a esteira de voz (a fonte é o código)
+ferramentas/falas-v2.json
 
 # nada de segredo no repositorio (o app nao usa nenhum)
 .env
