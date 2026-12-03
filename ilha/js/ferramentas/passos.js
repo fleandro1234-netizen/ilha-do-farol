@@ -175,8 +175,10 @@ export const FERRAMENTA = definirFerramenta({
               escolherFigura: ctx.escolherFigura, aoMudar: v => alterarEtapa(j, 'figura', v) }),
             campo({ rotulo: 'Texto', tipo: 'texto', valor: etapa.texto, maximo: 80, dataTeste: 'passos-ed-etapa-texto-' + j,
               aoMudar: v => alterarEtapa(j, 'texto', v) }),
-            campo({ rotulo: 'Voz', tipo: 'opcao', valor: etapa.voz, opcoes: vozOpcoes(etapa.voz), dataTeste: 'passos-ed-etapa-voz-' + j,
-              aoMudar: v => alterarEtapa(j, 'voz', v) }),
+            ctx.campos.campoVoz
+              ? ctx.campos.campoVoz({ valor: etapa.voz, dataTeste: 'passos-ed-etapa-voz-' + j, aoMudar: v => alterarEtapa(j, 'voz', v) })
+              : campo({ rotulo: 'Voz', tipo: 'opcao', valor: etapa.voz, opcoes: vozOpcoes(etapa.voz), dataTeste: 'passos-ed-etapa-voz-' + j,
+                aoMudar: v => alterarEtapa(j, 'voz', v) }),
             el('div', { class: 'linha-botoes' },
               botao('Subir', () => guardar(() => { const es = sequenciaAberta().etapas; [es[j - 1], es[j]] = [es[j], es[j - 1]]; }),
                 { dataTeste: 'passos-ed-etapa-subir-' + j, desligado: j === 0 }),

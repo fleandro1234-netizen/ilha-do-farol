@@ -190,8 +190,10 @@ export const FERRAMENTA = definirFerramenta({
             campo({ rotulo: 'Texto', tipo: 'texto', valor: pagina.texto, maximo: 200, dataTeste: 'hist-ed-pag-texto-' + j,
               aoMudar: v => alterarPagina(j, 'texto', v) }),
             el('p', { class: 'ajuda contador-editor', 'data-teste': 'hist-ed-pag-conta-' + j }, Array.from(pagina.texto).length + ' de 200'),
-            campo({ rotulo: 'Voz', tipo: 'opcao', valor: pagina.voz, opcoes: vozOpcoes(pagina.voz), dataTeste: 'hist-ed-pag-voz-' + j,
-              aoMudar: v => alterarPagina(j, 'voz', v) }),
+            ctx.campos.campoVoz
+              ? ctx.campos.campoVoz({ valor: pagina.voz, dataTeste: 'hist-ed-pag-voz-' + j, aoMudar: v => alterarPagina(j, 'voz', v) })
+              : campo({ rotulo: 'Voz', tipo: 'opcao', valor: pagina.voz, opcoes: vozOpcoes(pagina.voz), dataTeste: 'hist-ed-pag-voz-' + j,
+                aoMudar: v => alterarPagina(j, 'voz', v) }),
             el('div', { class: 'linha-botoes' },
               botao('Subir', () => guardar(() => { const ps = historiaAberta().paginas; [ps[j - 1], ps[j]] = [ps[j], ps[j - 1]]; }),
                 { dataTeste: 'hist-ed-pag-subir-' + j, desligado: j === 0 }),

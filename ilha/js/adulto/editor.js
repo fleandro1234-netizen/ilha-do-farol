@@ -15,6 +15,7 @@ import { guardarModelo } from '../nucleo/modelos.js';
 import { escolherModelo } from './modelos-tela.js';
 import { escolherFigura as abrirBiblioteca } from './biblioteca.js';
 import { blocoImprimir } from './imprimir-tela.js';
+import { criarCampoVoz } from './campo-voz.js';
 
 const nomesPartes = { perfil: 'Apelido e personagem', ferramentas: 'Ferramentas', comunicar: 'Comunicar', aparencia: 'Aparência e sentidos', voz: 'Voz', familia: 'Família' };
 const mensagens = {
@@ -29,6 +30,7 @@ const nomeParte = id => nomesPartes[id] || (ferramenta(id) && ferramenta(id).nom
 export async function abrirEditor({ telas, loja, perfilId, aba = 'ferramentas', voltar, servico }) {
   const indice = await carregarSimbolos();
   const escolherFigura = atual => abrirBiblioteca({ telas, loja, perfilId, indice, figuras: FIGURAS_DA_ILHA, atual });
+  const campoVoz = criarCampoVoz({ loja, perfilId });
   // modelos do aparelho: guardar o que já existe neste perfil e pôr uma cópia em outro
   const modelos = { guardar: (tipo, valor) => guardarModelo(loja, tipo, valor), escolher: tipo => escolherModelo({ telas, loja, tipo }) };
   let atual = aba;
@@ -75,7 +77,7 @@ export async function abrirEditor({ telas, loja, perfilId, aba = 'ferramentas', 
       campo({ rotulo: 'Lado', tipo: 'opcao', valor: r.comunicar.lado, dataTeste: 'comunicar-lado', opcoes: [['direita', 'Direita'], ['esquerda', 'Esquerda']], aoMudar: v => mudar(x => { x.comunicar.lado = v; }) }),
       campo({ rotulo: 'O que abre', tipo: 'opcao', valor: r.comunicar.abre, dataTeste: 'comunicar-abre', opcoes: [['rapido', 'Painel rápido'], ['preciso', 'Eu Preciso'], ['voz', 'Minha Voz']], aoMudar: v => mudar(x => { x.comunicar.abre = v; }) }),
       el('p', { class: 'ajuda' }, 'O primeiro nível precisa de um cartão de recusa, um de pausa ou ajuda e um de necessidade.'),
-      editorDeCartoes({ cartoes: r.comunicar.cartoesRapidos, minimo: 1, maximo: 8, dataTeste: 'rapido', escolherFigura, modelos,
+      editorDeCartoes({ cartoes: r.comunicar.cartoesRapidos, minimo: 1, maximo: 8, dataTeste: 'rapido', escolherFigura, modelos, campoVoz,
         aoMudar: lista => { r.comunicar.cartoesRapidos = lista; mudar(x => { x.comunicar.cartoesRapidos = lista; }); } }),
       blocoImprimir({ titulo: 'Comunicar', cartoes: () => r.comunicar.cartoesRapidos, dataTeste: 'imprimir-comunicar', loja, perfilId }));
     if (atual === 'aparencia') return aparencia(r);
@@ -84,7 +86,7 @@ export async function abrirEditor({ telas, loja, perfilId, aba = 'ferramentas', 
     const f = ferramenta(atual);
     if (!f || !f.editor) return el('section', { class: 'bloco' }, el('p', {}, 'Esta ferramenta ainda não tem ajustes nesta versão.'));
     const aba = atual; // a fila pode rodar depois de trocar de aba: grava sempre nesta ferramenta
-    const no = f.editor({ id: aba, perfilId, cfg: structuredClone(r.cfg[aba]), mudar: fn => mudar(x => { fn(x.cfg[aba]); }), ui: { el, figura, botao, limpar }, campos: { campo, escolhaComFiguras, campoFigura }, editorDeCartoes: o => editorDeCartoes({ modelos, ...o }), figurasDaIlha: FIGURAS_DA_ILHA, escolherFigura, modelos, botaoGuardarModelo, blocoImprimir: o => blocoImprimir({ loja, perfilId, ...o }), catalogoDoTesouro: () => (r.ferramentas.ligadas.includes('tesouro') ? (r.cfg.tesouro.catalogo || []).filter(i => i.texto.trim()).map(i => ({ id: i.id, texto: i.texto })) : []) });
+    const no = f.editor({ id: aba, perfilId, cfg: structuredClone(r.cfg[aba]), mudar: fn => mudar(x => { fn(x.cfg[aba]); }), ui: { el, figura, botao, limpar }, campos: { campo, escolhaComFiguras, campoFigura, campoVoz }, editorDeCartoes: o => editorDeCartoes({ modelos, campoVoz, ...o }), figurasDaIlha: FIGURAS_DA_ILHA, escolherFigura, modelos, botaoGuardarModelo, blocoImprimir: o => blocoImprimir({ loja, perfilId, ...o }), catalogoDoTesouro: () => (r.ferramentas.ligadas.includes('tesouro') ? (r.cfg.tesouro.catalogo || []).filter(i => i.texto.trim()).map(i => ({ id: i.id, texto: i.texto })) : []) });
     return el('section', { class: 'bloco' }, no);
   };
   const aparencia = r => {

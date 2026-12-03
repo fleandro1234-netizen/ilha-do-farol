@@ -1,5 +1,5 @@
 {
- "versao": "4d13e05f27a6",
+ "versao": "765b18b8234b",
  "arquivos": [
   {
    "caminho": "audio/falas.json",
@@ -79,7 +79,7 @@
   },
   {
    "caminho": "estilo.css",
-   "hash": "f078b68aa837841e"
+   "hash": "6009c1385cc1b8d8"
   },
   {
    "caminho": "fontes/OFL.txt",
@@ -326,16 +326,20 @@
    "hash": "79ff8b5bc7dd1f37"
   },
   {
+   "caminho": "js/adulto/campo-voz.js",
+   "hash": "5ab1b959147dc398"
+  },
+  {
    "caminho": "js/adulto/campos.js",
    "hash": "9dfcb9cbe70efaf6"
   },
   {
    "caminho": "js/adulto/editor-cartoes.js",
-   "hash": "79eaf6385e3a560e"
+   "hash": "f58a40e67c79d923"
   },
   {
    "caminho": "js/adulto/editor.js",
-   "hash": "90596b2ace85276c"
+   "hash": "ef544d218cdbb0a3"
   },
   {
    "caminho": "js/adulto/imprimir-tela.js",
@@ -367,7 +371,7 @@
   },
   {
    "caminho": "js/ferramentas/historias.js",
-   "hash": "61e9af457f4c03d4"
+   "hash": "f31152c7e2477344"
   },
   {
    "caminho": "js/ferramentas/indice.js",
@@ -375,7 +379,7 @@
   },
   {
    "caminho": "js/ferramentas/passos.js",
-   "hash": "ff392505521d1d88"
+   "hash": "a56ffa4a830719f0"
   },
   {
    "caminho": "js/ferramentas/preciso.js",

@@ -1518,6 +1518,101 @@ caso('editor-preciso', async v => {
   v.ok(/Me ajuda aqui/.test(app.q('preciso-cartoes').textContent), 'a criança vê o cartão novo depois de publicar');
   v.ok(!app.d.documentElement.outerHTML.includes('TESTE-ORIENTACAO-123'), 'a orientação escrita no editor não chega à criança');
 });
+
+/* ---------- Tarefa 32: gravação do adulto ---------- */
+caso('gravar-voz', async v => {
+  const app = await v.abrirApp();
+  const ids = await app.semear({ pins: { profissional: '2468' }, perfis: [{ apelido: 'Teste A', ligadas: ['preciso'] }] });
+  const A = ids['Teste A'];
+  // microfone de mentira: o processador recebe os blocos que o teste empurra (48 kHz)
+  let proc = null, negar = false;
+  class CtxFalso {
+    constructor() { this.sampleRate = 48000; this.destination = {}; this.state = 'running'; }
+    createMediaStreamSource() { return { connect() {}, disconnect() {} }; }
+    createScriptProcessor() { proc = { connect() {}, disconnect() {}, onaudioprocess: null }; return proc; }
+    close() { return Promise.resolve(); }
+    resume() { return Promise.resolve(); }
+  }
+  const ctxDeVerdade = app.w.AudioContext;
+  app.w.AudioContext = CtxFalso;
+  const pedir = async () => { if (negar) throw Object.assign(new Error('negado'), { name: 'NotAllowedError' }); return { getTracks: () => [{ stop() {} }] }; };
+  if (app.w.navigator.mediaDevices) Object.defineProperty(app.w.navigator.mediaDevices, 'getUserMedia', { configurable: true, value: pedir });
+  else Object.defineProperty(app.w.navigator, 'mediaDevices', { configurable: true, value: { getUserMedia: pedir } });
+  // tocador espiado: o endereço tocado leva ao blob criado pelo app
+  const blobs = new Map(), tocados = [], falou = [];
+  const criarUrl = app.w.URL.createObjectURL.bind(app.w.URL);
+  app.w.URL.createObjectURL = b => { const u = criarUrl(b); blobs.set(u, b); return u; };
+  Object.defineProperty(app.w.HTMLMediaElement.prototype, 'play', { configurable: true, value: function () {
+    tocados.push(this.src);
+    setTimeout(() => this.onended && this.onended(), 5);
+    return Promise.resolve();
+  } });
+  Object.defineProperty(app.w.speechSynthesis, 'speak', { configurable: true, value: u => { falou.push(u.text); setTimeout(() => u.onend && u.onend(), 5); } });
+  // o silêncio que libera o som também passa pelo play: vale o maior blob tocado
+  const tamanhoTocado = () => Math.max(-1, ...tocados.map(u => (blobs.get(u) ? blobs.get(u).size : -1)));
+  const rascunho = async () => { await app.T.api.descarregar(); return (await app.T.api.lerPerfil(A)).rascunho.cfg.preciso; };
+  try {
+    await abrirEditorDe(app, A);
+    await app.tocar('aba-preciso');
+    await app.achar('preciso-0-voz-gravar');
+    const cartao0 = (await rascunho()).cartoes[0];
+
+    // gravar 1 s e parar: vira um WAV de 16 kHz (32.044 bytes) na mídia do perfil
+    await app.tocar('preciso-0-voz-gravar');
+    await app.achar('preciso-0-voz-parar');
+    for (let i = 0; i < 12; i++) proc.onaudioprocess({ inputBuffer: { getChannelData: () => new Float32Array(4000).fill(0.3) } });
+    v.ok(app.q('preciso-0-voz-nivel').value > 0, 'a barrinha mostra o nível durante a gravação');
+    await app.tocar('preciso-0-voz-parar');
+    await esperar(async () => /^midia:/.test((await rascunho()).cartoes[0].voz), 3000, 'voz gravada no rascunho');
+    const id = (await rascunho()).cartoes[0].voz.slice(6);
+    const m = await app.T.loja.ler('midia', id);
+    v.igual([m.tipo, m.dono, m.blob.size], ['wav', A, 44 + 16000 * 2], 'a gravação é um WAV do perfil, 1 s a 16 kHz');
+    await app.achar('preciso-0-voz-ouvir');
+    tocados.length = 0;
+    await app.tocar('preciso-0-voz-ouvir');
+    await esperar(() => tocados.length >= 1, 2000, 'ouvir');
+    v.igual(tamanhoTocado(), 44 + 16000 * 2, '"Ouvir" toca a gravação');
+
+    // parar logo depois de gravar: nada é guardado
+    await app.tocar('preciso-1-voz-gravar');
+    await app.achar('preciso-1-voz-parar');
+    await app.tocar('preciso-1-voz-parar');
+    await app.achar('preciso-1-voz-aviso');
+    v.ok(/curta demais/.test(app.q('preciso-1-voz-aviso').textContent), 'gravação curta: aviso');
+    v.igual((await rascunho()).cartoes[1].voz, 'padrao', 'e o cartão fica com a voz que tinha');
+
+    // microfone negado: aviso e o cartão não muda
+    negar = true;
+    await app.tocar('preciso-1-voz-gravar');
+    await esperar(() => app.existe('preciso-1-voz-aviso') && /Sem acesso ao microfone/.test(app.q('preciso-1-voz-aviso').textContent), 2000, 'aviso');
+    v.igual(app.q('preciso-1-voz-aviso').textContent, 'Sem acesso ao microfone. Fica a voz que já estava.', 'microfone negado: o aviso');
+    v.igual((await rascunho()).cartoes[1].voz, 'padrao', 'microfone negado: o cartão continua com a voz que tinha');
+    negar = false;
+
+    // publicado: a criança toca o cartão e ouve a gravação, não a voz do aparelho
+    await app.tocar('publicar');
+    await app.tocar('publicar-confirmar');
+    await app.achar('publicado-ok');
+    app.T.telas.fecharCamadaAdulto();
+    await app.T.telas.trocarPerfil(A);
+    await app.tocar('abrir-preciso');
+    tocados.length = 0; falou.length = 0;
+    await app.tocar('preciso-cartao-' + cartao0.id);
+    await esperar(() => tocados.length >= 1, 3000, 'a criança ouve');
+    v.igual(tamanhoTocado(), 44 + 16000 * 2, 'a criança ouve a gravação do adulto');
+    v.igual(falou, [], 'e a voz do aparelho não fala');
+
+    // Apagar gravação: o cartão volta à voz do perfil
+    await abrirEditorDe(app, A);
+    await app.tocar('aba-preciso');
+    await app.tocar('preciso-0-voz-apagar');
+    await esperar(async () => (await rascunho()).cartoes[0].voz === 'padrao', 2000, 'apagar');
+    v.ok(true, '"Apagar gravação" volta o cartão à voz do perfil');
+    v.igual(app.violacoes(), 0, 'sem violação');
+  } finally {
+    app.w.AudioContext = ctxDeVerdade;
+  }
+});
 // Aceite 5 (a parte "sem internet" roda em __aceite.conferirSemInternet, com o servidor parado).
 caso('comunicar', async v => {
   const app = await v.abrirApp();
