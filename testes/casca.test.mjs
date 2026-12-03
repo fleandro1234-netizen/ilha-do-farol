@@ -107,7 +107,9 @@ test('nenhum arquivo de ilha/ tem travessão ou meia-risca (fora OFL.txt e LICEN
   assert.deepEqual(achados, []);
 });
 
-test('a 0.4.2 em docs/jogo não mudou desde 807e413', () => {
-  // lança se houver diferença (saída 1)
-  execFileSync('git', ['diff', '--quiet', '807e413', '--', 'docs/jogo'], { cwd: RAIZ });
+test('em docs/jogo só o aviso mudou desde 807e413 (index.html e sw.js); o resto da 0.4.2 ficou igual', () => {
+  // Tarefa 34: o endereço antigo vira aviso (conteúdo conferido em aviso.test.mjs); gravações e arquivos da 0.4.2 ficam
+  const mudados = execFileSync('git', ['diff', '--name-only', '807e413', '--', 'docs/jogo'], { cwd: RAIZ, encoding: 'utf8' })
+    .split('\n').filter(Boolean).sort();
+  assert.deepEqual(mudados, ['docs/jogo/index.html', 'docs/jogo/sw.js']);
 });

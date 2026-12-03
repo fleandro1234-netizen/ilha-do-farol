@@ -4,7 +4,19 @@ Roteiro de um jogo terapêutico para crianças autistas de 4 a 10 anos. A crian�
 
 **Leitura online:** https://fleandro1234-netizen.github.io/ilha-do-farol/
 
-Situação: roteiro na versão 2 e protótipo jogável de homologação (versão 0.4, os oito lugares da ilha, com todas as falas gravadas) em https://fleandro1234-netizen.github.io/ilha-do-farol/jogo/. O jogo ainda não foi testado com crianças; as práticas citadas têm evidência, o jogo ainda não.
+Situação: roteiro na versão 2. O app em uso é a **Ilha do Farol V2** (pasta `ilha/`), em https://ilha-do-farol.pages.dev/: uma ilha de ferramentas que o adulto liga para cada criança (Eu Preciso, Minha Rotina, Meu Tempo, Meu Tesouro, Minha Voz, Como Estou, Minhas Histórias, Passo a Passo e Minhas Escolhas). O protótipo de homologação 0.4.2 (os oito lugares da ilha) ficou na etiqueta `ilha-0.4.2`; o endereço antigo, https://fleandro1234-netizen.github.io/ilha-do-farol/jogo/, agora só mostra o endereço novo. O app ainda não foi testado com crianças; as práticas citadas têm evidência, o app ainda não.
+
+## Ilha do Farol V2 (`ilha/`)
+
+App web instalável, sem servidor de dados e sem conta: tudo fica no aparelho (IndexedDB) e funciona sem internet depois da primeira abertura. Módulos ES sem etapa de build, publicados no Cloudflare Pages.
+
+- Testes: `npm test` (regras, sem tela) e o robô de aceite em `testes/aceite/` (no navegador, servidor local na porta 8830).
+- Publicar: `pwsh ferramentas/publicar.ps1` confere (testes, varredura de segurança, `ilha/` sem mudança solta); com `-Subir`, sobe a pasta `ilha/`.
+- Falas gravadas: `node ferramentas/catalogo_falas.mjs` gera o catálogo (as frases fixas e as de fábrica das ferramentas) para a esteira de voz, que grava em `ilha/audio/`. Frase mudada pelo adulto cai na voz do aparelho ou na gravação que o adulto fizer no editor.
+
+## Endereço antigo (`docs/jogo/`)
+
+Página de aviso com o endereço da V2, sem script. O `sw.js` dela substitui o service worker da 0.4.2: apaga só as cópias guardadas por ela (caches `ilha-farol...`) e se desliga. Os arquivos da 0.4.2 abaixo seguem na pasta para consulta, mas a página não os carrega mais.
 
 ## Como atualizar
 
@@ -16,7 +28,7 @@ python gerar_site.py
 
 O script gera `docs/index.html` (servido pelo GitHub Pages) e atualiza a cópia da Área de Trabalho. Ele recusa gerar se encontrar travessão no texto.
 
-## Protótipo do jogo (`docs/jogo/`)
+## Protótipo 0.4.2 (etiqueta `ilha-0.4.2`)
 
 Aplicativo web instalável, sem servidor e sem conta: tudo fica no aparelho (localStorage) e funciona sem internet depois da primeira abertura (`sw.js`).
 
