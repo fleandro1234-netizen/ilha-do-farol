@@ -3,6 +3,7 @@
 // caminho ("posso pedir uma pausa"). Guarda só a página em que cada história parou.
 import { definirFerramenta } from './base.js';
 import { sanear, novoId } from '../nucleo/sanear.js';
+import { falaComVoz } from '../nucleo/voz-chave.js';
 
 // voz da página: 'padrao' (a voz do perfil), 'calado' ou 'midia:<id>' (gravação do adulto, Etapa 5)
 function sanearVozDaPagina(v) {
@@ -222,7 +223,7 @@ export const FERRAMENTA = definirFerramenta({
     const { el, figura, botao } = ctx.ui;
     const raiz = el('div', { class: 'historias', 'data-teste': 'tela-historias' });
     let aberta = null;
-    const ler = p => { if (p.voz !== 'calado' && p.texto.trim()) ctx.falar({ texto: p.texto, quem: 'lume' }); };
+    const ler = p => { const f = falaComVoz(p.texto, p.voz); if (f) ctx.falar(f); };
     function desenhar() {
       const estante = historiasNaEstante(ctx.cfg);
       const h = aberta && estante.find(x => x.id === aberta);

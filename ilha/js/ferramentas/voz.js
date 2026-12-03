@@ -4,6 +4,7 @@
 import { definirFerramenta } from './base.js';
 import { sanear, padraoDe, novoId } from '../nucleo/sanear.js';
 import { cartao } from '../nucleo/cartao.js';
+import { falaComVoz, ID_GRAVACAO } from '../nucleo/voz-chave.js';
 import { acrescentar, mover, redimensionar, cabe, minimoPara, criarToque, juntar, apagarUltima, limpar as limparMensagem } from '../nucleo/prancha.js';
 
 const TAMANHOS = ['P', 'M', 'G'];
@@ -98,7 +99,9 @@ export function falarMensagem(ctx, mensagem, fonte) {
     const frase = mensagem.map((p, i) => (i === 0 ? p.texto : p.texto.charAt(0).toLowerCase() + p.texto.slice(1))).join(' ');
     return ctx.falar({ texto: frase, quem: 'lume' });
   }
-  return ctx.falarSequencia(mensagem.map(p => ({ texto: p.texto, quem: 'lume' })));
+  // palavra gravada pelo adulto entra com a gravação dela
+  return ctx.falarSequencia(mensagem.map(p => ({ texto: p.texto, quem: 'lume',
+    ...(typeof p.voz === 'string' && ID_GRAVACAO.test(p.voz) ? { gravacao: p.voz } : {}) })));
 }
 
 export const FERRAMENTA = definirFerramenta({
@@ -166,7 +169,8 @@ export const FERRAMENTA = definirFerramenta({
       ctx.pararFala();
       mensagem = juntar(mensagem, c);
       desenharMensagem();
-      if (ctx.cfg.falarAoTocar && c.voz !== 'calado') ctx.falar({ texto: c.texto, quem: 'lume' });
+      const f = ctx.cfg.falarAoTocar ? falaComVoz(c.texto, c.voz) : null;
+      if (f) ctx.falar(f);
       if (pastaAberta && ctx.cfg.voltarAPrincipal) {
         pastaAberta = null;
         desenharPastas();

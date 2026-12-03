@@ -4,6 +4,7 @@
 // só a etapa atual de cada sequência.
 import { definirFerramenta } from './base.js';
 import { sanear, novoId } from '../nucleo/sanear.js';
+import { falaComVoz } from '../nucleo/voz-chave.js';
 
 function sanearVozDaEtapa(v) {
   if (v === 'padrao' || v === 'calado') return v;
@@ -207,7 +208,7 @@ export const FERRAMENTA = definirFerramenta({
     const { el, figura, botao } = ctx.ui;
     const raiz = el('div', { class: 'passos', 'data-teste': 'tela-passos' });
     let aberta = null, fim = false;
-    const falarEtapa = t => { if (t.voz !== 'calado' && t.texto.trim()) ctx.falar({ texto: t.texto, quem: 'lume' }); };
+    const falarEtapa = t => { const f = falaComVoz(t.texto, t.voz); if (f) ctx.falar(f); };
     function desenhar() {
       const lista = sequenciasNaLista(ctx.cfg);
       const s = aberta && lista.find(x => x.id === aberta);

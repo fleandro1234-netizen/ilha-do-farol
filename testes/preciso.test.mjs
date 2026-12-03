@@ -51,7 +51,7 @@ test('o Comunicar pode abrir o Eu Preciso: o primeiro nível conta para a trava 
 test('trava 1: Eu Preciso e o Comunicar não leem estado de outra ferramenta, saldo, timer nem a internet', () => {
   const preciso = fonte('ferramentas/preciso.js');
   const imports = [...preciso.matchAll(/^import .* from '([^']+)';$/gm)].map(m => m[1]);
-  assert.deepEqual(imports.sort(), ['../nucleo/cartao.js', './base.js']);
+  assert.deepEqual(imports.sort(), ['../nucleo/cartao.js', '../nucleo/voz-chave.js', './base.js']); // voz-chave: regra pura (T32)
   assert.equal((semComentario(preciso).match(USOS) || [null])[0], null, 'preciso.js lê estado ou internet');
   const telas = fonte('nucleo/telas.js');
   const inicio = telas.indexOf('/* ---------- Comunicar ---------- */');

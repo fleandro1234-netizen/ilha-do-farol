@@ -1,5 +1,5 @@
 {
- "versao": "28f0b060b78e",
+ "versao": "4d13e05f27a6",
  "arquivos": [
   {
    "caminho": "audio/falas.json",
@@ -367,7 +367,7 @@
   },
   {
    "caminho": "js/ferramentas/historias.js",
-   "hash": "6ad295bdadaae04d"
+   "hash": "61e9af457f4c03d4"
   },
   {
    "caminho": "js/ferramentas/indice.js",
@@ -375,11 +375,11 @@
   },
   {
    "caminho": "js/ferramentas/passos.js",
-   "hash": "381ab48374879b15"
+   "hash": "ff392505521d1d88"
   },
   {
    "caminho": "js/ferramentas/preciso.js",
-   "hash": "f391dbfd33680f12"
+   "hash": "15ee7e94c93cd4bb"
   },
   {
    "caminho": "js/ferramentas/rotina.js",
@@ -395,7 +395,7 @@
   },
   {
    "caminho": "js/ferramentas/voz.js",
-   "hash": "3dfdd47bcbb247e3"
+   "hash": "b4793b61b8748e9d"
   },
   {
    "caminho": "js/nucleo/acesso.js",
@@ -447,7 +447,7 @@
   },
   {
    "caminho": "js/nucleo/midia-aparelho.js",
-   "hash": "2697e920cd6941ea"
+   "hash": "779424b809c88610"
   },
   {
    "caminho": "js/nucleo/midia.js",
@@ -495,7 +495,7 @@
   },
   {
    "caminho": "js/nucleo/telas.js",
-   "hash": "420158d845362b33"
+   "hash": "fcf5b2ea04ca0803"
   },
   {
    "caminho": "js/nucleo/ui.js",
@@ -503,11 +503,11 @@
   },
   {
    "caminho": "js/nucleo/voz-chave.js",
-   "hash": "75c7a1b63b0833b7"
+   "hash": "1079c907b197bbc2"
   },
   {
    "caminho": "js/nucleo/voz.js",
-   "hash": "a3cf933a39572115"
+   "hash": "9b4a442d4075a75a"
   },
   {
    "caminho": "js/principal.js",

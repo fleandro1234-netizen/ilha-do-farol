@@ -9,7 +9,8 @@ import { lerMidia } from './midia.js';
 import { pode } from './acesso.js';
 import { hojeLocal } from './dia.js';
 import { agora, ligarRelogio } from './relogio.js';
-import { falar, falarSequencia, pararFala, prepararVoz, aoLegendar, somSuave } from './voz.js';
+import { falar, falarSequencia, pararFala, prepararVoz, aoLegendar, somSuave, definirLeitorDeGravacao } from './voz.js';
+import { falaComVoz } from './voz-chave.js';
 import { NOMES_DOS_PERSONAGENS } from './esquema.js';
 import { CARTOES, PAINEL_RAPIDO_PADRAO } from './cartao.js';
 import { criarFaixa } from './faixa.js';
@@ -85,7 +86,8 @@ export function iniciarTelas(raiz, opcoes) {
   function esconderCartaoGrande() { clearTimeout(grandeRelogio); cartaoGrande.hidden = true; limpar(cartaoGrande); }
   const vozDoPerfil = () => (app.perfil ? app.perfil.voz : VOZ_PADRAO);
   function falarCartao(c) {
-    if (c.voz !== 'calado') falar({ texto: c.texto, quem: 'lume' }, vozDoPerfil());
+    const f = falaComVoz(c.texto, c.voz);
+    if (f) falar(f, vozDoPerfil());
     mostrarCartaoGrande(c);
   }
 
@@ -250,6 +252,7 @@ export function iniciarTelas(raiz, opcoes) {
       faixaPrevia.hidden = true; limpar(faixaPrevia); // sem prévia, sem a faixa "Pré-visualização"
       painel = null;
       definirLeitorDeMidia(null);
+      definirLeitorDeGravacao(null);
       aplicarAparencia();
       app.rota = rota;
       if (rota === 'neutra') desenharNeutra(); else desenharQuem();
@@ -323,6 +326,7 @@ export function iniciarTelas(raiz, opcoes) {
         botao('Sair da prévia', () => { if (app.previa && app.previa.aoSair) app.previa.aoSair(); }, { dataTeste: 'sair-previa' }));
     }
     definirLeitorDeMidia(mid => lerMidia(app.loja, mid, id));
+    definirLeitorDeGravacao(mid => lerMidia(app.loja, mid, id));
     aplicarAparencia();
     try {
       if (!app.previa) await virarDiaSePreciso(app.loja, id, hojeLocal(new Date(agora())));

@@ -3,6 +3,7 @@
 // ou gesto); sem ficha e sem condição de calma. Este módulo não lê estado de nenhuma ferramenta nem a internet.
 import { definirFerramenta } from './base.js';
 import { ESQ_CARTAO, CARTOES } from '../nucleo/cartao.js';
+import { falaComVoz } from '../nucleo/voz-chave.js';
 
 const PADRAO = ['ajuda', 'pausa', 'maisTempo', 'agua', 'banheiro', 'dor', 'naoQuero'];
 
@@ -52,7 +53,8 @@ export const FERRAMENTA = definirFerramenta({
   tela(ctx) {
     const { el, figura } = ctx.ui;
     const tocar = c => {
-      if (c.voz !== 'calado') ctx.falar({ texto: c.texto, quem: 'lume' });
+      const f = falaComVoz(c.texto, c.voz);
+      if (f) ctx.falar(f);
       ctx.cartaoGrande(c);
     };
     const raiz = el('div', { class: 'preciso' },

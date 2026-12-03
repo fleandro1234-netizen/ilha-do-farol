@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { readFileSync, readdirSync, existsSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { chaveFala, audioDaFala } from '../ilha/js/nucleo/voz-chave.js';
+import { chaveFala, audioDaFala, falaComVoz } from '../ilha/js/nucleo/voz-chave.js';
 import { FALAS, fala, MOLDES, ITENS_DE_ROTINA } from '../ilha/js/nucleo/falas.js';
 
 const AUDIO = fileURLToPath(new URL('../ilha/audio/', import.meta.url));
@@ -57,4 +57,14 @@ test('cada gravação copiada é de uma fala do catálogo (mesmo texto e falante
     assert.deepEqual(a, ANTIGO[k]);
     assert.deepEqual(readFileSync(join(AUDIO, a.f)), readFileSync(fileURLToPath(new URL('../docs/jogo/audio/' + a.f, import.meta.url))));
   }
+});
+
+test('fala de cartão, página ou etapa: a gravação do adulto vai junto; "calado" e texto vazio não falam; id estranho fica fora', () => {
+  assert.deepEqual(falaComVoz('Me ajuda', 'padrao'), { texto: 'Me ajuda', quem: 'lume' });
+  assert.deepEqual(falaComVoz('Me ajuda', 'midia:m-teste1'), { texto: 'Me ajuda', quem: 'lume', gravacao: 'midia:m-teste1' });
+  assert.equal(falaComVoz('Me ajuda', 'calado'), null);
+  assert.equal(falaComVoz('  ', 'padrao'), null);
+  assert.deepEqual(falaComVoz('Me ajuda', 'midia:../x'), { texto: 'Me ajuda', quem: 'lume' });
+  // a chave da gravação do catálogo não muda por causa da gravação do adulto
+  assert.equal(chaveFala(falaComVoz('Me ajuda', 'midia:m-teste1')), chaveFala({ texto: 'Me ajuda', quem: 'lume' }));
 });

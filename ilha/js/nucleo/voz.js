@@ -3,7 +3,7 @@
 // (o iPad só toca som depois de um toque); volume por ganho do Web Audio (o iPad ignora o volume do elemento);
 // velocidade sem mudar o tom; cada fala buscada inteira e tocada da memória (o Safari pede áudio aos pedaços e
 // não aceita o arquivo inteiro vindo do service worker).
-import { audioDaFala } from './voz-chave.js';
+import { audioDaFala, ID_GRAVACAO } from './voz-chave.js';
 
 const limitar = (v, a, b) => Math.min(b, Math.max(a, v));
 let GRAVADAS = {};
@@ -13,6 +13,10 @@ const voz = { el: null, ganho: null, liberado: false };
 let audioAtual = null;
 let pendentes = [];
 let vozesPt = [];
+// Gravação do adulto (Etapa 5): quem abre o perfil diz como ler a mídia dele (o mesmo leitor das fotos: um perfil
+// nunca lê a gravação de outro).
+let leitorDeGravacao = null;
+export function definirLeitorDeGravacao(fn) { leitorDeGravacao = typeof fn === 'function' ? fn : null; }
 
 export async function carregarFalasGravadas(url = 'audio/falas.json') {
   try { const r = await fetch(url); GRAVADAS = r.ok ? await r.json() : {}; } catch (e) { GRAVADAS = {}; }
@@ -100,7 +104,45 @@ function sintetizar(f, ajustes, fim) {
   } catch (e) { fim(); }
 }
 
+// Toca um endereço no elemento de voz já liberado; falhou() roda se o aparelho recusar o som.
+function tocarNoElemento(url, ritmo, vol, fim, falhou) {
+  const el = voz.el;
+  ligarGanho();
+  el.onended = fim;
+  el.onerror = () => { if (audioAtual === el) falhou(); };
+  el.src = url;
+  el.defaultPlaybackRate = ritmo; el.playbackRate = ritmo;
+  if (voz.ganho) { voz.ganho.gain.value = vol; el.volume = 1; } else el.volume = vol;
+  audioAtual = el;
+  el.play().catch(() => { if (audioAtual === el) falhou(); });
+}
+
+// A gravação do adulto toca na velocidade em que foi gravada (do perfil, só o volume vale). Um endereço por vez.
+let urlGravacao = null;
+function tocarBlob(blob, vol, fim, falhou) {
+  if (urlGravacao) URL.revokeObjectURL(urlGravacao);
+  urlGravacao = URL.createObjectURL(blob);
+  tocarNoElemento(urlGravacao, 1, vol, fim, falhou);
+}
+
+// "Ouvir" do editor: toca a gravação inteira (o toque no botão já libera o som). Resolve no fim.
+export function tocarGravacao(blob, ajustes = {}) {
+  if (!blob) return Promise.resolve();
+  prepararVoz();
+  cortar();
+  const vol = limitar(ajustes.volume ?? 0.9, 0, 1) || 0.9;
+  return new Promise(resolver => {
+    let feito = false;
+    const fim = () => { if (!feito) { feito = true; clearTimeout(seguranca); pendentes = pendentes.filter(x => x !== fim); resolver(); } };
+    const seguranca = setTimeout(fim, 35000);
+    pendentes.push(fim);
+    tocarBlob(blob, vol, fim, fim);
+  });
+}
+
 // ajustes = perfil.voz: { fonte: 'gravada' | 'aparelho', vozAparelho, velocidade, volume }. Resolve no fim da fala.
+// fala.gravacao = 'midia:<id>' toca a gravação do adulto; sem ela (apagada, de outro perfil, som recusado), segue a
+// voz de sempre.
 export function falar(fala, ajustes = {}) {
   if (!fala || !fala.texto) return Promise.resolve();
   if (!fala.semLegenda) legendar(fala);
@@ -112,26 +154,33 @@ export function falar(fala, ajustes = {}) {
     pendentes.push(fim);
     // sem volume, a legenda fica o tempo de uma leitura calma
     if (!(vol > 0)) { seguranca = setTimeout(fim, Math.min(4500, 900 + fala.texto.length * 45)); return; }
-    const gravada = ajustes.fonte !== 'aparelho' ? gravadaDe(fala) : null;
-    if (gravada && voz.el && voz.liberado) {
-      const ritmo = limitar(ajustes.velocidade || 1, 0.7, 1.3);
-      seguranca = setTimeout(fim, (gravada.d || 5) * 1000 / ritmo + 3000);
-      const el = voz.el;
-      urlDaFala(gravada.f).then(url => {
+    const naVozDoAparelho = () => { if (!feito) sintetizar(fala, ajustes, fim); };
+    // a gravação do catálogo quando existe; senão a voz do aparelho
+    const semGravacaoDoAdulto = () => {
+      if (feito) return;
+      clearTimeout(seguranca);
+      const gravada = ajustes.fonte !== 'aparelho' ? gravadaDe(fala) : null;
+      if (gravada && voz.el && voz.liberado) {
+        const ritmo = limitar(ajustes.velocidade || 1, 0.7, 1.3);
+        seguranca = setTimeout(fim, (gravada.d || 5) * 1000 / ritmo + 3000);
+        urlDaFala(gravada.f).then(url => { if (!feito) tocarNoElemento(url, ritmo, vol, fim, naVozDoAparelho); })
+          .catch(naVozDoAparelho);
+        return;
+      }
+      seguranca = setTimeout(fim, 2500 + fala.texto.length * 110 / limitar(ajustes.velocidade || 1, 0.5, 1.5));
+      sintetizar(fala, ajustes, fim);
+    };
+    const mid = typeof fala.gravacao === 'string' ? fala.gravacao.match(ID_GRAVACAO) : null;
+    if (mid && leitorDeGravacao && voz.el && voz.liberado) {
+      seguranca = setTimeout(fim, 35000);
+      Promise.resolve().then(() => leitorDeGravacao(mid[1])).then(blob => {
         if (feito) return;
-        ligarGanho();
-        el.onended = fim;
-        el.onerror = () => { if (audioAtual === el && !feito) sintetizar(fala, ajustes, fim); };
-        el.src = url;
-        el.defaultPlaybackRate = ritmo; el.playbackRate = ritmo;
-        if (voz.ganho) { voz.ganho.gain.value = vol; el.volume = 1; } else el.volume = vol;
-        audioAtual = el;
-        el.play().catch(() => { if (audioAtual === el && !feito) sintetizar(fala, ajustes, fim); });
-      }).catch(() => { if (!feito) sintetizar(fala, ajustes, fim); });
+        if (!blob) { semGravacaoDoAdulto(); return; }
+        tocarBlob(blob, vol, fim, naVozDoAparelho);
+      }).catch(semGravacaoDoAdulto);
       return;
     }
-    seguranca = setTimeout(fim, 2500 + fala.texto.length * 110 / limitar(ajustes.velocidade || 1, 0.5, 1.5));
-    sintetizar(fala, ajustes, fim);
+    semGravacaoDoAdulto();
   });
 }
 

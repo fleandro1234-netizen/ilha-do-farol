@@ -150,3 +150,92 @@ export async function prepararFoto(arquivo, { ladoMaximo = 1024, qualidade = 0.8
     bitmap.close();
   }
 }
+
+/* ---------- Gravação do adulto no microfone (tarefa 32) ---------- */
+// WAV PCM de 16 bits, mono, 16 kHz, montado aqui: o mesmo arquivo em qualquer aparelho (o MediaRecorder muda de
+// formato de um aparelho para outro, e o gravado no Android tem de tocar no iPad). Para sozinho em 30 s.
+export const TAXA_WAV = 16000;
+export const LIMITE_GRAVACAO_MS = 30000;
+
+// Reamostra para 16 kHz pela média de cada janela e corta o que passa de -1 e 1.
+export function paraWav(amostras, taxaOrigem) {
+  if (!(taxaOrigem > 0)) throw new Error('taxa-invalida');
+  const passo = taxaOrigem / TAXA_WAV;
+  const n = Math.floor(amostras.length / passo);
+  const v = new DataView(new ArrayBuffer(44 + n * 2));
+  const txt = (o, s) => { for (let i = 0; i < s.length; i++) v.setUint8(o + i, s.charCodeAt(i)); };
+  txt(0, 'RIFF'); v.setUint32(4, 36 + n * 2, true); txt(8, 'WAVE'); txt(12, 'fmt ');
+  v.setUint32(16, 16, true); v.setUint16(20, 1, true); v.setUint16(22, 1, true); v.setUint32(24, TAXA_WAV, true);
+  v.setUint32(28, TAXA_WAV * 2, true); v.setUint16(32, 2, true); v.setUint16(34, 16, true);
+  txt(36, 'data'); v.setUint32(40, n * 2, true);
+  for (let k = 0; k < n; k++) {
+    const ini = Math.floor(k * passo);
+    const fim = Math.max(ini + 1, Math.min(amostras.length, Math.floor((k + 1) * passo)));
+    let soma = 0;
+    for (let i = ini; i < fim; i++) soma += amostras[i];
+    const s = Math.max(-1, Math.min(1, soma / (fim - ini)));
+    v.setInt16(44 + k * 2, s < 0 ? Math.round(s * 32768) : Math.round(s * 32767), true);
+  }
+  return new Uint8Array(v.buffer);
+}
+
+// Abre o microfone e grava. Devolve { parar() → Promise<Blob WAV>, cancelar() }. Sem microfone, ou com o acesso
+// negado, lança 'sem-microfone'. aoNivel(0 a 1) recebe o pico de cada bloco (para a barrinha da tela). Microfone,
+// contexto de som e relógio entram por parâmetro no teste.
+export async function gravarDoMicrofone({ limiteMs = LIMITE_GRAVACAO_MS, aoNivel,
+  midia = globalThis.navigator ? globalThis.navigator.mediaDevices : undefined,
+  Contexto = globalThis.AudioContext || globalThis.webkitAudioContext,
+  agendar = (fn, ms) => setTimeout(fn, ms), desagendar = id => clearTimeout(id) } = {}) {
+  if (!midia || typeof midia.getUserMedia !== 'function' || !Contexto) throw new Error('sem-microfone');
+  let fluxo;
+  try { fluxo = await midia.getUserMedia({ audio: true }); } catch (e) { throw new Error('sem-microfone'); }
+  const limite = Number.isFinite(limiteMs) && limiteMs > 0 ? Math.min(limiteMs, LIMITE_GRAVACAO_MS) : LIMITE_GRAVACAO_MS;
+  let ctx, fonte, proc;
+  try {
+    ctx = new Contexto();
+    fonte = ctx.createMediaStreamSource(fluxo);
+    proc = ctx.createScriptProcessor(4096, 1, 1);
+  } catch (e) {
+    for (const f of fluxo.getTracks()) try { f.stop(); } catch (x) { /* já parada */ }
+    throw new Error('sem-microfone');
+  }
+  const taxa = ctx.sampleRate;
+  const teto = Math.ceil(taxa * limite / 1000);
+  const blocos = [];
+  let total = 0;
+  let aberto = true;
+  proc.onaudioprocess = e => {
+    if (!aberto || total >= teto) return;
+    const d = e.inputBuffer.getChannelData(0);
+    const parte = d.slice(0, Math.min(d.length, teto - total));
+    blocos.push(parte);
+    total += parte.length;
+    if (typeof aoNivel === 'function') {
+      let pico = 0;
+      for (let i = 0; i < parte.length; i++) pico = Math.max(pico, Math.abs(parte[i]));
+      aoNivel(Math.min(1, pico));
+    }
+  };
+  let relogio = null;
+  const soltar = () => {
+    if (!aberto) return;
+    aberto = false;
+    desagendar(relogio);
+    try { proc.onaudioprocess = null; proc.disconnect(); fonte.disconnect(); } catch (e) { /* já desligado */ }
+    for (const f of fluxo.getTracks()) try { f.stop(); } catch (e) { /* já parada */ }
+    try { const r = ctx.close(); if (r && typeof r.catch === 'function') r.catch(() => {}); } catch (e) { /* já fechado */ }
+  };
+  fonte.connect(proc);
+  proc.connect(ctx.destination);
+  relogio = agendar(soltar, limite);
+  return {
+    async parar() {
+      soltar();
+      const tudo = new Float32Array(total);
+      let o = 0;
+      for (const b of blocos) { tudo.set(b, o); o += b.length; }
+      return new Blob([paraWav(tudo, taxa)], { type: 'audio/wav' });
+    },
+    cancelar() { soltar(); blocos.length = 0; total = 0; },
+  };
+}

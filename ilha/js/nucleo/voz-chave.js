@@ -13,6 +13,14 @@ export function chaveFala({ quem = 'lume', texto }) {
   return (h2 >>> 0).toString(16).padStart(8, '0') + (h1 >>> 0).toString(16).padStart(8, '0');
 }
 
+// Voz de um cartão, página ou etapa: 'padrao', 'calado' ou 'midia:<id>' (gravação do adulto, Etapa 5).
+export const ID_GRAVACAO = /^midia:([A-Za-z0-9_-]{1,64})$/;
+// A fala de um cartão, página ou etapa: com a voz 'midia:<id>', leva a gravação junto; 'calado' não fala (null).
+export function falaComVoz(texto, voz) {
+  if (voz === 'calado' || typeof texto !== 'string' || !texto.trim()) return null;
+  return { texto, quem: 'lume', ...(typeof voz === 'string' && ID_GRAVACAO.test(voz) ? { gravacao: voz } : {}) };
+}
+
 // falas = conteúdo do audio/falas.json: { chave: { f, t, q, d } }. Só vale se texto e falante conferem.
 export function audioDaFala(falas, fala) {
   if (!falas || !fala || typeof fala.texto !== 'string') return null;

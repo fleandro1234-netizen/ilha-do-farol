@@ -66,7 +66,7 @@ test('_headers tem as 7 linhas para /* e no-cache para sw.js e recursos.json', (
     /^X-Frame-Options: DENY$/,
     /^X-Content-Type-Options: nosniff$/,
     /^Referrer-Policy: no-referrer$/,
-    /^Permissions-Policy: camera=\(\), microphone=\(\), geolocation=\(\), payment=\(\), usb=\(\)$/,
+    /^Permissions-Policy: camera=\(\), microphone=\(self\), geolocation=\(\), payment=\(\), usb=\(\)$/, // microfone desde a T32
     /^Strict-Transport-Security: max-age=31536000$/,
     /^Cross-Origin-Opener-Policy: same-origin$/,
   ];
