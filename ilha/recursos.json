@@ -1,5 +1,5 @@
 {
- "versao": "f29e5a471ba1",
+ "versao": "8c3cec8c9316",
  "arquivos": [
   {
    "caminho": "audio/falas.json",
@@ -927,7 +927,7 @@
   },
   {
    "caminho": "img/arte.json",
-   "hash": "8de991242b65a4df"
+   "hash": "ebc8c51e19fb0110"
   },
   {
    "caminho": "img/atividade-banho.webp",
@@ -990,6 +990,10 @@
    "hash": "088e4cd8ee2cd48b"
   },
   {
+   "caminho": "img/comunicar.webp",
+   "hash": "acfbae6aa05f52fd"
+  },
+  {
    "caminho": "img/concha-amarela.webp",
    "hash": "1d51c1a64ae23f08"
   },
@@ -1008,6 +1012,22 @@
   {
    "caminho": "img/farol.webp",
    "hash": "0dc929af69a975f1"
+  },
+  {
+   "caminho": "img/ferr-escolhas.webp",
+   "hash": "3865b9d8e55924d5"
+  },
+  {
+   "caminho": "img/ferr-historias.webp",
+   "hash": "278c0c77c08fe46d"
+  },
+  {
+   "caminho": "img/ferr-tempo.webp",
+   "hash": "3e985d42f79832ed"
+  },
+  {
+   "caminho": "img/ferr-voz.webp",
+   "hash": "f297b900cacd1e36"
   },
   {
    "caminho": "img/ferramenta-apertar.webp",
@@ -1042,6 +1062,10 @@
    "hash": "fc31d99d259b53c8"
   },
   {
+   "caminho": "img/lume-agitado.webp",
+   "hash": "0db9fbb83b85f513"
+  },
+  {
    "caminho": "img/lume-bravo.webp",
    "hash": "f7e1f99bca65dd3f"
   },
@@ -1050,12 +1074,20 @@
    "hash": "94912ade4a98fc5d"
   },
   {
+   "caminho": "img/lume-cansado.webp",
+   "hash": "4e56bd5fbd4a659b"
+  },
+  {
    "caminho": "img/lume-feliz.webp",
    "hash": "0ae882c2e56f6b60"
   },
   {
    "caminho": "img/lume-medo.webp",
    "hash": "265d5a24ba9d08a4"
+  },
+  {
+   "caminho": "img/lume-naosei.webp",
+   "hash": "6240d6fa4d22d16a"
   },
   {
    "caminho": "img/lume-triste.webp",

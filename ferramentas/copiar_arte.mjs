@@ -1,5 +1,6 @@
 // Copia de docs/jogo/img para ilha/img só a arte que a V2 usa e grava ilha/img/arte.json filtrado.
 // "Usada" = toda chave citada como 'arte:<chave>' em ilha/js e nos testes do app, mais as fixas da moldura.
+// A arte feita para a V2 (DA_V2) mora só em ilha/img, como <chave>.webp: nunca é apagada nem copiada daqui.
 //   node ferramentas/copiar_arte.mjs
 import { readFileSync, writeFileSync, readdirSync, statSync, copyFileSync, mkdirSync, unlinkSync, existsSync } from 'node:fs';
 import { join, dirname } from 'node:path';
@@ -7,6 +8,9 @@ import { fileURLToPath } from 'node:url';
 
 const RAIZ = join(dirname(fileURLToPath(import.meta.url)), '..');
 const FIXAS = ['logo', 'farol', 'fundo', 'lume-feliz', 'tuca', 'gigi', 'caco', 'fifi', 'bolota'];
+// Tarefa 31 (02/12/2026): figuras no estilo aprovado em 25/09, com o Lume de referência.
+export const DA_V2 = ['comunicar', 'ferr-escolhas', 'ferr-historias', 'ferr-tempo', 'ferr-voz', 'lume-agitado', 'lume-cansado',
+  'lume-naosei'];
 
 function arquivos(p) { return readdirSync(p).flatMap(n => { const c = join(p, n); return statSync(c).isDirectory() ? arquivos(c) : [c]; }); }
 export function chavesUsadas() {
@@ -24,10 +28,13 @@ if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
   const mapa = {};
   const semArte = [];
   for (const k of chavesUsadas()) {
-    if (origem[k]) mapa[k] = origem[k]; else semArte.push(k);
+    if (DA_V2.includes(k)) mapa[k] = k + '.webp';
+    else if (origem[k]) mapa[k] = origem[k];
+    else semArte.push(k);
   }
   const usados = new Set(Object.values(mapa));
   for (const n of readdirSync(destino)) if (n !== 'arte.json' && !usados.has(n)) unlinkSync(join(destino, n));
+  for (const k of DA_V2) if (!existsSync(join(destino, k + '.webp'))) throw new Error('falta a arte da V2: ilha/img/' + k + '.webp');
   for (const f of usados) if (!existsSync(join(destino, f))) copyFileSync(join(RAIZ, 'docs', 'jogo', 'img', f), join(destino, f));
   writeFileSync(join(destino, 'arte.json'), JSON.stringify(mapa, null, 1) + '\n');
   console.log(`${Object.keys(mapa).length} imagens em ilha/img; sem arte ainda (desenho de reserva): ${semArte.join(', ')}`);
