@@ -17,16 +17,18 @@ const TEXTO = /\.(html|css|js|mjs|json|webmanifest|md|txt|svg)$/;
 function todos(p) { return readdirSync(p).flatMap(n => { const c = join(p, n); return statSync(c).isDirectory() ? todos(c) : [c]; }); }
 const resumo = (b, n = 16) => createHash('sha256').update(b).digest('hex').slice(0, n);
 
+// o mesmo hash que o sw.js confere ao guardar cada arquivo (lá, a troca de CRLF é feita byte a byte)
+export function hashDoArquivo(caminho, bytes) {
+  const b = TEXTO.test(caminho) ? Buffer.from(Buffer.from(bytes).toString('utf8').replace(/\r\n/g, '\n'), 'utf8') : bytes;
+  return resumo(b);
+}
+
 export function montarRecursos(raiz = ILHA) {
   const arquivos = todos(raiz)
     .map(c => relative(raiz, c).split(sep).join('/'))
     .filter(c => !FORA.has(c))
     .sort()
-    .map(caminho => {
-      let b = readFileSync(join(raiz, caminho));
-      if (TEXTO.test(caminho)) b = Buffer.from(b.toString('utf8').replace(/\r\n/g, '\n'), 'utf8');
-      return { caminho, hash: resumo(b) };
-    });
+    .map(caminho => ({ caminho, hash: hashDoArquivo(caminho, readFileSync(join(raiz, caminho))) }));
   // o código do sw.js entra na versão (sem a própria linha VERSAO): sw.js novo = cache novo, então uma troca que
   // falha nunca apaga o cache que a versão em uso está servindo
   let sw = '';

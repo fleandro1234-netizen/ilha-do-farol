@@ -1,5 +1,5 @@
 {
- "versao": "b1e35be31dda",
+ "versao": "347e87b61ffe",
  "arquivos": [
   {
    "caminho": "audio/falas.json",
@@ -1359,7 +1359,7 @@
   },
   {
    "caminho": "js/versao.js",
-   "hash": "f9e62e7fa00c6442"
+   "hash": "3116b6130a2f2f47"
   },
   {
    "caminho": "manifest.webmanifest",

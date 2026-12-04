@@ -6,7 +6,7 @@ import { readFileSync, readdirSync, statSync, existsSync, mkdtempSync, writeFile
 import { join, relative, sep } from 'node:path';
 import { tmpdir } from 'node:os';
 import { fileURLToPath } from 'node:url';
-import { montarRecursos, textoDosRecursos, ILHA } from '../ferramentas/lista_recursos.mjs';
+import { montarRecursos, textoDosRecursos, hashDoArquivo, ILHA } from '../ferramentas/lista_recursos.mjs';
 import { chavesUsadas } from '../ferramentas/copiar_arte.mjs';
 
 const BASE = 'http://ilha.test/ilha/';
@@ -54,7 +54,7 @@ function carregarSw(codigo, caches, servidor) {
     clients: { matchAll: async () => [{ postMessage: m => estado.mensagens.push(m) }], claim: async () => {} },
     skipWaiting: () => { estado.pulou = true; },
   };
-  const ctx = vm.createContext({ self, caches: caches.api, fetch: servidor.fetch, Response, URL, console });
+  const ctx = vm.createContext({ self, caches: caches.api, fetch: servidor.fetch, Response, URL, console, crypto: globalThis.crypto, Uint8Array });
   vm.runInContext(codigo, ctx);
   const evento = async (tipo, dados = {}) => {
     const promessas = [];
@@ -109,8 +109,9 @@ test('versão nova instalando: os pedidos seguem no cache velho até o skipWaiti
   await velho.ativar();
   // versão nova: um módulo mudou e a lista e o sw.js mudaram junto
   const novos = new Map(servidor.arquivos);
-  novos.set('js/versao.js', Buffer.from("export const VERSAO = '9.9.9';\n"));
-  const lista = { versao: 'abcdefabcdef', arquivos: RECURSOS.arquivos.map(a => (a.caminho === 'js/versao.js' ? { ...a, hash: 'novo' } : a)) };
+  const versaoNova = Buffer.from("export const VERSAO = '9.9.9';\n");
+  novos.set('js/versao.js', versaoNova);
+  const lista = { versao: 'abcdefabcdef', arquivos: RECURSOS.arquivos.map(a => (a.caminho === 'js/versao.js' ? { ...a, hash: hashDoArquivo(a.caminho, versaoNova) } : a)) };
   novos.set('recursos.json', Buffer.from(JSON.stringify(lista)));
   servidor.arquivos = novos;
   const codigoNovo = CODIGO_SW.replace(/const VERSAO = '[0-9a-f]*';/, "const VERSAO = 'abcdefabcdef';");
@@ -152,6 +153,113 @@ test('instalação com um arquivo faltando falha inteira e não deixa cache pela
   arquivos.delete(RECURSOS.arquivos.at(-1).caminho);
   const sw = carregarSw(CODIGO_SW, caches, criarServidor(arquivos));
   await assert.rejects(sw.instalar());
+  assert.deepEqual([...caches.nomes.keys()], []);
+});
+
+/* Publicação da 2.4.0 (03/12): logo depois do upload, o Cloudflare respondeu por alguns segundos com a página de reserva
+   (código 200) no lugar de 3 MP3 novos. O sw.js aceitava qualquer 200 e guardaria a página no lugar da fala. */
+function versaoNovaCom(servidor, trocar = () => {}) {
+  const novos = new Map(servidor.arquivos);
+  const versaoNova = Buffer.from("export const VERSAO = '9.9.9';\n");
+  novos.set('js/versao.js', versaoNova);
+  const lista = { versao: 'abcdefabcdef', arquivos: RECURSOS.arquivos.map(a => (a.caminho === 'js/versao.js' ? { ...a, hash: hashDoArquivo(a.caminho, versaoNova) } : a)) };
+  novos.set('recursos.json', Buffer.from(JSON.stringify(lista)));
+  trocar(novos);
+  servidor.arquivos = novos;
+  return CODIGO_SW.replace(/const VERSAO = '[0-9a-f]*';/, "const VERSAO = 'abcdefabcdef';");
+}
+const MP3 = RECURSOS.arquivos.find(a => a.caminho.startsWith('audio/v/')).caminho;
+
+test('auditoria (03/12): a página de reserva no lugar de um MP3 falha a versão nova inteira; a versão em uso segue com o cache dela', async () => {
+  const caches = criarCaches();
+  const servidor = criarServidor(arquivosDoApp());
+  const velho = carregarSw(CODIGO_SW, caches, servidor);
+  await velho.instalar();
+  await velho.ativar();
+  const mp3Certo = servidor.arquivos.get(MP3);
+  const codigoNovo = versaoNovaCom(servidor, novos => novos.set(MP3, novos.get('index.html')));
+  const novo = carregarSw(codigoNovo, caches, servidor);
+  await assert.rejects(novo.instalar(), e => e.message === 'arquivo-diferente ' + MP3);
+  assert.deepEqual([...caches.nomes.keys()], ['ilha-v2-' + RECURSOS.versao], 'nada da versão nova ficou guardado');
+  servidor.ligado = false;
+  assert.deepEqual(Buffer.from(await (await velho.pedir(MP3)).arrayBuffer()), mp3Certo, 'a fala em uso continua a certa');
+  // a tentativa seguinte, com o arquivo certo no ar, guarda a versão nova
+  servidor.ligado = true;
+  servidor.arquivos.set(MP3, mp3Certo);
+  const denovo = carregarSw(codigoNovo, caches, servidor);
+  await denovo.instalar();
+  assert.deepEqual([...caches.nomes.keys()].sort(), ['ilha-v2-' + RECURSOS.versao, 'ilha-v2-abcdefabcdef'].sort());
+});
+
+test('auditoria (03/12): 1 byte trocado num arquivo de código também falha a instalação, sem cache pela metade', async () => {
+  const caches = criarCaches();
+  const arquivos = arquivosDoApp();
+  const js = Buffer.from(arquivos.get('js/principal.js'));
+  const i = js.indexOf('const ');
+  assert.ok(i >= 0);
+  js[i] = 0x4b; // 'const' vira 'Konst': 1 byte
+  arquivos.set('js/principal.js', js);
+  const sw = carregarSw(CODIGO_SW, caches, criarServidor(arquivos));
+  await assert.rejects(sw.instalar(), e => e.message === 'arquivo-diferente js/principal.js');
+  assert.deepEqual([...caches.nomes.keys()], []);
+});
+
+test('texto servido com LF ou com CRLF confere (o hash ignora o fim de linha, como o gerador) e é guardado como chegou', async () => {
+  const caches = criarCaches();
+  const arquivos = arquivosDoApp();
+  const lf = Buffer.from(arquivos.get('index.html').toString('utf8').replace(/\r\n/g, '\n'), 'utf8');
+  const crlf = Buffer.from(arquivos.get('estilo.css').toString('utf8').replace(/\r\n/g, '\n').replace(/\n/g, '\r\n'), 'utf8');
+  arquivos.set('index.html', lf);
+  arquivos.set('estilo.css', crlf);
+  const sw = carregarSw(CODIGO_SW, caches, criarServidor(arquivos));
+  await sw.instalar();
+  assert.deepEqual(Buffer.from(await (await sw.pedir('index.html')).arrayBuffer()), lf);
+  assert.deepEqual(Buffer.from(await (await sw.pedir('estilo.css')).arrayBuffer()), crlf);
+});
+
+test('só o CR antes do LF é ignorado: um CR solto a mais no texto falha', async () => {
+  const caches = criarCaches();
+  const arquivos = arquivosDoApp();
+  const css = arquivos.get('estilo.css').toString('utf8');
+  const i = css.indexOf('{');
+  arquivos.set('estilo.css', Buffer.from(css.slice(0, i) + '\r' + css.slice(i), 'utf8'));
+  const sw = carregarSw(CODIGO_SW, caches, criarServidor(arquivos));
+  await assert.rejects(sw.instalar(), e => e.message === 'arquivo-diferente estilo.css');
+  assert.deepEqual([...caches.nomes.keys()], []);
+});
+
+test('aparelho que guardou a página de reserva no lugar de um MP3 na versão em uso: a versão nova busca o arquivo na rede, não copia o errado, e depois da troca a fala é a certa', async () => {
+  const caches = criarCaches();
+  const servidor = criarServidor(arquivosDoApp());
+  const velho = carregarSw(CODIGO_SW, caches, servidor);
+  await velho.instalar();
+  await velho.ativar();
+  const mp3Certo = servidor.arquivos.get(MP3);
+  const cacheVelho = await caches.api.open('ilha-v2-' + RECURSOS.versao);
+  await cacheVelho.put(MP3, new Response(servidor.arquivos.get('index.html')));
+  assert.notDeepEqual(Buffer.from(await (await velho.pedir(MP3)).arrayBuffer()), mp3Certo, 'o aparelho está com a página no lugar da fala');
+  const codigoNovo = versaoNovaCom(servidor);
+  const novo = carregarSw(codigoNovo, caches, servidor);
+  servidor.pedidos.length = 0;
+  await novo.instalar();
+  assert.ok(servidor.pedidos.includes('/ilha/' + MP3), 'o MP3 veio da rede');
+  await novo.mensagem({ tipo: 'pular' });
+  await novo.ativar();
+  servidor.ligado = false;
+  assert.deepEqual([...caches.nomes.keys()], ['ilha-v2-abcdefabcdef'], 'a cópia com o arquivo errado saiu');
+  assert.deepEqual(Buffer.from(await (await novo.pedir(MP3)).arrayBuffer()), mp3Certo, 'a fala é a certa');
+});
+
+test('arquivo que não é texto não passa pela troca de fim de linha: um áudio com CR LF virado LF falha', async () => {
+  const caches = criarCaches();
+  const arquivos = arquivosDoApp();
+  const alvo = RECURSOS.arquivos.map(a => a.caminho).find(c => /\.(mp3|webp|png)$/.test(c) && arquivos.get(c).includes(Buffer.from('\r\n')));
+  assert.ok(alvo, 'há um arquivo binário com CR LF dentro');
+  const b = arquivos.get(alvo);
+  const i = b.indexOf(Buffer.from('\r\n'));
+  arquivos.set(alvo, Buffer.concat([b.subarray(0, i), b.subarray(i + 1)]));
+  const sw = carregarSw(CODIGO_SW, caches, criarServidor(arquivos));
+  await assert.rejects(sw.instalar(), e => e.message === 'arquivo-diferente ' + alvo);
   assert.deepEqual([...caches.nomes.keys()], []);
 });
 
