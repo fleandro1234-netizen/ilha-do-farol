@@ -435,6 +435,13 @@ textarea{font:inherit;border-radius:10px;border:1px solid var(--linha);padding:8
 /* a casa da prancha da criança: cartão branco de canto redondo com sombra leve (a geometria da grade não muda) */
 .voz .voz-casa{border-color:var(--cartao-borda);border-radius:18px;box-shadow:var(--sombra);color:var(--tinta)}
 .voz .voz-casa:active{transform:scale(.98)}
+/* casa pequena (celular em pé, prancha de 6 colunas ou mais): a figura e o rótulo encolhem com a casa; a grade e o
+   lugar de cada palavra não mudam. No tablet a casa é larga e nada muda. */
+.voz .voz-casa{container-type:inline-size}
+.voz .voz-casa .figura{width:min(var(--voz-figura),56cqi);height:min(var(--voz-figura),56cqi)}
+.voz .voz-casa .figura.reserva{height:auto}
+.voz .voz-casa .rotulo{font-size:clamp(.66rem,22cqi,1em)}
+@container (max-width:70px){.voz .voz-casa .rotulo{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;overflow-wrap:normal}}
 .contraste-alto .voz .voz-casa,.contraste-alto .voz-mensagem,.contraste-alto .voz-palavra{border-color:var(--tinta)}
 .voz-casa{touch-action:none}.voz-casa .figura{width:var(--voz-figura);height:var(--voz-figura)}.voz-casa .figura.reserva{height:auto}
 .voz-casa .rotulo,.voz-ed-casa .rotulo{max-width:100%;line-height:1.1;overflow-wrap:anywhere}

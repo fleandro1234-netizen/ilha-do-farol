@@ -1,5 +1,5 @@
 {
- "versao": "be64f7effcd2",
+ "versao": "bb9a86f584ed",
  "arquivos": [
   {
    "caminho": "audio/falas.json",
@@ -887,7 +887,7 @@
   },
   {
    "caminho": "estilo.css",
-   "hash": "aaf06adca9f7488d"
+   "hash": "f0f5d805845b68c1"
   },
   {
    "caminho": "fontes/OFL.txt",
