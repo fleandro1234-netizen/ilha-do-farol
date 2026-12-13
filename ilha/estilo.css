@@ -10,6 +10,13 @@
   --tinta:#14303A; --tinta2:#4A6670; --linha:#C6D8D5;
   --teal:#2A7778; --teal-claro:#D4E9E8; --ambar:#D8952A; --ambar-claro:#F8EACB; --ambar-tinta:#875810;
   --fundo:#F1F6F5; --superficie:#FFFFFF; --erro:#8A3B2E;
+  /* redesenho de 13/12: céu e mar claros em cima, areia embaixo, cartões brancos com sombra leve */
+  --ceu-alto:#D6EEF5; --ceu-baixo:#EEF8FA; --mar-claro:#BFE6EE; --sol:#F2B53A;
+  --cartao-borda:#DCE9EA; --sombra:0 3px 10px rgba(20,48,58,.08); --sombra-forte:0 6px 18px rgba(20,48,58,.13);
+  --raio:24px;
+  /* cor de cada ferramenta (as classes .cor-<id> e as telas [data-tela=<id>] trocam): --cor é o fundo claro,
+     --pilula o botão do menu e a borda do círculo do painel, --cor-forte a borda e o destaque */
+  --cor:#E3F1F2; --pilula:#C3E3E4; --cor-forte:#2A7778;
   --f:"Lexend","Segoe UI",system-ui,sans-serif;
   /* tamanhos da criança, nível M; P e G multiplicam por 0,8 e 1,25 */
   --escala-texto:1; --escala-botao:1; --escala-espaco:1;
@@ -25,31 +32,74 @@ svg{display:block}
 [hidden]{display:none!important}
 .carregando{padding:24px;font-family:var(--f);color:var(--tinta2)}
 
-/* ---------- Moldura: barra de cima, área, faixa do adulto, barra de baixo com o Comunicar ---------- */
+/* ---------- Cor de cada ferramenta ---------- */
+.cor-tesouro,[data-tela=tesouro]{--cor:#FEF3CF;--pilula:#F8DC74;--cor-forte:#9A6A08}
+.cor-rotina,[data-tela=rotina]{--cor:#E3EDFC;--pilula:#B3CEF5;--cor-forte:#3A6FBF}
+.cor-preciso,[data-tela=preciso]{--cor:#FCE3E1;--pilula:#F5B5B0;--cor-forte:#B9483F}
+.cor-voz,[data-tela=voz]{--cor:#EEE7FB;--pilula:#D5C5F4;--cor-forte:#7356BF}
+.cor-comoestou,[data-tela=comoestou]{--cor:#E0F5EA;--pilula:#AEE4C7;--cor-forte:#2A8556}
+.cor-tempo,[data-tela=tempo]{--cor:#E0F1FB;--pilula:#ACD8F2;--cor-forte:#2A7DAF}
+.cor-historias,[data-tela=historias]{--cor:#ECE5FA;--pilula:#CFC0F2;--cor-forte:#6A50B3}
+.cor-passos,[data-tela=passos]{--cor:#FDEBD9;--pilula:#F7C99A;--cor-forte:#B0601A}
+.cor-escolhas,[data-tela=escolhas]{--cor:#DDF5F2;--pilula:#A6E3DD;--cor-forte:#1B8178}
+
+/* ---------- Moldura: barra de cima, menu (tablet deitado), área, faixa do adulto, barra de baixo com o Comunicar ---------- */
 #app{height:100dvh}
-.moldura{height:100dvh;display:grid;grid-template-rows:auto auto auto minmax(0,1fr) auto auto;grid-template-columns:minmax(0,1fr);grid-template-areas:"topo" "previa" "aviso" "area" "faixa" "baixo";background:var(--ceu);user-select:none;-webkit-user-select:none;font-size:calc(1rem * var(--escala-texto))}
+.moldura{height:100dvh;display:grid;grid-template-rows:auto auto auto minmax(0,1fr) auto auto;grid-template-columns:minmax(0,1fr);grid-template-areas:"topo" "previa" "aviso" "area" "faixa" "baixo";background:var(--ceu-baixo);user-select:none;-webkit-user-select:none;font-size:calc(1rem * var(--escala-texto))}
 .moldura.texto-P{--escala-texto:.8}.moldura.texto-G{--escala-texto:1.25}
 .moldura.botoes-P{--escala-botao:.8}.moldura.botoes-G{--escala-botao:1.25}
 .moldura.espaco-P{--escala-espaco:.8}.moldura.espaco-G{--escala-espaco:1.25}
-.barra-topo{grid-area:topo;display:flex;align-items:center;justify-content:space-between;gap:10px;padding:calc(8px + env(safe-area-inset-top,0px)) 12px 8px;background:var(--superficie);border-bottom:2px solid var(--linha)}
-.barra-topo .titulo{flex:1;margin:0;text-align:center;font-size:1.25em;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.btn-inicio,.btn-adulto{min-height:56px;min-width:56px;display:inline-flex;align-items:center;gap:8px;padding:0 14px;border-radius:16px;border:2px solid var(--linha);background:var(--superficie);font-weight:600;font-size:.95rem;cursor:pointer;touch-action:manipulation}
+/* barra de cima: céu com ondas na beira de baixo; o título entre raios de sol */
+.barra-topo{grid-area:topo;position:relative;display:flex;align-items:center;gap:12px;min-height:calc(78px + env(safe-area-inset-top,0px));padding:calc(10px + env(safe-area-inset-top,0px)) 14px 18px;background:url(img/ondas.svg) left bottom/120px 16px repeat-x,linear-gradient(180deg,var(--ceu-alto),var(--ceu-baixo));overflow:hidden}
+.barra-topo .titulo{position:relative;z-index:1;flex:0 1 auto;min-width:0;margin:0 auto;padding:0 44px;text-align:center;font-size:1.55em;font-weight:700;line-height:1.25;color:var(--tinta);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.barra-topo .titulo::before,.barra-topo .titulo::after{content:"";position:absolute;top:50%;width:30px;height:36px;margin-top:-18px;background:url(img/raios.svg) center/contain no-repeat}
+.barra-topo .titulo::before{left:4px}
+.barra-topo .titulo::after{right:4px;transform:scaleX(-1)}
+.btn-inicio,.btn-adulto{position:relative;z-index:1;flex:none;min-height:56px;min-width:56px;display:inline-flex;align-items:center;gap:8px;padding:0 16px;border-radius:999px;border:2px solid var(--cartao-borda);background:var(--superficie);box-shadow:var(--sombra);font-weight:600;font-size:.95rem;cursor:pointer;touch-action:manipulation}
 .btn-inicio .figura{width:32px;height:32px;object-fit:contain}
-.btn-adulto{color:var(--tinta2);font-size:.85rem;position:relative;overflow:hidden;touch-action:none}
+/* o Adulto fica discreto: a criança não é chamada a ele */
+.btn-adulto{color:var(--tinta2);font-size:.85rem;overflow:hidden;touch-action:none;background:rgba(255,255,255,.72);box-shadow:none}
 .aviso-adulto{grid-area:aviso;margin:0;padding:6px 14px;background:var(--ambar-claro);color:var(--ambar-tinta);font-size:.85rem;font-weight:600;text-align:center}
 .faixa-previa{grid-area:previa;display:flex;align-items:center;justify-content:center;gap:12px;padding:6px 12px;background:var(--teal);color:#fff;font-weight:600;font-size:.9rem}
 .faixa-previa .botao-p{min-height:36px;background:#fff}
-.area{grid-area:area;position:relative;min-height:0;overflow:hidden}
-.camada-base{position:absolute;inset:0;overflow:auto;padding:calc(16px * var(--escala-espaco))}
+.area{grid-area:area;position:relative;min-height:0;overflow:hidden;background:linear-gradient(180deg,var(--ceu-baixo) 0%,#F7FBFC 100%)}
+.camada-base{position:absolute;inset:0;overflow:auto;padding:calc(18px * var(--escala-espaco))}
 .camada-base > section{min-height:100%}
 .fundo-ilha .area{background:url(img/fundo.webp) center bottom/cover no-repeat}
-.barra-baixo{grid-area:baixo;display:flex;justify-content:flex-end;padding:8px 12px calc(8px + env(safe-area-inset-bottom,0px));background:var(--areia);border-top:3px solid var(--areia-borda)}
+/* barra de baixo: a areia da praia, com o Comunicar sempre no mesmo lugar */
+.barra-baixo{grid-area:baixo;display:flex;justify-content:flex-end;padding:10px 14px calc(10px + env(safe-area-inset-bottom,0px));background:linear-gradient(180deg,#F5ECD3,var(--areia));border-top:3px solid #E5D6AA}
 .comunicar-esquerda .barra-baixo{justify-content:flex-start}
-.btn-comunicar{min-height:calc(var(--toque) * var(--escala-botao));min-width:calc(var(--toque) * 2.2);display:inline-flex;align-items:center;justify-content:center;gap:10px;padding:0 24px;border-radius:24px;border:3px solid var(--tinta);background:var(--superficie);font-weight:700;font-size:1.25em;cursor:pointer;touch-action:manipulation}
-.btn-comunicar .figura{width:44px;height:44px;object-fit:contain}
+.btn-comunicar{min-height:calc(var(--toque) * var(--escala-botao));min-width:calc(var(--toque) * 2.2);display:inline-flex;align-items:center;justify-content:center;gap:10px;padding:0 28px;border-radius:999px;border:3px solid var(--tinta);background:var(--superficie);box-shadow:var(--sombra-forte);font-weight:700;font-size:1.25em;cursor:pointer;touch-action:manipulation}
+.btn-comunicar .figura{width:48px;height:48px;object-fit:contain}
 .btn-comunicar[aria-expanded="true"]{background:var(--tinta);color:#fff}
 .entrando{animation:esmaece .15s ease-out 1}
 @keyframes esmaece{from{opacity:.4}to{opacity:1}}
+
+/* ---------- Menu lateral: só no tablet deitado (e com 2 ferramentas ou mais) ---------- */
+.menu-lateral{display:none}
+.menu-logo{padding:4px 6px 6px}
+.menu-logo .figura{width:100%;height:52px;object-fit:contain;object-position:left center}
+.menu-lista{display:grid;gap:8px}
+.pilula{display:flex;align-items:center;gap:10px;min-height:56px;padding:6px 12px 6px 8px;border-radius:18px;border:3px solid transparent;background:var(--pilula);box-shadow:inset 0 -3px 0 rgba(20,48,58,.08);font:inherit;font-size:1em;font-weight:600;line-height:1.15;color:var(--tinta);text-align:left;cursor:pointer;touch-action:manipulation}
+.pilula .figura{flex:none;width:40px;height:40px;object-fit:contain}
+.pilula .figura.reserva{height:auto;border-width:2px}
+.pilula .rotulo{min-width:0}
+.pilula.ativa{border-color:var(--tinta);box-shadow:var(--sombra-forte)}
+.pilula:active{transform:scale(.98)}
+@media (min-width:900px) and (min-aspect-ratio:1/1){
+  .moldura.com-menu{grid-template-columns:clamp(210px,22vw,260px) minmax(0,1fr);grid-template-areas:"menu topo" "menu previa" "menu aviso" "menu area" "menu faixa" "menu baixo"}
+  .com-menu .menu-lateral{grid-area:menu;display:flex;flex-direction:column;gap:10px;min-height:0;overflow:auto;padding:calc(12px + env(safe-area-inset-top,0px)) 12px 12px calc(12px + env(safe-area-inset-left,0px));background:var(--superficie);border-right:2px solid var(--cartao-borda)}
+}
+/* a cena da ilha com o farol, à direita do título, quando cabe */
+@media (min-width:760px){
+  .barra-topo{min-height:calc(96px + env(safe-area-inset-top,0px))}
+  .barra-topo .titulo{margin:0 auto 0 4px;max-width:calc(100% - 470px);font-size:1.75em}
+  .barra-topo::before,.barra-topo::after{content:"";position:absolute;pointer-events:none;background-repeat:no-repeat}
+  .barra-topo::before{right:118px;bottom:4px;width:196px;height:48px;background-image:url(img/ilha-cena.svg);background-position:center bottom;background-size:contain}
+  .barra-topo::after{right:200px;bottom:33px;width:33px;height:58px;background-image:url(img/farol.webp);background-position:center bottom;background-size:contain}
+}
+
+.tela-ferramenta{position:relative}
 
 /* ---------- Figuras ---------- */
 .figura{display:block;max-width:100%}
@@ -58,28 +108,37 @@ img.figura{object-fit:contain;user-select:none;-webkit-user-drag:none}
 .reserva-letra{font-size:1.6em;line-height:1}
 
 /* ---------- Painel inicial e botões da criança ---------- */
-.pergunta{margin:0 0 calc(14px * var(--escala-espaco));text-align:center;font-size:1.35em;font-weight:600}
-.grade-painel{display:grid;grid-template-columns:repeat(auto-fill,minmax(calc(170px * var(--escala-botao)),1fr));gap:calc(16px * var(--escala-espaco));max-width:980px;margin:0 auto}
-.botao-grande{min-height:calc(var(--toque) * var(--escala-botao));display:grid;justify-items:center;align-content:center;gap:8px;padding:12px;border-radius:24px;border:3px solid #DCD4BF;background:var(--superficie);font-weight:600;font-size:1.05em;line-height:1.2;text-align:center;cursor:pointer;touch-action:manipulation}
+.painel-inicial{display:grid;align-content:start}
+.pergunta{margin:2px 0 calc(16px * var(--escala-espaco));text-align:center;font-size:1.35em;font-weight:700}
+.grade-painel{display:grid;grid-template-columns:repeat(auto-fill,minmax(calc(160px * var(--escala-botao)),1fr));gap:calc(18px * var(--escala-espaco));width:100%;max-width:980px;margin:0 auto}
+/* cartão branco de canto redondo, com sombra leve */
+.botao-grande{min-height:calc(var(--toque) * var(--escala-botao));display:grid;justify-items:center;align-content:center;gap:8px;padding:12px;border-radius:var(--raio);border:2px solid var(--cartao-borda);background:var(--superficie);box-shadow:var(--sombra);font-weight:600;font-size:1.05em;line-height:1.2;text-align:center;color:var(--tinta);cursor:pointer;touch-action:manipulation}
 .botao-grande:active{transform:scale(.98)}
 .botao-grande .figura{width:calc(96px * var(--escala-botao));height:calc(96px * var(--escala-botao))}
 .botao-grande .figura.reserva{width:calc(80px * var(--escala-botao));height:auto}
-.botao-painel{min-height:calc(170px * var(--escala-botao))}
+/* painel: botão redondo grande, com o pictograma e o nome curto embaixo */
+.botao-painel{min-height:calc(170px * var(--escala-botao));align-content:start;gap:10px;padding:6px 4px 10px;border:0;background:transparent;box-shadow:none}
+.botao-painel .figura{width:calc(124px * var(--escala-botao));height:calc(124px * var(--escala-botao));padding:calc(20px * var(--escala-botao));border-radius:50%;border:4px solid var(--pilula);background:radial-gradient(circle at 50% 42%,#FFFFFF 0 38%,var(--cor) 76%);box-shadow:var(--sombra)}
+.botao-painel .figura.reserva{width:calc(124px * var(--escala-botao));height:calc(124px * var(--escala-botao))}
+.botao-painel .rotulo{font-weight:700}
 .vazio{color:var(--tinta2);text-align:center}
 .ferramenta-vazia,.ferramenta-falsa{display:grid;justify-items:center;align-content:center;gap:16px;min-height:100%;text-align:center}
 .ferramenta-vazia .figura{width:120px;height:120px}
 .contador-valor{font-size:3em;font-weight:700;margin:0;font-variant-numeric:tabular-nums}
+/* botões pequenos dentro da tela da criança (a área do adulto tem os seus) */
+.area .botao-p{border-radius:999px;border-width:2px;box-shadow:var(--sombra)}
 
 /* ---------- Comunicar ---------- */
-.camada-comunicar{position:absolute;inset:0;z-index:5;overflow:auto;padding:calc(16px * var(--escala-espaco));background:var(--fundo);border-top:4px solid var(--tinta)}
+.camada-comunicar{position:absolute;inset:0;z-index:5;overflow:auto;padding:calc(18px * var(--escala-espaco));background:var(--ceu-baixo);border-top:4px solid var(--tinta)}
 .grade-cartoes{display:grid;grid-template-columns:repeat(auto-fill,minmax(calc(150px * var(--escala-botao)),1fr));gap:calc(14px * var(--escala-espaco));max-width:980px;margin:0 auto}
-.cartao-comunicar{min-height:calc(var(--toque) * 1.6 * var(--escala-botao));display:grid;justify-items:center;align-content:center;gap:6px;padding:10px;border-radius:20px;border:3px solid #DCD4BF;background:var(--superficie);font-weight:700;font-size:1.1em;cursor:pointer;touch-action:manipulation}
+.cartao-comunicar{min-height:calc(var(--toque) * 1.6 * var(--escala-botao));display:grid;justify-items:center;align-content:center;gap:6px;padding:10px;border-radius:22px;border:2px solid var(--cartao-borda);background:var(--superficie);box-shadow:var(--sombra);font-weight:700;font-size:1.1em;color:var(--tinta);cursor:pointer;touch-action:manipulation}
+.cartao-comunicar:active{transform:scale(.98)}
 .cartao-comunicar .figura{width:calc(84px * var(--escala-botao));height:calc(84px * var(--escala-botao))}
 .cartao-comunicar .figura.reserva{height:auto}
-.cartao-grande{position:absolute;inset:8% 10%;z-index:8;display:grid;justify-items:center;align-content:center;gap:16px;border-radius:32px;background:var(--superficie);border:6px solid var(--tinta);font-size:2.4em;font-weight:700;text-align:center;padding:20px}
+.cartao-grande{position:absolute;inset:8% 10%;z-index:8;display:grid;justify-items:center;align-content:center;gap:16px;border-radius:32px;background:var(--superficie);border:6px solid var(--tinta);box-shadow:var(--sombra-forte);font-size:2.4em;font-weight:700;text-align:center;padding:20px}
 .cartao-grande .figura{width:min(40vh,320px);height:min(40vh,320px)}
 .cartao-grande .figura.reserva{height:auto}
-.legenda{position:absolute;left:50%;bottom:10px;transform:translateX(-50%);z-index:9;margin:0;max-width:min(92%,640px);background:var(--superficie);border-radius:18px;padding:8px 16px;font-size:1.1em;text-align:center;box-shadow:0 2px 0 var(--linha);pointer-events:none}
+.legenda{position:absolute;left:50%;bottom:10px;transform:translateX(-50%);z-index:9;margin:0;max-width:min(92%,640px);background:var(--superficie);border-radius:18px;padding:8px 16px;font-size:1.1em;text-align:center;box-shadow:var(--sombra-forte);pointer-events:none}
 .legenda:empty{display:none}
 .emergencia-crua{padding:20px}
 
@@ -110,8 +169,9 @@ img.figura{object-fit:contain;user-select:none;-webkit-user-drag:none}
 .teclas .entrar{background:var(--teal);color:#fff;border-color:var(--teal)}
 
 /* ---------- Contraste alto e menos movimento ---------- */
-.contraste-alto{--tinta2:#14303A;--linha:#14303A}
-.contraste-alto .botao-grande,.contraste-alto .cartao-comunicar{border-color:var(--tinta)}
+.contraste-alto{--tinta2:#14303A;--linha:#14303A;--cartao-borda:#14303A}
+.contraste-alto .botao-grande,.contraste-alto .cartao-comunicar,.contraste-alto .pilula,.contraste-alto .botao-painel .figura{border-color:var(--tinta)}
+.contraste-alto .pilula.ativa{border-width:4px}
 .menos-movimento *,.menos-movimento *::before,.menos-movimento *::after{animation:none!important;transition:none!important}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition-duration:.01s!important}}
 
@@ -163,11 +223,24 @@ textarea{font:inherit;border-radius:10px;border:1px solid var(--linha);padding:8
 
 /* ---------- Celular ---------- */
 @media (max-width:600px){
-  .grade-painel{grid-template-columns:repeat(2,minmax(0,1fr))}
-  .botao-painel{min-height:calc(140px * var(--escala-botao))}
-  .botao-grande .figura{width:calc(72px * var(--escala-botao));height:calc(72px * var(--escala-botao))}
+  .barra-topo{min-height:calc(66px + env(safe-area-inset-top,0px));padding:calc(8px + env(safe-area-inset-top,0px)) 10px 15px;gap:8px}
+  .barra-topo .titulo{font-size:1.15em;padding:0 23px}
+  .barra-topo .titulo::before,.barra-topo .titulo::after{width:18px;height:24px;margin-top:-12px}
+  .barra-topo .titulo::before{left:1px}.barra-topo .titulo::after{right:1px}
+  .btn-inicio{padding:0 10px}
   .btn-inicio .rotulo{display:none}
+  .btn-adulto{padding:0 12px}
+  .grade-painel{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .botao-grande .figura{width:calc(72px * var(--escala-botao));height:calc(72px * var(--escala-botao))}
+  .botao-painel{min-height:calc(140px * var(--escala-botao))}
+  .botao-painel .figura,.botao-painel .figura.reserva{width:calc(104px * var(--escala-botao));height:calc(104px * var(--escala-botao));padding:calc(16px * var(--escala-botao))}
   .grade-cartoes{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+/* celular deitado: a barra de cima fica baixa para sobrar área */
+@media (max-height:500px){
+  .barra-topo{min-height:calc(60px + env(safe-area-inset-top,0px));padding-bottom:12px}
+  .barra-topo .titulo{font-size:1.2em}
+  .barra-topo::before,.barra-topo::after{display:none}
 }
 
 /* ---------- Tarefa 11 ---------- */
@@ -176,36 +249,6 @@ textarea{font:inherit;border-radius:10px;border:1px solid var(--linha);padding:8
 .perfil-linha>.linha-botoes{margin-left:auto;justify-content:flex-end}
 .escolha-figuras{display:flex;flex-wrap:wrap;gap:8px}.escolha-figura{display:grid;justify-items:center;gap:4px;min-width:88px;min-height:76px;padding:7px;border:2px solid var(--linha);border-radius:12px;background:var(--superficie);font:inherit;font-weight:600;cursor:pointer}.escolha-figura[aria-checked=true]{border-color:var(--teal);background:var(--teal-claro)}.escolha-figura .figura{width:42px;height:42px}.escolha-figura .figura.reserva{height:auto}
 
-/* ---------- Meu Tempo ---------- */
-.tempo{display:grid;justify-items:center;align-content:center;gap:16px;min-height:100%}
-.tempo-visual{position:relative;display:grid;place-items:center;width:min(52vh,340px);aspect-ratio:1}
-.tempo-anel{width:100%;height:100%;transform:rotate(-90deg)}
-.tempo-fundo{fill:none;stroke:var(--teal-claro);stroke-width:12}
-.tempo-arco{fill:none;stroke:var(--teal);stroke-width:12;stroke-linecap:round}
-.tempo[data-fase=aviso] .tempo-arco,.tempo[data-fase=aviso] .tempo-barra-cheia{stroke:var(--ambar);background:var(--ambar)}
-.tempo-numero{position:absolute;margin:0;font-size:3em;font-weight:700;font-variant-numeric:tabular-nums}
-.forma-barra .tempo-visual{aspect-ratio:auto;width:min(90%,640px);gap:12px}
-.forma-barra .tempo-numero{position:static}
-.tempo-barra{width:100%;height:48px;border-radius:24px;background:var(--teal-claro);overflow:hidden}
-.tempo-barra-cheia{height:100%;width:calc(var(--parte,1) * 100%);background:var(--teal)}
-.tempo-recado{font-size:1.3em;font-weight:600;min-height:1.4em;margin:0;text-align:center}
-.botoes-tempo{display:flex;gap:12px;flex-wrap:wrap;justify-content:center}
-.botoes-tempo .botao-grande{min-width:160px}
-
-/* ---------- Meu Tesouro ---------- */
-.tela-ferramenta{position:relative}
-.tesouro{display:grid;justify-items:center;align-content:center;gap:18px;min-height:100%}
-.tesouro-escolha{display:flex;align-items:center;gap:12px;min-height:var(--toque);padding:8px 18px;border-radius:20px;border:3px solid #DCD4BF;background:var(--superficie);font-weight:600;font-size:1.1em;cursor:pointer}
-.tesouro-escolha .figura{width:64px;height:64px}
-.rotulo-pequeno{color:var(--tinta2);font-size:.9em}
-.indisponivel{font-size:.85em;color:var(--ambar-tinta);background:var(--ambar-claro);border-radius:8px;padding:2px 8px}
-.tesouro-fichas{display:flex;flex-wrap:wrap;gap:10px;justify-content:center;max-width:720px}
-.ficha{width:calc(72px * var(--escala-botao));height:calc(72px * var(--escala-botao));border-radius:50%;border:3px dashed var(--linha);display:grid;place-items:center;background:var(--superficie)}
-.ficha.cheia{border-style:solid;border-color:var(--teal)}
-.ficha .figura{width:80%;height:80%}
-.tesouro-saldo{font-size:1.6em;font-weight:700;margin:0;font-variant-numeric:tabular-nums}
-.tesouro-catalogo{position:absolute;inset:0;z-index:3;overflow:auto;padding:16px;background:var(--fundo)}
-
 /* Tarefas 12 e 13 */
 .editor-cartoes{display:grid;gap:14px}
 .cartao-editor,.ferramenta-editor,.versao{display:grid;gap:10px;padding:12px;border:1px solid var(--linha);border-radius:12px}
@@ -213,15 +256,6 @@ textarea{font:inherit;border-radius:10px;border:1px solid var(--linha);padding:8
 .ferramenta-editor .figura{width:42px;height:42px}
 .ferramenta-editor .campo,.ferramenta-editor .linha-botoes{grid-column:1/-1}
 .aviso-lugar{padding:12px;border-radius:12px;background:var(--teal-claro);color:var(--tinta)}
-
-/* ---------- Minha Rotina ---------- */
-.rotina{display:grid;justify-items:center;align-content:center;gap:16px;min-height:100%}
-.rotina-lista{display:grid;gap:8px;width:min(100%,640px)}
-.rotina-item{display:flex;align-items:center;gap:10px;padding:10px 14px;border:2px solid var(--linha);border-radius:14px;background:var(--superficie);font-weight:600}
-.rotina-item.agora{border-color:var(--teal);background:var(--teal-claro)}
-.rotina-item .figura,.rotina-cartao .figura{width:56px;height:56px}
-.rotina-item s{font-size:.85em;color:var(--tinta2)}
-.rotina-cartao{min-height:190px}
 
 /* ---------- Biblioteca ---------- */
 .biblioteca{position:fixed;inset:0;z-index:20;overflow:auto;padding:16px;background:rgba(20,48,58,.32);display:grid;align-items:start;align-content:start}
@@ -234,50 +268,10 @@ textarea{font:inherit;border-radius:10px;border:1px solid var(--linha);padding:8
 .figura-previa{display:grid;place-items:center;width:56px;height:56px;border:1px solid var(--linha);border-radius:10px;background:var(--superficie)}.figura-previa .figura{width:48px;height:48px}
 .biblioteca>.lista-modelos,.biblioteca>p{width:min(100%,920px);margin:0 auto;padding:12px 16px;background:var(--fundo)}
 .lista-modelos{list-style:none;display:grid;gap:10px}.lista-modelos li{display:flex;align-items:center;gap:12px}.lista-modelos .figura{width:56px;height:56px}.lista-modelos .rotulo{flex:1;font-weight:600}
-.rotina-horario{min-width:3.2em;font-variant-numeric:tabular-nums;font-weight:700;color:var(--tinta)}
-.rotina-mudou{display:inline-flex;gap:6px;align-items:baseline;font-size:.85em}.rotina-mudou s{color:var(--tinta2)}
 /* arquivo .ilha: a senha de 4 palavras em letra grande, para anotar sem erro */
 .senha-arquivo{font-size:1.5rem;font-weight:700;letter-spacing:.02em;padding:12px 14px;border-radius:12px;background:var(--teal-claro);color:var(--tinta);word-spacing:.4em}
 .campo-arquivo{display:grid;gap:6px;font-weight:600}
 .form-arquivo{display:grid;gap:12px}
-
-/* ---------- Minha Voz ---------- */
-.voz{--voz-figura:56px;--voz-vao:6px;display:grid;grid-template-rows:auto auto minmax(0,1fr);align-content:start;gap:var(--voz-vao);min-height:100%}
-.voz.simbolo-P{--voz-figura:42px}.voz.simbolo-M{--voz-figura:56px}.voz.simbolo-G{--voz-figura:72px}
-.voz.espaco-P{--voz-vao:4px}.voz.espaco-M{--voz-vao:6px}.voz.espaco-G{--voz-vao:10px}
-.voz-mensagem{position:sticky;top:0;z-index:3;display:flex;align-items:center;gap:10px;min-height:70px;padding:8px;border:2px solid var(--linha);border-radius:16px;background:var(--superficie);box-shadow:0 2px 0 var(--linha)}
-.voz-palavras{display:flex;align-items:center;gap:6px;min-width:0;min-height:52px;overflow-x:auto;flex:1}
-.voz-palavra{display:grid;grid-template-columns:36px auto;align-items:center;gap:5px;flex:none;padding:4px 7px;border-radius:10px;background:var(--teal-claro);font-weight:600}
-.voz-palavra .figura{width:34px;height:34px}.voz-palavra .figura.reserva{height:auto;border-width:2px}
-.voz-acoes{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:5px}.voz-acoes .botao-p{min-height:40px;padding:0 10px}
-.voz-pastas{display:flex;gap:var(--voz-vao);overflow-x:auto;padding:2px 0;scrollbar-width:thin}
-.voz-pasta{display:inline-flex;align-items:center;gap:7px;flex:none;min-height:48px;padding:5px 12px;border:2px solid var(--linha);border-radius:14px;background:var(--superficie);font:inherit;font-weight:600;cursor:pointer}
-.voz-pasta.ativa{border-color:var(--teal);background:var(--teal-claro)}
-.voz-pasta .figura{width:38px;height:38px}.voz-pasta .figura.reserva{height:auto;border-width:2px}
-.grade-voz{display:grid;gap:var(--voz-vao,6px);align-content:start}
-.grade-voz.colunas-2{grid-template-columns:repeat(2,minmax(0,1fr));min-width:106px}.grade-voz.colunas-3{grid-template-columns:repeat(3,minmax(0,1fr));min-width:164px}.grade-voz.colunas-4{grid-template-columns:repeat(4,minmax(0,1fr));min-width:222px}.grade-voz.colunas-5{grid-template-columns:repeat(5,minmax(0,1fr));min-width:280px}.grade-voz.colunas-6{grid-template-columns:repeat(6,minmax(0,1fr));min-width:338px}.grade-voz.colunas-7{grid-template-columns:repeat(7,minmax(0,1fr));min-width:396px}.grade-voz.colunas-8{grid-template-columns:repeat(8,minmax(0,1fr));min-width:454px}
-.voz-casa,.voz-ed-casa{aspect-ratio:1;min-width:48px;min-height:48px;display:grid;justify-items:center;align-content:center;gap:5px;padding:5px;border:2px solid #DCD4BF;border-radius:14px;background:var(--superficie);font:inherit;font-weight:700;text-align:center;cursor:pointer;overflow:hidden}
-.voz-casa{touch-action:none}.voz-casa .figura{width:var(--voz-figura);height:var(--voz-figura)}.voz-casa .figura.reserva{height:auto}
-.voz-casa .rotulo,.voz-ed-casa .rotulo{max-width:100%;line-height:1.1;overflow-wrap:anywhere}
-.voz .casa-vazia{aspect-ratio:1;min-width:48px;min-height:48px;border:0;background:transparent}
-.editor-voz{display:grid;gap:14px}.voz-editor-grade{width:min(100%,640px)}
-.voz-ed-casa{border-style:solid}.voz-ed-casa.casa-vazia{border:2px dashed var(--linha);background:var(--fundo);color:var(--tinta2);font-size:1.4rem}
-.voz-ed-casa.selecionada{border-color:var(--teal);background:var(--teal-claro)}
-.voz-ed-casa .figura{width:min(54%,56px);height:min(54%,56px)}.voz-ed-casa .figura.reserva{height:auto}
-.voz-edicao-casa,.voz-edicao-pasta{display:grid;gap:12px;padding:12px;border:1px solid var(--linha);border-radius:12px;background:var(--fundo)}
-@media (max-width:600px){.voz-mensagem{align-items:stretch;flex-direction:column}.voz-acoes{justify-content:flex-start}.voz-palavras{width:100%}}
-
-/* ---------- Como Estou ---------- */
-.comoestou{display:grid;justify-items:center;align-content:start;gap:16px;min-height:100%}
-.comoestou>.grade-cartoes{width:100%}
-.comoestou-escolhido{display:grid;justify-items:center;gap:8px;padding:12px 20px;font-size:1.3em;font-weight:700;text-align:center}
-.comoestou-escolhido .figura{width:min(34vh,220px);height:min(34vh,220px)}
-.comoestou-escolhido .figura.reserva{height:auto}
-.comoestou .cartao-comunicar.cor-azul{border:5px solid #3B82B8}.comoestou .cartao-comunicar.cor-verde{border:5px solid #4F8A68}.comoestou .cartao-comunicar.cor-amarelo{border:5px solid var(--ambar)}.comoestou .cartao-comunicar.cor-vermelho{border:5px solid #A95548}
-.editor-comoestou-conteudo{display:grid;gap:14px}
-.ce-estados-estrategia{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:8px}
-.ce-estados-estrategia .campo{grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:8px}
-.bloco-imprimir{display:grid;gap:10px;padding:12px;border:1px solid var(--linha);border-radius:12px;background:var(--fundo)}
 
 /* ---------- Impressão ---------- */
 .impressao{display:none}
@@ -302,39 +296,6 @@ textarea{font:inherit;border-radius:10px;border:1px solid var(--linha);padding:8
   .credito-impressao{align-self:end;margin:.35cm 0 0;font-size:7pt;line-height:1.2;color:#333}
 }
 
-/* ---------- Minhas Histórias ---------- */
-.historias{display:grid;justify-items:center;align-content:start;gap:14px;min-height:100%}
-.estante{width:100%}
-.capa-historia{min-height:180px}
-.capa-historia .figura{width:min(120px,70%);height:min(120px,24vh);object-fit:contain}
-.pagina-historia{display:grid;justify-items:center;align-content:start;gap:14px;width:min(100%,820px);text-align:center}
-.pagina-historia .figura{width:min(100%,520px);height:min(55vh,520px);object-fit:contain}
-.texto-historia{margin:0;max-width:60ch;font-size:1.35rem;line-height:1.4}
-.navegar-historia{display:flex;align-items:center;justify-content:center;gap:14px;min-width:min(100%,280px)}
-.navegar-historia .botao-p{min-width:64px;min-height:64px;font-size:1.5rem}
-.numero-pagina{min-width:72px;text-align:center;font-weight:700;font-variant-numeric:tabular-nums}
-.titulo-historia{margin:0;text-align:center;font-size:1.35rem}
-
-/* ---------- Passo a Passo ---------- */
-.passos{display:grid;justify-items:center;align-content:start;gap:14px;min-height:100%}
-.etapa-atual{display:grid;justify-items:center;gap:12px;width:min(100%,760px);text-align:center}
-.etapa-atual .figura{width:min(100%,480px);height:min(50vh,480px);object-fit:contain}
-.texto-grande{margin:0;font-size:1.5rem;line-height:1.35;font-weight:600;text-align:center}
-.fileira-etapas{display:flex;gap:10px;width:100%;margin:0;padding:4px;overflow-x:auto;list-style:none}
-.etapa-pequena{display:grid;grid-template-columns:56px minmax(90px,1fr);align-items:center;gap:8px;flex:0 0 auto;min-width:170px;min-height:72px;padding:7px;border:2px solid var(--linha);border-radius:12px;background:var(--superficie)}
-.etapa-pequena .figura{width:56px;height:56px;object-fit:contain}.etapa-pequena .figura.reserva{height:auto}
-.etapa-pequena.atual{border-color:var(--teal);border-width:4px}.etapa-pequena.antes{opacity:.55}
-.passos-fim{display:grid;justify-items:center;align-content:center;gap:18px;min-height:100%;text-align:center}
-
-/* ---------- Minhas Escolhas ---------- */
-.escolhas{display:grid;justify-items:center;align-content:start;gap:14px;min-height:100%}
-.escolhas>.grade-cartoes,.opcoes-escolhas{width:100%}
-.fila-escolhas{display:flex;gap:12px;width:100%;overflow-x:auto;padding:4px}
-.fila-escolhas .cartao-comunicar{flex:0 0 min(42vw,220px)}
-.opcoes-escolhas{align-content:start}
-.cartao-comunicar.escolhida{border:5px solid var(--teal);background:var(--superficie)}
-.historias button,.passos button,.escolhas button{min-height:48px}
-
 /* ---------- Subeditores das tarefas 27 a 29 ---------- */
 .editor-historias-conteudo,.editor-passos-conteudo,.editor-escolhas-conteudo,.subeditor-ferramenta{display:grid;gap:14px}
 .subeditor-ferramenta{padding:12px;border:1px solid var(--linha);border-radius:12px;background:var(--fundo)}
@@ -345,3 +306,241 @@ textarea{font:inherit;border-radius:10px;border:1px solid var(--linha);padding:8
 .campo-voz-botoes{display:flex;flex-wrap:wrap;gap:8px}
 .campo-voz-botoes button{min-height:48px}
 .campo-voz-nivel progress{display:block;width:100%;height:12px;accent-color:var(--teal)}
+
+/* ===== Telas da criança, ferramenta por ferramenta ===== */
+
+/* ---------- Meu Tesouro ---------- */
+/* cartão do "Escolhi", cartão das fichas e o saldo; a ficha só o adulto dá (na faixa), então não há botão de ganhar */
+.tesouro{display:grid;justify-items:center;align-content:start;gap:calc(16px * var(--escala-espaco));min-height:100%;width:min(100%,820px);margin:0 auto;padding-top:calc(8px * var(--escala-espaco))}
+.tesouro-escolhi{display:flex;justify-content:center;width:100%}
+.tesouro-escolha{position:relative;display:flex;align-items:center;gap:14px;width:100%;min-height:calc(var(--toque) * var(--escala-botao));padding:12px 22px;border-radius:var(--raio);border:3px solid var(--pilula);background:var(--superficie);box-shadow:var(--sombra);font-weight:700;font-size:1.15em;color:var(--tinta);text-align:left;cursor:pointer;touch-action:manipulation}
+.tesouro-escolha:active{transform:scale(.98)}
+.tesouro-escolha .figura{flex:none;width:calc(84px * var(--escala-botao));height:calc(84px * var(--escala-botao));padding:6px;border-radius:20px;background:var(--superficie)}
+.tesouro-escolha .figura.reserva{height:calc(84px * var(--escala-botao))}
+.tesouro-escolha .rotulo{flex:1;min-width:0}
+/* com um item escolhido: fundo da cor do Tesouro, borda forte e a marca de escolhido */
+.tesouro-escolha:has(.figura){border-color:var(--cor-forte);background:linear-gradient(180deg,var(--superficie),var(--cor))}
+.tesouro-escolha:has(.figura)::after,.tesouro-catalogo .cartao-comunicar.escolhido::after{content:"✓" / "";position:absolute;top:-12px;right:-8px;display:grid;place-items:center;width:38px;height:38px;border-radius:50%;background:#2A8556;color:#fff;font-size:1.25rem;font-weight:700;line-height:1;box-shadow:var(--sombra)}
+.rotulo-pequeno{color:var(--tinta2);font-size:.9em;font-weight:600}
+.indisponivel{font-size:.85em;color:var(--ambar-tinta);background:var(--ambar-claro);border-radius:8px;padding:2px 8px}
+.tesouro-fichas{display:flex;flex-wrap:wrap;gap:calc(12px * var(--escala-espaco));justify-content:center;width:100%;padding:calc(18px * var(--escala-espaco));border-radius:var(--raio);border:2px solid var(--cartao-borda);background:var(--superficie);box-shadow:var(--sombra)}
+/* vazia: tracejada e clara; cheia: borda inteira, fundo dourado e o símbolo (a diferença não é só a cor) */
+.ficha{width:calc(72px * var(--escala-botao));height:calc(72px * var(--escala-botao));border-radius:50%;border:3px dashed #93A9AD;display:grid;place-items:center;background:#F3F7F7}
+.ficha.cheia{border:3px solid var(--cor-forte);background:radial-gradient(circle at 50% 40%,var(--superficie) 0 30%,var(--pilula) 100%);box-shadow:0 2px 6px rgba(154,106,8,.22)}
+.ficha .figura{width:72%;height:72%}
+.ficha .figura.reserva{height:auto;border-width:2px}
+.tesouro-saldo{margin:0;padding:6px 20px;border-radius:999px;border:2px solid var(--pilula);background:var(--cor);font-size:1.45em;font-weight:700;font-variant-numeric:tabular-nums}
+.tesouro .botoes-tempo .botao-grande{min-width:240px;border-radius:999px;border:3px solid var(--cor-forte);background:var(--pilula);font-size:1.2em;font-weight:700}
+.tesouro .tempo-recado{padding:10px 20px;border-radius:18px;border:2px solid var(--pilula);background:var(--cor)}
+.tesouro-catalogo{position:absolute;inset:calc(-18px * var(--escala-espaco));z-index:3;overflow:auto;padding:calc(18px * var(--escala-espaco));background:var(--ceu-baixo);display:grid;align-content:start;justify-items:center;gap:calc(16px * var(--escala-espaco))}
+.tesouro-catalogo .grade-cartoes{width:100%}
+.tesouro-catalogo .cartao-comunicar{position:relative}
+.tesouro-catalogo .cartao-comunicar.escolhido{border:4px solid var(--cor-forte);background:var(--cor)}
+.tesouro-catalogo .botao-p{min-height:56px;padding:0 30px;font-size:1.05em}
+.contraste-alto .tesouro-escolha,.contraste-alto .tesouro-fichas,.contraste-alto .tesouro-saldo{border-color:var(--tinta)}
+
+/* ---------- Minha Rotina ---------- */
+/* celular: lista de cartões; tablet: a sequência do dia em cartões com setas, como na imagem */
+.rotina{display:grid;justify-items:center;align-content:start;gap:calc(16px * var(--escala-espaco));min-height:100%;padding-top:calc(8px * var(--escala-espaco))}
+.rotina-lista{display:grid;gap:calc(10px * var(--escala-espaco));width:min(100%,640px)}
+.rotina-item{position:relative;display:flex;align-items:center;gap:12px;min-height:calc(72px * var(--escala-botao));padding:10px 16px;border:2px solid var(--cartao-borda);border-radius:20px;background:var(--superficie);box-shadow:var(--sombra);font-weight:600;font-size:1.05em}
+.rotina-item .figura{flex:none;width:calc(56px * var(--escala-botao));height:calc(56px * var(--escala-botao))}
+.rotina-item .figura.reserva{height:auto}
+.rotina-item .rotulo{flex:1;min-width:0}
+.rotina-item s{font-size:.85em;color:var(--tinta2)}
+/* agora: borda forte e grossa, fundo da cor da Rotina */
+.rotina-item.agora{border:4px solid var(--cor-forte);background:var(--cor);box-shadow:var(--sombra-forte)}
+/* feito: figura apagada e a marca "✓ Feito" escrita (o texto continua escuro) */
+.rotina-item.feito{background:#F4F7F7;box-shadow:none}
+.rotina-item.feito .figura{opacity:.5}
+.rotina-feita{display:inline-flex;align-items:center;gap:4px;padding:3px 10px;border-radius:999px;background:#DDF3E4;color:#1F6B44;font-size:.85em;font-weight:700;white-space:nowrap}
+.rotina-feita::before{content:"✓" / ""}
+.rotina-horario{min-width:3.2em;font-variant-numeric:tabular-nums;font-weight:700;color:var(--tinta)}
+.rotina-mudou{display:inline-flex;gap:6px;align-items:baseline;font-size:.85em}.rotina-mudou s{color:var(--tinta2)}
+.rotina-cartao{position:relative;min-height:calc(200px * var(--escala-botao))}
+.rotina-cartao .figura{width:calc(96px * var(--escala-botao));height:calc(96px * var(--escala-botao))}
+.rotina [data-teste=rotina-agora]{border:4px solid var(--cor-forte);background:var(--cor);box-shadow:var(--sombra-forte)}
+.rotina > .tempo-recado{padding:8px 18px;border-radius:16px;border:2px solid var(--pilula);background:var(--cor)}
+/* o "Feito" da criança: pílula grande com a marca */
+.rotina > [data-teste=rotina-feito]{display:inline-flex;align-items:center;justify-content:center;gap:12px;min-width:220px;border-radius:999px;border:3px solid #2A8556;background:#E3F5EA;font-size:1.2em;font-weight:700}
+.rotina > [data-teste=rotina-feito]::before{content:"✓" / "";display:grid;place-items:center;width:36px;height:36px;border-radius:50%;background:#2A8556;color:#fff;font-size:1.2rem}
+.contraste-alto .rotina-item,.contraste-alto .rotina-item.agora{border-color:var(--tinta)}
+@media (min-width:760px){
+  .rotina-lista{display:flex;flex-wrap:wrap;justify-content:center;width:100%;max-width:1000px;padding-top:26px;gap:calc(38px * var(--escala-espaco)) calc(32px * var(--escala-espaco))}
+  .rotina-item{flex-direction:column;justify-content:flex-start;width:calc(136px * var(--escala-botao));min-height:calc(168px * var(--escala-botao));padding:12px 8px;gap:8px;text-align:center}
+  .rotina-item .figura{width:calc(78px * var(--escala-botao));height:calc(78px * var(--escala-botao))}
+  .rotina-item .rotulo{flex:none;line-height:1.15}
+  /* seta para o próximo, no vão entre os cartões */
+  .rotina-item:not(:last-child)::after{content:"";position:absolute;top:50%;right:calc(-16px * var(--escala-espaco) - 12px);width:20px;height:20px;margin-top:-10px;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20'%3E%3Cpath d='M3 10h12M10 4l6 6-6 6' fill='none' stroke='%237E9DA6' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center/contain no-repeat}
+  .rotina-item.agora:not(:last-child)::after{right:calc(-16px * var(--escala-espaco) - 14px)}
+  /* raios de sol em cima do agora */
+  .rotina-item.agora::before{content:"";position:absolute;top:-36px;left:50%;width:28px;height:34px;margin-left:-14px;background:url(img/raios.svg) center/contain no-repeat;transform:rotate(90deg)}
+}
+
+/* ---------- Meu Tempo ---------- */
+/* o anel na cor do Meu Tempo dentro de um círculo branco; o aviso continua âmbar */
+.tempo{display:grid;justify-items:center;align-content:center;gap:calc(18px * var(--escala-espaco));min-height:100%}
+.tempo-visual{position:relative;display:grid;place-items:center;width:min(52vh,340px);aspect-ratio:1;padding:16px;border-radius:50%;border:2px solid var(--cartao-borda);background:radial-gradient(circle at 50% 45%,var(--superficie) 0 58%,var(--cor) 100%);box-shadow:var(--sombra-forte)}
+.tempo-anel{width:100%;height:100%;transform:rotate(-90deg)}
+.tempo-fundo{fill:none;stroke:var(--cor);stroke-width:12}
+.tempo-arco{fill:none;stroke:var(--cor-forte);stroke-width:12;stroke-linecap:round}
+.tempo[data-fase=aviso] .tempo-arco,.tempo[data-fase=aviso] .tempo-barra-cheia{stroke:var(--ambar);background:var(--ambar)}
+.tempo-numero{position:absolute;margin:0;font-size:3.2em;font-weight:700;color:var(--tinta);font-variant-numeric:tabular-nums}
+.forma-barra .tempo-visual{aspect-ratio:auto;width:min(90%,640px);gap:14px;padding:22px;border-radius:var(--raio);background:var(--superficie)}
+.forma-barra .tempo-numero{position:static}
+.tempo-barra{width:100%;height:48px;border-radius:24px;border:2px solid var(--pilula);background:var(--cor);overflow:hidden}
+.tempo-barra-cheia{height:100%;width:calc(var(--parte,1) * 100%);background:var(--cor-forte)}
+.tempo-recado{font-size:1.3em;font-weight:600;min-height:1.4em;margin:0;text-align:center}
+.tempo .tempo-recado:not(:empty){padding:8px 20px;border-radius:18px;border:2px solid var(--cartao-borda);background:var(--superficie);box-shadow:var(--sombra)}
+.botoes-tempo{display:flex;gap:12px;flex-wrap:wrap;justify-content:center}
+.botoes-tempo .botao-grande{min-width:160px}
+.tempo .botoes-tempo .botao-grande{min-width:170px;border-radius:999px;border:3px solid var(--pilula);font-size:1.15em;font-weight:700}
+.tempo .botoes-tempo [data-teste=tempo-mais]{border-color:var(--cor-forte);background:var(--cor)}
+.contraste-alto .tempo-visual,.contraste-alto .tempo .botoes-tempo .botao-grande{border-color:var(--tinta)}
+
+/* ---------- Eu Preciso ---------- */
+/* os pedidos num painel branco, cada cartão num tom claro diferente (enfeite: o nome e a figura dizem o que é) */
+.preciso{display:grid;grid-template-columns:minmax(0,1fr);align-content:start;min-height:100%}
+.preciso > .grade-cartoes{width:100%;max-width:920px;margin:0 auto;padding:calc(16px * var(--escala-espaco));border-radius:28px;border:2px solid var(--cartao-borda);background:var(--superficie);box-shadow:var(--sombra);grid-template-columns:repeat(auto-fill,minmax(min(100%,calc(176px * var(--escala-botao))),1fr))}
+.preciso .cartao-comunicar{min-height:calc(var(--toque) * 1.8 * var(--escala-botao));border:2px solid rgba(20,48,58,.10);box-shadow:inset 0 -4px 0 rgba(20,48,58,.07);font-size:1.25em}
+.preciso .cartao-comunicar .figura{width:calc(96px * var(--escala-botao));height:calc(96px * var(--escala-botao))}
+.preciso .cartao-comunicar .figura.reserva{height:auto}
+.preciso .cartao-comunicar:nth-child(6n+1){background:#FEF3CF}
+.preciso .cartao-comunicar:nth-child(6n+2){background:#EEE7FB}
+.preciso .cartao-comunicar:nth-child(6n+3){background:#E0F1FB}
+.preciso .cartao-comunicar:nth-child(6n+4){background:#E0F5EA}
+.preciso .cartao-comunicar:nth-child(6n+5){background:#FDEBD9}
+.preciso .cartao-comunicar:nth-child(6n+6){background:#FCE3E1}
+.contraste-alto .preciso .cartao-comunicar,.contraste-alto .preciso > .grade-cartoes{border-color:var(--tinta)}
+@media (max-width:600px){.preciso > .grade-cartoes{padding:10px;border-radius:22px;grid-template-columns:repeat(2,minmax(0,1fr))}.preciso .cartao-comunicar{font-size:1.1em}.preciso .cartao-comunicar .figura{width:calc(76px * var(--escala-botao));height:calc(76px * var(--escala-botao))}}
+
+/* ---------- Minha Voz ---------- */
+.voz{--voz-figura:56px;--voz-vao:6px;display:grid;grid-template-rows:auto auto minmax(0,1fr);align-content:start;gap:var(--voz-vao);min-height:100%}
+.voz.simbolo-P{--voz-figura:42px}.voz.simbolo-M{--voz-figura:56px}.voz.simbolo-G{--voz-figura:72px}
+.voz.espaco-P{--voz-vao:4px}.voz.espaco-M{--voz-vao:6px}.voz.espaco-G{--voz-vao:10px}
+.voz-mensagem{position:sticky;top:0;z-index:3;display:flex;align-items:center;gap:10px;min-height:70px;padding:8px 10px;border:2px solid var(--pilula);border-radius:20px;background:var(--superficie);box-shadow:var(--sombra-forte)}
+.voz-palavras{display:flex;align-items:center;gap:6px;min-width:0;min-height:52px;overflow-x:auto;flex:1}
+.voz-palavra{display:grid;grid-template-columns:36px auto;align-items:center;gap:5px;flex:none;padding:4px 9px 4px 5px;border-radius:12px;border:2px solid var(--pilula);background:var(--cor);font-weight:600}
+.voz-palavra .figura{width:34px;height:34px}.voz-palavra .figura.reserva{height:auto;border-width:2px}
+.voz-acoes{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:6px}.voz-acoes .botao-p{min-height:44px;padding:0 14px}
+.voz-acoes [data-teste=voz-falar]{border-color:var(--cor-forte);background:var(--cor-forte);color:#fff}
+.voz-acoes [data-teste=voz-falar]:disabled{border-color:var(--pilula);background:var(--superficie);color:var(--tinta2)}
+.voz-pastas{display:flex;gap:var(--voz-vao);overflow-x:auto;padding:2px 0;scrollbar-width:thin}
+.voz-pasta{display:inline-flex;align-items:center;gap:7px;flex:none;min-height:48px;padding:5px 14px 5px 8px;border:2px solid transparent;border-radius:16px;background:var(--cor);box-shadow:inset 0 -3px 0 rgba(20,48,58,.07);font:inherit;font-weight:600;color:var(--tinta);cursor:pointer}
+.voz-pasta.ativa{border:3px solid var(--tinta);background:var(--pilula);box-shadow:var(--sombra)}
+.voz-pasta .figura{width:38px;height:38px}.voz-pasta .figura.reserva{height:auto;border-width:2px}
+.grade-voz{display:grid;gap:var(--voz-vao,6px);align-content:start}
+.grade-voz.colunas-2{grid-template-columns:repeat(2,minmax(0,1fr));min-width:106px}.grade-voz.colunas-3{grid-template-columns:repeat(3,minmax(0,1fr));min-width:164px}.grade-voz.colunas-4{grid-template-columns:repeat(4,minmax(0,1fr));min-width:222px}.grade-voz.colunas-5{grid-template-columns:repeat(5,minmax(0,1fr));min-width:280px}.grade-voz.colunas-6{grid-template-columns:repeat(6,minmax(0,1fr));min-width:338px}.grade-voz.colunas-7{grid-template-columns:repeat(7,minmax(0,1fr));min-width:396px}.grade-voz.colunas-8{grid-template-columns:repeat(8,minmax(0,1fr));min-width:454px}
+.voz-casa,.voz-ed-casa{aspect-ratio:1;min-width:48px;min-height:48px;display:grid;justify-items:center;align-content:center;gap:5px;padding:5px;border:2px solid #DCD4BF;border-radius:14px;background:var(--superficie);font:inherit;font-weight:700;text-align:center;cursor:pointer;overflow:hidden}
+/* a casa da prancha da criança: cartão branco de canto redondo com sombra leve (a geometria da grade não muda) */
+.voz .voz-casa{border-color:var(--cartao-borda);border-radius:18px;box-shadow:var(--sombra);color:var(--tinta)}
+.voz .voz-casa:active{transform:scale(.98)}
+.contraste-alto .voz .voz-casa,.contraste-alto .voz-mensagem,.contraste-alto .voz-palavra{border-color:var(--tinta)}
+.voz-casa{touch-action:none}.voz-casa .figura{width:var(--voz-figura);height:var(--voz-figura)}.voz-casa .figura.reserva{height:auto}
+.voz-casa .rotulo,.voz-ed-casa .rotulo{max-width:100%;line-height:1.1;overflow-wrap:anywhere}
+.voz .casa-vazia{aspect-ratio:1;min-width:48px;min-height:48px;border:0;background:transparent}
+.editor-voz{display:grid;gap:14px}.voz-editor-grade{width:min(100%,640px)}
+.voz-ed-casa{border-style:solid}.voz-ed-casa.casa-vazia{border:2px dashed var(--linha);background:var(--fundo);color:var(--tinta2);font-size:1.4rem}
+.voz-ed-casa.selecionada{border-color:var(--teal);background:var(--teal-claro)}
+.voz-ed-casa .figura{width:min(54%,56px);height:min(54%,56px)}.voz-ed-casa .figura.reserva{height:auto}
+.voz-edicao-casa,.voz-edicao-pasta{display:grid;gap:12px;padding:12px;border:1px solid var(--linha);border-radius:12px;background:var(--fundo)}
+@media (max-width:600px){.voz-mensagem{align-items:stretch;flex-direction:column}.voz-acoes{justify-content:flex-start}.voz-palavras{width:100%}}
+
+/* ---------- Como Estou ---------- */
+/* os estados que a profissional configurou, cada um com o tom e a borda da cor que ela escolheu e o nome escrito;
+   nada de escala de agitação. O escolhido fica grande num cartão; as estratégias em cartões brancos. */
+.comoestou{display:grid;grid-template-columns:minmax(0,1fr);justify-items:center;align-content:start;gap:calc(16px * var(--escala-espaco));min-height:100%}
+.comoestou>.grade-cartoes{width:100%;grid-template-columns:repeat(auto-fill,minmax(min(100%,calc(150px * var(--escala-botao))),1fr))}
+.comoestou [data-teste=comoestou-estados] .cartao-comunicar{min-height:calc(var(--toque) * 2 * var(--escala-botao));font-size:1.2em}
+.comoestou [data-teste=comoestou-estados] .cartao-comunicar .figura{width:calc(104px * var(--escala-botao));height:calc(104px * var(--escala-botao))}
+.comoestou [data-teste=comoestou-estados] .cartao-comunicar .figura.reserva{height:auto}
+.comoestou-escolhido{display:grid;justify-items:center;gap:8px;min-width:min(100%,280px);padding:16px 28px 18px;border-radius:28px;border:2px solid var(--cartao-borda);background:var(--superficie);box-shadow:var(--sombra-forte);font-size:1.3em;font-weight:700;text-align:center}
+.comoestou-escolhido .figura{width:min(22vh,150px);height:min(22vh,150px)}
+.comoestou-escolhido .figura.reserva{height:auto}
+.comoestou .cartao-comunicar.cor-azul,.comoestou-escolhido.cor-azul{border:5px solid #3B82B8;background:#E8F1FA}
+.comoestou .cartao-comunicar.cor-verde,.comoestou-escolhido.cor-verde{border:5px solid #4F8A68;background:#E7F3EB}
+.comoestou .cartao-comunicar.cor-amarelo,.comoestou-escolhido.cor-amarelo{border:5px solid var(--ambar);background:#FCF1DA}
+.comoestou .cartao-comunicar.cor-vermelho,.comoestou-escolhido.cor-vermelho{border:5px solid #A95548;background:#F9E7E3}
+.comoestou [data-teste=comoestou-estrategias] .cartao-comunicar{border-color:var(--pilula)}
+.comoestou .linha-botoes .botao-p{min-height:56px;padding:0 30px;font-size:1.05em}
+@media (max-width:600px){.comoestou>.grade-cartoes{grid-template-columns:repeat(2,minmax(0,1fr))}.comoestou [data-teste=comoestou-estados] .cartao-comunicar .figura{width:calc(84px * var(--escala-botao));height:calc(84px * var(--escala-botao))}}
+.contraste-alto .comoestou-escolhido,.contraste-alto .comoestou [data-teste=comoestou-estrategias] .cartao-comunicar{border-color:var(--tinta)}
+.editor-comoestou-conteudo{display:grid;gap:14px}
+.ce-estados-estrategia{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:8px}
+.ce-estados-estrategia .campo{grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:8px}
+.bloco-imprimir{display:grid;gap:10px;padding:12px;border:1px solid var(--linha);border-radius:12px;background:var(--fundo)}
+
+/* ---------- comum às 3 telas ---------- */
+/* o título do que está aberto vira um selo na cor da ferramenta; os botões de baixo são pílulas grandes */
+.historias,.passos,.escolhas{grid-template-columns:minmax(0,1fr)}
+.historias > h2,.passos > h2,.escolhas > h2{margin:0;padding:6px 24px;border-radius:999px;border:2px solid var(--pilula);background:var(--cor);font-size:1.3rem;text-align:center}
+.historias .linha-botoes .botao-p,.passos .linha-botoes .botao-p,.escolhas .linha-botoes .botao-p{min-height:56px;padding:0 26px;font-size:1.05em}
+/* capas, listas e quadros: cartão branco com o alto na cor da ferramenta */
+.estante .cartao-comunicar,[data-teste=passos-lista] .cartao-comunicar,[data-teste=escolhas-quadros] .cartao-comunicar{border:2px solid var(--pilula);background:linear-gradient(180deg,var(--cor) 0 42%,var(--superficie) 42%)}
+.estante,[data-teste=passos-lista],[data-teste=escolhas-quadros]{grid-template-columns:repeat(auto-fill,minmax(min(100%,calc(190px * var(--escala-botao))),1fr))}
+.estante .figura,[data-teste=passos-lista] .figura,[data-teste=escolhas-quadros] .figura{padding:6px;border-radius:18px;background:var(--superficie)}
+/* a seta de página e de etapa: botão redondo cheio na cor forte, apagado no começo e no fim */
+.navegar-historia .botao-p{min-width:64px;min-height:64px;border:3px solid var(--cor-forte);background:var(--cor-forte);color:#fff;font-size:1.7rem;line-height:1}
+.navegar-historia .botao-p:disabled{border-color:var(--pilula);background:var(--superficie);color:var(--tinta2);opacity:.6}
+.navegar-historia [data-teste=historias-fim]{min-width:120px;font-size:1.15rem}
+.numero-pagina{min-width:76px;padding:6px 14px;border-radius:999px;border:2px solid var(--cartao-borda);background:var(--superficie);text-align:center;font-weight:700;font-variant-numeric:tabular-nums}
+.contraste-alto .historias > h2,.contraste-alto .passos > h2,.contraste-alto .escolhas > h2,.contraste-alto .estante .cartao-comunicar,.contraste-alto [data-teste=passos-lista] .cartao-comunicar,.contraste-alto [data-teste=escolhas-quadros] .cartao-comunicar{border-color:var(--tinta)}
+/* tela larga: a navegação e os botões de baixo ficam na mesma linha, para a página caber sem rolar */
+@media (min-width:760px){
+  .historias:has(.pagina-historia),.passos:has(.etapa-atual){grid-template-columns:repeat(2,auto);justify-content:center;column-gap:28px}
+  .historias:has(.pagina-historia) > :not(.navegar-historia):not(.linha-botoes),.passos:has(.etapa-atual) > :not(.navegar-historia):not(.linha-botoes){grid-column:1 / -1}
+}
+
+/* ---------- Minhas Histórias ---------- */
+.historias{display:grid;justify-items:center;align-content:start;gap:calc(14px * var(--escala-espaco));min-height:100%}
+.estante{width:100%}
+.capa-historia{min-height:calc(190px * var(--escala-botao))}
+.capa-historia .figura{width:min(132px,70%);height:min(132px,24vh);object-fit:contain}
+/* a página: cartão branco com a figura e o texto */
+.pagina-historia{display:grid;justify-items:center;align-content:start;gap:12px;width:min(100%,820px);padding:calc(16px * var(--escala-espaco));border-radius:var(--raio);border:2px solid var(--cartao-borda);background:var(--superficie);box-shadow:var(--sombra);text-align:center}
+.pagina-historia .figura{width:min(100%,460px);height:min(34vh,340px);border-radius:18px;object-fit:contain}
+.texto-historia{margin:0;max-width:60ch;font-size:1.3rem;line-height:1.4}
+.navegar-historia{display:flex;align-items:center;justify-content:center;gap:14px;min-width:min(100%,280px)}
+.titulo-historia{margin:0;text-align:center;font-size:1.3rem}
+.contraste-alto .pagina-historia{border-color:var(--tinta)}
+
+/* ---------- Passo a Passo ---------- */
+.passos{display:grid;justify-items:center;align-content:start;gap:calc(14px * var(--escala-espaco));min-height:100%}
+/* a etapa de agora: cartão branco com borda na cor forte */
+.etapa-atual{display:grid;justify-items:center;gap:10px;width:min(100%,640px);padding:calc(16px * var(--escala-espaco));border-radius:var(--raio);border:3px solid var(--cor-forte);background:var(--superficie);box-shadow:var(--sombra-forte);text-align:center}
+.etapa-atual .figura{width:min(100%,380px);height:min(32vh,300px);object-fit:contain}
+.texto-grande{margin:0;font-size:1.5rem;line-height:1.35;font-weight:600;text-align:center}
+/* o "Feito": pílula grande com a marca, como na Rotina */
+.passos [data-teste=passos-feito]{display:inline-flex;align-items:center;justify-content:center;gap:12px;min-width:180px;border-radius:999px;border:3px solid #2A8556;background:#E3F5EA;font-size:1.15em;font-weight:700}
+.passos [data-teste=passos-feito]::before{content:"✓" / "";display:grid;place-items:center;width:34px;height:34px;border-radius:50%;background:#2A8556;color:#fff;font-size:1.1rem}
+/* a fileira: a de agora com borda forte; as feitas apagadas e com ✓ (não só a cor) */
+.fileira-etapas{display:flex;gap:10px;width:100%;margin:0;padding:14px 4px 6px;overflow-x:auto;list-style:none}
+.etapa-pequena{position:relative;display:grid;grid-template-columns:56px minmax(90px,1fr);align-items:center;gap:8px;flex:0 0 auto;min-width:170px;min-height:72px;padding:7px 10px;border:2px solid var(--cartao-borda);border-radius:16px;background:var(--superficie);box-shadow:var(--sombra)}
+.etapa-pequena .figura{width:56px;height:56px;object-fit:contain}.etapa-pequena .figura.reserva{height:auto}
+.etapa-pequena.atual{border:4px solid var(--cor-forte);background:var(--cor)}
+.etapa-pequena.antes{opacity:.6;box-shadow:none}
+.etapa-pequena.antes::after{content:"✓" / "";position:absolute;top:-10px;right:-6px;display:grid;place-items:center;width:28px;height:28px;border-radius:50%;background:#2A8556;color:#fff;font-size:.95rem;font-weight:700}
+.passos-fim{display:grid;justify-items:center;align-content:center;gap:18px;min-height:100%;text-align:center}
+.passos-fim .texto-grande{padding:18px 40px;border-radius:var(--raio);border:3px solid var(--cor-forte);background:var(--cor);font-size:1.8rem}
+.passos-fim .botao-grande{border-radius:999px;min-width:220px}
+.contraste-alto .etapa-pequena,.contraste-alto .etapa-atual{border-color:var(--tinta)}
+
+/* ---------- Minhas Escolhas ---------- */
+.escolhas{display:grid;justify-items:center;align-content:start;gap:calc(14px * var(--escala-espaco));min-height:100%}
+.escolhas>.grade-cartoes,.opcoes-escolhas{width:100%}
+.fila-escolhas{display:flex;gap:12px;width:100%;overflow-x:auto;padding:16px 4px 6px}
+.fila-escolhas .cartao-comunicar{flex:0 0 min(42vw,220px)}
+.opcoes-escolhas{align-content:start;padding-top:12px}
+.opcoes-escolhas .cartao-comunicar{position:relative;border:2px solid var(--pilula)}
+/* a escolhida: borda grossa na cor forte, fundo da ferramenta e a marca ✓ */
+.cartao-comunicar.escolhida{border:5px solid var(--cor-forte);background:var(--cor)}
+.opcoes-escolhas .cartao-comunicar.escolhida::after{content:"✓" / "";position:absolute;top:-12px;right:-8px;display:grid;place-items:center;width:38px;height:38px;border-radius:50%;background:#2A8556;color:#fff;font-size:1.25rem;font-weight:700;box-shadow:var(--sombra)}
+.contraste-alto .opcoes-escolhas .cartao-comunicar{border-color:var(--tinta)}
+.historias button,.passos button,.escolhas button{min-height:48px}
+@media (max-width:600px){
+  .estante,[data-teste=passos-lista],[data-teste=escolhas-quadros]{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .pagina-historia .figura{height:min(24vh,200px)}
+  .texto-historia{font-size:1.15rem}
+  .etapa-atual .figura{height:min(24vh,200px)}
+  .texto-grande{font-size:1.3rem}
+}

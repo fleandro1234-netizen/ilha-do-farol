@@ -1,5 +1,5 @@
 {
- "versao": "347e87b61ffe",
+ "versao": "be64f7effcd2",
  "arquivos": [
   {
    "caminho": "audio/falas.json",
@@ -887,7 +887,7 @@
   },
   {
    "caminho": "estilo.css",
-   "hash": "6009c1385cc1b8d8"
+   "hash": "aaf06adca9f7488d"
   },
   {
    "caminho": "fontes/OFL.txt",
@@ -1058,6 +1058,10 @@
    "hash": "f41bf9afcfb3d5d7"
   },
   {
+   "caminho": "img/ilha-cena.svg",
+   "hash": "4cbe594b3dae85b7"
+  },
+  {
    "caminho": "img/logo.webp",
    "hash": "fc31d99d259b53c8"
   },
@@ -1118,12 +1122,20 @@
    "hash": "1c796d2dd6f8972b"
   },
   {
+   "caminho": "img/ondas.svg",
+   "hash": "27b849e251857588"
+  },
+  {
    "caminho": "img/passo-maos-1.webp",
    "hash": "d440901ce0ea964d"
   },
   {
    "caminho": "img/peixe.webp",
    "hash": "ef7961722e099d7c"
+  },
+  {
+   "caminho": "img/raios.svg",
+   "hash": "ff913fd1970f8834"
   },
   {
    "caminho": "img/rotina-acordar.webp",
@@ -1203,7 +1215,7 @@
   },
   {
    "caminho": "js/ferramentas/comoestou.js",
-   "hash": "6db4e70ade4bfac9"
+   "hash": "dc1a4db40d050cee"
   },
   {
    "caminho": "js/ferramentas/escolhas.js",
@@ -1227,7 +1239,7 @@
   },
   {
    "caminho": "js/ferramentas/rotina.js",
-   "hash": "48571bc994d0badc"
+   "hash": "0cb52b435077a195"
   },
   {
    "caminho": "js/ferramentas/tempo.js",
@@ -1235,7 +1247,7 @@
   },
   {
    "caminho": "js/ferramentas/tesouro.js",
-   "hash": "741d7c54bbca13f5"
+   "hash": "7392880ced031deb"
   },
   {
    "caminho": "js/ferramentas/voz.js",
@@ -1339,7 +1351,7 @@
   },
   {
    "caminho": "js/nucleo/telas.js",
-   "hash": "fcf5b2ea04ca0803"
+   "hash": "de0c2798c78baa8c"
   },
   {
    "caminho": "js/nucleo/ui.js",
@@ -1359,7 +1371,7 @@
   },
   {
    "caminho": "js/versao.js",
-   "hash": "3116b6130a2f2f47"
+   "hash": "aec7807decde7e29"
   },
   {
    "caminho": "manifest.webmanifest",

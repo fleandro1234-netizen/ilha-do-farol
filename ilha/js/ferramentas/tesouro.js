@@ -120,7 +120,8 @@ export const FERRAMENTA = definirFerramenta({
     function abrirCatalogo() {
       limpar(catalogo).append(el('h2', { class: 'pergunta' }, 'O que você escolhe?'),
         el('div', { class: 'grade-cartoes' }, ctx.cfg.catalogo.filter(i => i.disponivel).map(i => el('button', {
-          type: 'button', class: 'cartao-comunicar', 'data-teste': 'tesouro-item-' + i.id,
+          type: 'button', class: ['cartao-comunicar', i.id === ctx.estado.escolhido ? 'escolhido' : null], 'data-teste': 'tesouro-item-' + i.id,
+          'aria-current': i.id === ctx.estado.escolhido ? 'true' : undefined,
           onclick: () => { catalogo.hidden = true; ctx.mudar('escolher', { item: i.id }); },
         }, figura(i.figura, i.texto), el('span', { class: 'rotulo' }, i.texto)))),
         botao('Voltar', () => { catalogo.hidden = true; }, { classe: 'botao-p', dataTeste: 'tesouro-catalogo-voltar' }));

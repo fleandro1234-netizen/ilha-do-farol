@@ -1,5 +1,6 @@
-// Moldura fixa e camadas. Barra de cima (Início, título, Adulto), área da ferramenta, faixa do adulto e barra de baixo
-// com o Comunicar, que nunca cobre um cartão. Camadas: base (painel e ferramentas), Comunicar por cima, adulto.
+// Moldura fixa e camadas. Barra de cima (Início, título, Adulto), menu lateral (só no tablet deitado, com as ferramentas
+// ligadas), área da ferramenta, faixa do adulto e barra de baixo com o Comunicar, que nunca cobre um cartão.
+// Camadas: base (painel e ferramentas), Comunicar por cima, adulto.
 // Abrir o Comunicar não desmonta a ferramenta de baixo, que fica inerte. O estado mora na loja, nunca na tela.
 import { el, figura, botaoGrande, botao, limpar, definirLeitorDeMidia, soltarMidias, segurarParaValer } from './ui.js';
 import { ferramenta, ligacaoPermitida } from '../ferramentas/indice.js';
@@ -60,8 +61,10 @@ export function iniciarTelas(raiz, opcoes) {
   figura('arte:comunicar', 'Comunicar'), el('span', { class: 'rotulo' }, 'Comunicar'));
   const barraBaixo = el('footer', { class: 'barra-baixo', 'data-teste': 'barra-baixo' }, btComunicar);
   const faixaPrevia = el('div', { class: 'faixa-previa', 'data-teste': 'faixa-previa', hidden: true });
+  // menu lateral: as mesmas ferramentas do painel, na mesma ordem; o CSS só o mostra no tablet deitado
+  const menu = el('nav', { class: 'menu-lateral', 'data-teste': 'menu', 'aria-label': 'Ferramentas', hidden: true });
   const moldura = el('div', { class: 'moldura', 'data-teste': 'moldura' },
-    el('header', { class: 'barra-topo' }, btInicio, titulo, btAdulto), faixaPrevia, avisoAdulto, area, faixaEl, barraBaixo);
+    el('header', { class: 'barra-topo' }, btInicio, titulo, btAdulto), menu, faixaPrevia, avisoAdulto, area, faixaEl, barraBaixo);
   const camadaAdulto = el('div', { class: 'camada-adulto', 'data-teste': 'camada-adulto', hidden: true });
   limpar(raiz).append(moldura, camadaAdulto);
 
@@ -222,11 +225,34 @@ export function iniciarTelas(raiz, opcoes) {
       el('div', { class: 'grade-painel', 'data-teste': 'painel' },
         ligadas.map(id => {
           const f = ferramenta(id);
-          return botaoGrande({ rotulo: f.nome, figura: f.arte, dataTeste: 'abrir-' + id, classe: 'botao-painel',
+          return botaoGrande({ rotulo: f.nome, figura: f.arte, dataTeste: 'abrir-' + id, classe: 'botao-painel cor-' + id,
             aoTocar: () => irPara(id) });
         })),
       ligadas.length ? null : el('p', { class: 'vazio' }, 'Nenhuma ferramenta ligada neste perfil.'));
     base.prepend(painel);
+  }
+
+  /* ---------- Menu lateral ---------- */
+  function desenharMenu() {
+    const ligadas = app.perfil ? app.perfil.ferramentas.ligadas : [];
+    limpar(menu).append(
+      el('div', { class: 'menu-logo' }, figura('arte:logo', 'Ilha do Farol')),
+      el('div', { class: 'menu-lista' }, ligadas.map(id => {
+        const f = ferramenta(id);
+        return el('button', { type: 'button', class: ['pilula', 'cor-' + id], 'data-teste': 'menu-' + id, 'aria-label': f.nome,
+          onclick: () => irPara(id) }, figura(f.arte, ''), el('span', { class: 'rotulo' }, f.nome));
+      })));
+  }
+  // com uma ferramenta só, o menu não ajuda: fica escondido, como na tela neutra e no "Quem vai usar?"
+  function marcarMenu() {
+    const mostrar = !!app.perfil && app.rota !== 'neutra' && app.rota !== 'quem' && app.perfil.ferramentas.ligadas.length > 1;
+    menu.hidden = !mostrar;
+    moldura.classList.toggle('com-menu', mostrar);
+    for (const b of menu.querySelectorAll('.pilula')) {
+      const ativa = b.dataset.teste === 'menu-' + app.rota;
+      b.classList.toggle('ativa', ativa);
+      if (ativa) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current');
+    }
   }
 
   /* ---------- Rotas ---------- */
@@ -255,6 +281,7 @@ export function iniciarTelas(raiz, opcoes) {
       definirLeitorDeGravacao(null);
       aplicarAparencia();
       app.rota = rota;
+      limpar(menu);
       if (rota === 'neutra') desenharNeutra(); else desenharQuem();
     } else {
       if (!app.perfil) return irPara('neutra');
@@ -279,6 +306,7 @@ export function iniciarTelas(raiz, opcoes) {
       }
     }
     btInicio.hidden = !app.perfilId;
+    marcarMenu();
     desenharComunicar();
     desenharFaixa();
     for (const fn of app.ouvintes.rota) fn(app.rota);
@@ -328,6 +356,7 @@ export function iniciarTelas(raiz, opcoes) {
     definirLeitorDeMidia(mid => lerMidia(app.loja, mid, id));
     definirLeitorDeGravacao(mid => lerMidia(app.loja, mid, id));
     aplicarAparencia();
+    desenharMenu();
     try {
       if (!app.previa) await virarDiaSePreciso(app.loja, id, hojeLocal(new Date(agora())));
       for (const fid of perfil.ferramentas.ligadas) {
@@ -350,6 +379,7 @@ export function iniciarTelas(raiz, opcoes) {
       if (a.menosMovimento === 'sim') moldura.classList.add('menos-movimento');
       if (app.perfil.comunicar.lado === 'esquerda') moldura.classList.add('comunicar-esquerda');
     }
+    marcarMenu();
   }
   const personagemArte = p => (p === 'lume' ? 'lume-feliz' : p);
 
@@ -380,6 +410,7 @@ export function iniciarTelas(raiz, opcoes) {
     camadaComunicar.hidden = false;
     base.inert = true;
     faixaEl.inert = true;
+    menu.inert = true;
     app.comunicarAberto = true;
     btComunicar.setAttribute('aria-expanded', 'true');
     btComunicar.querySelector('.rotulo').textContent = 'Fechar';
@@ -391,6 +422,7 @@ export function iniciarTelas(raiz, opcoes) {
     limpar(camadaComunicar);
     base.inert = false;
     faixaEl.inert = false;
+    menu.inert = false;
     app.comunicarAberto = false;
     btComunicar.setAttribute('aria-expanded', 'false');
     btComunicar.querySelector('.rotulo').textContent = 'Comunicar';
