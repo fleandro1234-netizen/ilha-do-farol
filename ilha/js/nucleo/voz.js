@@ -5,6 +5,7 @@
 // velocidade sem mudar o tom; cada fala buscada inteira e tocada da memória (o Safari pede áudio aos pedaços e
 // não aceita o arquivo inteiro vindo do service worker).
 import { audioDaFala, ID_GRAVACAO } from './voz-chave.js';
+import { montarWav, NOTAS_TOQUE, DURACAO_TOQUE, PICO_TOQUE } from './efeitos.js';
 
 const limitar = (v, a, b) => Math.min(b, Math.max(a, v));
 let GRAVADAS = {};
@@ -22,6 +23,11 @@ export function definirLeitorDeGravacao(fn) { leitorDeGravacao = typeof fn === '
 // fixas que caíram na voz do aparelho. Fora do teste ninguém observa.
 let observador = null;
 export function observarFalas(fn) { observador = typeof fn === 'function' ? fn : null; }
+// Modo de teste dos efeitos (Etapa 6, S1): cada som avisa o tipo ('toque' ou 'suave') e por onde saiu ('elemento' ou
+// 'ganho'). Fora do teste ninguém observa.
+let observadorEfeitos = null;
+export function observarEfeitos(fn) { observadorEfeitos = typeof fn === 'function' ? fn : null; }
+function notarEfeito(tipo, via) { if (observadorEfeitos) { try { observadorEfeitos({ tipo, via }); } catch (e) { /* do teste */ } } }
 function notar(fala, origem) { if (observador) { try { observador({ texto: fala.texto, origem }); } catch (e) { /* do teste */ } } }
 
 export async function carregarFalasGravadas(url = 'audio/falas.json') {
@@ -71,6 +77,7 @@ export function prepararVoz() {
     voz.el.muted = true; voz.el.src = urlSilencio();
     voz.el.play().then(() => { voz.el.pause(); voz.el.muted = false; }).catch(() => { voz.el.muted = false; });
   }
+  liberarEfeitos();
 }
 
 // Onde o volume do elemento funciona (Android, computador), a voz não passa pelo Web Audio: o Chrome do Android
@@ -104,6 +111,8 @@ function cortar() {
   p.forEach(fim => fim());
 }
 export function pararFala() { sequencia++; cortar(); }
+// Uma fala (gravação do catálogo, do adulto ou voz do aparelho) está tocando ou começou agora.
+export function falando() { return pendentes.length > 0; }
 
 function sintetizar(f, ajustes, fim) {
   notar(f, 'aparelho');
@@ -217,8 +226,45 @@ export async function falarSequencia(falas, ajustes = {}) {
   }
 }
 
-// Som suave, uma vez só (aviso e fim do Meu Tempo): um tom baixo de 0,6 s, sem repetição.
-export function somSuave({ volume = 0.5 } = {}) {
+// Efeitos curtos (Etapa 6, S1). Onde o volume do elemento funciona (Android, computador), o som sai por 2 elementos de
+// áudio só deles, com o WAV montado em efeitos.js: nunca pelo elemento da voz (cortaria a fala) e nunca pelo Web Audio,
+// que o Chrome do Android pode suspender (o mesmo conserto da voz e do jogo 0.4.4). No iPad, que ignora o volume do
+// elemento, o som sai por um oscilador do Web Audio, como sempre saiu.
+const efeitos = { els: [], urls: new Map() };
+function elementosDeEfeito() {
+  while (efeitos.els.length < 2) { const el = new Audio(); el.preload = 'auto'; efeitos.els.push(el); }
+  return efeitos.els;
+}
+// Alguns navegadores do Android liberam cada elemento só dentro de um toque: prepararVoz (primeiro toque) libera os 2.
+function liberarEfeitos() {
+  if (!SO_ELEMENTOS) return;
+  try {
+    elementosDeEfeito().forEach(el => {
+      if (el.liberado || !el.paused) return;
+      el.liberado = true;
+      el.muted = true; el.src = urlSilencio();
+      el.play().then(() => { el.pause(); el.muted = false; }).catch(e => { el.muted = false; if (e && e.name === 'NotAllowedError') el.liberado = false; });
+    });
+  } catch (e) { /* sem áudio */ }
+}
+function urlDoEfeito(notas, passo, dur, pico) {
+  const chave = notas.join(',') + '|' + passo + '|' + dur + '|' + pico;
+  if (!efeitos.urls.has(chave)) efeitos.urls.set(chave, URL.createObjectURL(new Blob([montarWav(notas, passo, dur, pico)], { type: 'audio/wav' })));
+  return efeitos.urls.get(chave);
+}
+function tocarEfeito(tipo, { freq, dur, pico, subida, volume }) {
+  const vol = limitar(Number(volume) || 0, 0, 1);
+  if (!(vol > 0)) return false;
+  if (SO_ELEMENTOS) {
+    try {
+      const els = elementosDeEfeito(), resta = x => (x.duration || 0) - x.currentTime;
+      const el = els.find(x => x.paused || x.ended) || els.reduce((a, b) => (resta(b) < resta(a) ? b : a));
+      el.src = urlDoEfeito([freq], 0, dur, pico); el.muted = false; el.volume = vol;
+      el.play().catch(() => {});
+      notarEfeito(tipo, 'elemento');
+      return true;
+    } catch (e) { return false; }
+  }
   try {
     const C = globalThis.AudioContext || globalThis.webkitAudioContext;
     if (!C) return false;
@@ -227,12 +273,24 @@ export function somSuave({ volume = 0.5 } = {}) {
     if (ctxSom.state !== 'running') ctxSom.resume().catch(() => {});
     const t0 = ctxSom.currentTime + 0.02;
     const o = ctxSom.createOscillator(), g = ctxSom.createGain();
-    o.type = 'sine'; o.frequency.value = 523.25;
+    o.type = 'sine'; o.frequency.value = freq;
     g.gain.setValueAtTime(0.0001, t0);
-    g.gain.exponentialRampToValueAtTime(Math.max(0.0002, 0.12 * limitar(volume, 0, 1)), t0 + 0.08);
-    g.gain.exponentialRampToValueAtTime(0.0001, t0 + 0.6);
+    g.gain.exponentialRampToValueAtTime(Math.max(0.0002, pico * vol), t0 + subida);
+    g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
     o.connect(g).connect(ctxSom.destination);
-    o.start(t0); o.stop(t0 + 0.65);
+    o.start(t0); o.stop(t0 + dur + 0.05);
+    notarEfeito(tipo, 'ganho');
     return true;
   } catch (e) { return false; }
+}
+
+// Som suave, uma vez só (aviso e fim do Meu Tempo): um tom baixo de 0,6 s, sem repetição.
+export function somSuave({ volume = 0.5 } = {}) {
+  return tocarEfeito('suave', { freq: 523.25, dur: 0.6, pico: 0.12, subida: 0.08, volume });
+}
+
+// Som de toque (chave "Som de toque" da aba Aparência): o toque do jogo, 520 Hz por 0,18 s. Quem decide se soa é
+// deveSoarToque (efeitos.js), na moldura.
+export function somDeToque({ volume = 0.9 } = {}) {
+  return tocarEfeito('toque', { freq: NOTAS_TOQUE[0], dur: DURACAO_TOQUE, pico: PICO_TOQUE, subida: 0.06, volume });
 }

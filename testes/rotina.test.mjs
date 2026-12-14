@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
-import { FERRAMENTA as ROTINA, modeloDoDia, itensDoDia, agoraEDepois } from '../ilha/js/ferramentas/rotina.js';
+import { FERRAMENTA as ROTINA, modeloDoDia, itensDoDia, agoraEDepois, falasDoToque } from '../ilha/js/ferramentas/rotina.js';
 import { ferramenta } from '../ilha/js/ferramentas/indice.js';
 
 const agora = new Date(2026, 10, 30).getTime();
@@ -86,4 +86,12 @@ test('as ações apontam o item pelo id: se a lista mudou antes do fim do segura
   assert.deepEqual(Object.keys(e.mudancas), ['r2']);
   assert.equal(ROTINA.acoes.marcarFeito(e, c, { id: 'nao-existe', agora }), e, 'id que não existe não muda nada');
   assert.deepEqual(ROTINA.acoes.mudarOrdem(e, c, { id: 'r0', antesDe: 'r1', agora }).ordem, ['r0', 'r1', 'r2']);
+});
+
+test('falasDoToque: item que mudou diz "Mudou." antes de "Primeiro: X."; sem mudança, só a frase (Etapa 6, S3)', async () => {
+  const { MOLDES } = await import('../ilha/js/nucleo/falas.js');
+  assert.deepEqual(falasDoToque(MOLDES.primeiro, { texto: 'Tomar café', mudou: true }).map(f => f.texto), ['Mudou.', 'Primeiro: tomar café.']);
+  assert.deepEqual(falasDoToque(MOLDES.primeiro, { texto: 'Tomar café', mudou: false }).map(f => f.texto), ['Primeiro: tomar café.']);
+  assert.deepEqual(falasDoToque(MOLDES.depois, { texto: 'Brincar', mudou: true }).map(f => f.texto), ['Mudou.', 'Depois: brincar.']);
+  assert.deepEqual(falasDoToque(MOLDES.depois, null), []);
 });

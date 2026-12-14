@@ -4,8 +4,9 @@
 import { definirFerramenta } from './base.js';
 import { sanear, padraoDe, novoId } from '../nucleo/sanear.js';
 import { cartao } from '../nucleo/cartao.js';
-import { falaComVoz, ID_GRAVACAO } from '../nucleo/voz-chave.js';
-import { acrescentar, mover, redimensionar, cabe, minimoPara, criarToque, juntar, apagarUltima, limpar as limparMensagem } from '../nucleo/prancha.js';
+import { falaComVoz, ID_GRAVACAO, vozComTextoNovo, AVISO_TEXTO_MUDOU } from '../nucleo/voz-chave.js';
+import { gestoDeToque } from '../nucleo/toque.js';
+import { acrescentar, mover, redimensionar, cabe, minimoPara, juntar, apagarUltima, limpar as limparMensagem } from '../nucleo/prancha.js';
 
 const TAMANHOS = ['P', 'M', 'G'];
 // limpa o nó e põe os filhos, pulando os vazios (o append do DOM escreveria "null" e não abre listas)
@@ -60,13 +61,7 @@ const ESQUEMA = {
     pastas: { t: 'lista', item: ESQ_PASTA, max: 8, p: pastasPadrao },
     simbolo: { t: 'opcao', v: TAMANHOS, p: 'M' },
     espaco: { t: 'opcao', v: TAMANHOS, p: 'M' },
-    motor: {
-      t: 'obj', campos: {
-        segurarMs: { t: 'int', min: 0, max: 2000, p: 0 },
-        ignorarRepetidoMs: { t: 'int', min: 0, max: 2000, p: 0 },
-        valerAoSoltar: { t: 'bool', p: false },
-      },
-    },
+    // as opções motoras foram para a Aparência do perfil (Etapa 6, E4)
     falarAoTocar: { t: 'bool', p: true },
     voltarAPrincipal: { t: 'bool', p: true },
     orientacao: { t: 'texto', max: 500, p: '', adulto: true },
@@ -92,16 +87,25 @@ export const ESQ_MODELO_PRANCHA = {
   },
 };
 
-// "Falar": voz gravada, palavra por palavra na ordem; voz do aparelho, a frase inteira de uma vez.
+// "Falar": voz gravada, palavra por palavra na ordem; voz do aparelho, a frase inteira de uma vez. Palavra com
+// "Sem voz" fica na barra e fora da fala. Etapa 6, G2: se alguma palavra tem gravação do adulto, vai palavra por
+// palavra mesmo com a voz do aparelho (a gravada toca a gravação; as outras, uma a uma, na voz de sempre).
 export function falarMensagem(ctx, mensagem, fonte) {
-  if (!mensagem.length) return Promise.resolve();
-  if (fonte === 'aparelho') {
-    const frase = mensagem.map((p, i) => (i === 0 ? p.texto : p.texto.charAt(0).toLowerCase() + p.texto.slice(1))).join(' ');
+  const faladas = mensagem.filter(p => p.voz !== 'calado');
+  if (!faladas.length) return Promise.resolve();
+  const gravada = p => typeof p.voz === 'string' && ID_GRAVACAO.test(p.voz);
+  if (fonte === 'aparelho' && !faladas.some(gravada)) {
+    const frase = faladas.map((p, i) => (i === 0 ? p.texto : p.texto.charAt(0).toLowerCase() + p.texto.slice(1))).join(' ');
     return ctx.falar({ texto: frase, quem: 'lume' });
   }
-  // palavra gravada pelo adulto entra com a gravação dela
-  return ctx.falarSequencia(mensagem.map(p => ({ texto: p.texto, quem: 'lume',
-    ...(typeof p.voz === 'string' && ID_GRAVACAO.test(p.voz) ? { gravacao: p.voz } : {}) })));
+  return ctx.falarSequencia(faladas.map(p => ({ texto: p.texto, quem: 'lume', ...(gravada(p) ? { gravacao: p.voz } : {}) })));
+}
+
+// Casa da prancha com um campo mudado. Texto novo tira a gravação do adulto (ela diz o texto antigo), como no Eu Preciso.
+export function casaAlterada(casa, chave, valor) {
+  const nova = cartao({ ...casa, [chave]: valor });
+  if (chave === 'texto') nova.voz = vozComTextoNovo(casa.voz, casa.texto, nova.texto);
+  return nova;
 }
 
 export const FERRAMENTA = definirFerramenta({
@@ -129,9 +133,8 @@ export const FERRAMENTA = definirFerramenta({
     const { el, figura, botao } = ctx.ui;
     let mensagem = [];
     let pastaAberta = null;
-    let relogioSegurar = null;
-    let ultimoPonteiro = -Infinity;
-    const toque = criarToque(ctx.cfg.motor);
+    // Etapa 6, E4: as opções motoras vêm do perfil (Aparência); a Minha Voz vale no baixar o dedo, como sempre
+    const gesto = gestoDeToque(ctx.perfil && ctx.perfil.aparencia && ctx.perfil.aparencia.motor, { agora: ctx.agora, ponteiroSempre: true });
     const barra = el('div', { class: 'voz-mensagem', 'data-teste': 'voz-mensagem' });
     const filaPastas = el('div', { class: 'voz-pastas', 'data-teste': 'voz-pastas' });
     const grade = el('div', { class: ['grade-voz', 'colunas-' + ctx.cfg.grade.colunas, 'linhas-' + ctx.cfg.grade.linhas], 'data-teste': 'voz-grade' });
@@ -162,11 +165,6 @@ export const FERRAMENTA = definirFerramenta({
         }, figura(p.figura, p.nome), el('span', { class: 'rotulo' }, p.nome))));
     };
 
-    const cancelarToque = () => {
-      clearTimeout(relogioSegurar);
-      relogioSegurar = null;
-      toque.cancelar();
-    };
     const usar = c => {
       // a leitura da mensagem antiga para: senão ela continua e corta a palavra que a criança acabou de tocar
       ctx.pararFala();
@@ -180,32 +178,12 @@ export const FERRAMENTA = definirFerramenta({
         desenharGrade();
       }
     };
-    const eventosDaCasa = c => ({
-      onpointerdown: () => {
-        ultimoPonteiro = performance.now();
-        clearTimeout(relogioSegurar);
-        relogioSegurar = null;
-        if (toque.baixar(ctx.agora())) usar(c);
-        if (ctx.cfg.motor.segurarMs > 0 && !ctx.cfg.motor.valerAoSoltar) {
-          relogioSegurar = setTimeout(() => { relogioSegurar = null; if (toque.tique(ctx.agora())) usar(c); }, ctx.cfg.motor.segurarMs);
-        }
-      },
-      onpointerup: () => {
-        clearTimeout(relogioSegurar);
-        relogioSegurar = null;
-        if (toque.soltar(ctx.agora())) usar(c);
-      },
-      onpointercancel: cancelarToque,
-      onpointerleave: cancelarToque,
-      // teclado (Enter ou Espaço) chega como click sem ponteiro; o click que segue um toque não conta de novo
-      onclick: e => { if (e.detail === 0 && performance.now() - ultimoPonteiro > 1500) usar(c); },
-    });
     const desenharGrade = () => {
       const atual = pastaAtual();
       const casas = atual ? atual.casas : ctx.cfg.principal;
       encher(grade, casas.map(c => c ? el('button', {
         type: 'button', class: 'voz-casa', 'data-teste': 'voz-casa-' + c.id, 'data-tipo': c.tipo,
-        ...eventosDaCasa(c),
+        ...gesto.props(() => usar(c), c),
       }, figura(c.figura, c.texto), el('span', { class: 'rotulo' }, c.texto)) :
         el('div', { class: 'casa-vazia', 'aria-hidden': 'true' })));
     };
@@ -279,15 +257,37 @@ export const FERRAMENTA = definirFerramenta({
       });
       if (casaSelecionada !== null && casaSelecionada >= proxima.linhas * proxima.colunas) casaSelecionada = null;
     };
+    let avisoVoz = null; // casa cuja gravação saiu porque o texto mudou
     const alterarCartao = (chave, valor) => guardar(() => {
       const casas = casasEscolhidas().slice();
-      casas[casaSelecionada] = cartao({ ...casas[casaSelecionada], [chave]: valor });
+      const antes = casas[casaSelecionada];
+      casas[casaSelecionada] = casaAlterada(antes, chave, valor);
+      if (casas[casaSelecionada].voz !== antes.voz) avisoVoz = antes.id;
       trocarCasasEscolhidas(casas);
+    });
+    // Etapa 6, G2: a gravação termina de guardar depois do Parar; o alvo é a casa pelo id, na prancha em que o campo
+    // foi desenhado (a seleção ou a pasta podem ter mudado no meio). Casa que saiu: nada muda.
+    const mudarVozDaCasa = (pastaId, casaId, voz) => guardar(c => {
+      const pasta = pastaId === 'principal' ? null : c.pastas.find(p => p.id === pastaId);
+      if (pastaId !== 'principal' && !pasta) return;
+      const casas = (pasta ? pasta.casas : c.principal).slice();
+      const n = casas.findIndex(x => x && x.id === casaId);
+      if (n < 0) return;
+      casas[n] = cartao({ ...casas[n], voz });
+      if (pasta) pasta.casas = casas;
+      else c.principal = casas;
+      avisoVoz = null;
     });
     const areaDaTela = () => ({ largura: globalThis.innerWidth - 32, altura: globalThis.innerHeight - 240 });
     const tela = () => ({ largura: globalThis.innerWidth, altura: globalThis.innerHeight });
     const rotuloDaCasa = i => 'Linha ' + (Math.floor(i / cfg.grade.colunas) + 1) + ', coluna ' + (i % cfg.grade.colunas + 1);
-    const motorEmFaixa = (valor, atual) => Number.isFinite(valor) ? Math.min(2000, Math.max(0, Math.round(valor / 50) * 50)) : atual;
+    const campoVozDaCasa = casa => {
+      if (!ctx.campos.campoVoz) return null;
+      const pastaId = qual, casaId = casa.id;
+      return ctx.campos.campoVoz({ valor: casa.voz, dataTeste: 'voz-ed-voz', aviso: avisoVoz === casaId ? AVISO_TEXTO_MUDOU : '', textoDoItem: casa.texto,
+        ajuda: 'A gravação toca no Falar. Ao tocar na casa, só com "Falar a palavra ao tocar" ligado.',
+        aoMudar: v => mudarVozDaCasa(pastaId, casaId, v) });
+    };
 
     function desenhar() {
       const pasta = pastaEscolhida();
@@ -320,6 +320,7 @@ export const FERRAMENTA = definirFerramenta({
           campo({ rotulo: 'Tipo', tipo: 'opcao', valor: casas[casaSelecionada].tipo, dataTeste: 'voz-ed-tipo',
             opcoes: [['recusa', 'Recusa'], ['pausa', 'Pausa'], ['ajuda', 'Ajuda'], ['necessidade', 'Necessidade'], ['outro', 'Outro']],
             aoMudar: v => alterarCartao('tipo', v) }),
+          campoVozDaCasa(casas[casaSelecionada]),
           el('div', { class: 'linha-botoes' },
             botao('Tirar da casa', () => guardar(() => { const novas = casasEscolhidas().slice(); novas[casaSelecionada] = null; trocarCasasEscolhidas(novas); }), { dataTeste: 'voz-ed-tirar' }),
             botao('Trocar de lugar', () => { movendo = true; destino = casaSelecionada === 0 && casas.length > 1 ? 1 : 0; redesenharMantendoFoco(); }, { dataTeste: 'voz-ed-mover' })),
@@ -354,9 +355,6 @@ export const FERRAMENTA = definirFerramenta({
         el('h3', {}, 'Só para o adulto'),
         campo({ rotulo: 'Tamanho do símbolo', tipo: 'opcao', valor: cfg.simbolo, dataTeste: 'voz-ed-simbolo', opcoes: [['P', 'Pequeno'], ['M', 'Médio'], ['G', 'Grande']], aoMudar: v => guardar(c => { c.simbolo = v; }) }),
         campo({ rotulo: 'Espaço', tipo: 'opcao', valor: cfg.espaco, dataTeste: 'voz-ed-espaco', opcoes: [['P', 'Pequeno'], ['M', 'Médio'], ['G', 'Grande']], aoMudar: v => guardar(c => { c.espaco = v; }) }),
-        campo({ rotulo: 'Segurar para valer', tipo: 'numero', valor: cfg.motor.segurarMs, min: 0, max: 2000, passo: 50, dataTeste: 'voz-ed-segurar', aoMudar: v => guardar(c => { c.motor.segurarMs = motorEmFaixa(v, c.motor.segurarMs); }) }),
-        campo({ rotulo: 'Ignorar toque repetido', tipo: 'numero', valor: cfg.motor.ignorarRepetidoMs, min: 0, max: 2000, passo: 50, dataTeste: 'voz-ed-repetido', aoMudar: v => guardar(c => { c.motor.ignorarRepetidoMs = motorEmFaixa(v, c.motor.ignorarRepetidoMs); }) }),
-        campo({ rotulo: 'Valer ao soltar', tipo: 'interruptor', valor: cfg.motor.valerAoSoltar, dataTeste: 'voz-ed-soltar', aoMudar: v => guardar(c => { c.motor.valerAoSoltar = v; }) }),
         campo({ rotulo: 'Falar a palavra ao tocar', tipo: 'interruptor', valor: cfg.falarAoTocar, dataTeste: 'voz-ed-falar', aoMudar: v => guardar(c => { c.falarAoTocar = v; }) }),
         campo({ rotulo: 'Voltar à principal depois da pasta', tipo: 'interruptor', valor: cfg.voltarAPrincipal, dataTeste: 'voz-ed-voltar', aoMudar: v => guardar(c => { c.voltarAPrincipal = v; }) }),
         campo({ rotulo: 'Orientação ao cuidador', tipo: 'texto', valor: cfg.orientacao, maximo: 500, dataTeste: 'voz-ed-orientacao', aoMudar: v => guardar(c => { c.orientacao = v; }) }),

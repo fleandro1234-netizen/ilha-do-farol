@@ -1,5 +1,5 @@
 {
- "versao": "11c8866a1038",
+ "versao": "30fe28b26ec2",
  "arquivos": [
   {
    "caminho": "audio/falas.json",
@@ -887,7 +887,7 @@
   },
   {
    "caminho": "estilo.css",
-   "hash": "9b0c104de1234c56"
+   "hash": "11f410dd53f379da"
   },
   {
    "caminho": "fontes/OFL.txt",
@@ -927,7 +927,7 @@
   },
   {
    "caminho": "img/arte.json",
-   "hash": "ebc8c51e19fb0110"
+   "hash": "e6dd6ee989b7dda0"
   },
   {
    "caminho": "img/atividade-banho.webp",
@@ -1126,8 +1126,56 @@
    "hash": "27b849e251857588"
   },
   {
+   "caminho": "img/passo-dentes-1.webp",
+   "hash": "636cb089ebadb157"
+  },
+  {
+   "caminho": "img/passo-dentes-2.webp",
+   "hash": "a75cd7054dc1eba7"
+  },
+  {
+   "caminho": "img/passo-dentes-3.webp",
+   "hash": "d12a185e2c687d3e"
+  },
+  {
+   "caminho": "img/passo-dentes-4.webp",
+   "hash": "8079e245c0e77bdb"
+  },
+  {
    "caminho": "img/passo-maos-1.webp",
    "hash": "d440901ce0ea964d"
+  },
+  {
+   "caminho": "img/passo-maos-2.webp",
+   "hash": "643eba46090d36dd"
+  },
+  {
+   "caminho": "img/passo-maos-3.webp",
+   "hash": "eedd1d050d04a0f8"
+  },
+  {
+   "caminho": "img/passo-maos-4.webp",
+   "hash": "f3e3b793f8a96a8f"
+  },
+  {
+   "caminho": "img/passo-maos-5.webp",
+   "hash": "eeba8065fa676eda"
+  },
+  {
+   "caminho": "img/passo-vestir-1.webp",
+   "hash": "e3132d8cd068bc77"
+  },
+  {
+   "caminho": "img/passo-vestir-2.webp",
+   "hash": "b4c33e062b525e3d"
+  },
+  {
+   "caminho": "img/passo-vestir-3.webp",
+   "hash": "9cc2e022e9d685c9"
+  },
+  {
+   "caminho": "img/passo-vestir-4.webp",
+   "hash": "7113ecb34d55c4f8"
   },
   {
    "caminho": "img/peixe.webp",
@@ -1167,7 +1215,7 @@
   },
   {
    "caminho": "js/adulto/area.js",
-   "hash": "6f5c923b0ceffa4c"
+   "hash": "4c4654f13e689dc9"
   },
   {
    "caminho": "js/adulto/arquivo-tela.js",
@@ -1179,7 +1227,7 @@
   },
   {
    "caminho": "js/adulto/campo-voz.js",
-   "hash": "75376532326a8a00"
+   "hash": "dea7a586769c9fbb"
   },
   {
    "caminho": "js/adulto/campos.js",
@@ -1187,19 +1235,19 @@
   },
   {
    "caminho": "js/adulto/editor-cartoes.js",
-   "hash": "816894920a812e48"
+   "hash": "3f3f526235d5dbc9"
   },
   {
    "caminho": "js/adulto/editor.js",
-   "hash": "ef544d218cdbb0a3"
+   "hash": "65516206f9770932"
   },
   {
    "caminho": "js/adulto/imprimir-tela.js",
-   "hash": "4127441f68002060"
+   "hash": "b261b1dbcce70b76"
   },
   {
    "caminho": "js/adulto/imprimir.js",
-   "hash": "32d8ddbff271248a"
+   "hash": "fcdfdc591b31d794"
   },
   {
    "caminho": "js/adulto/modelos-tela.js",
@@ -1210,20 +1258,24 @@
    "hash": "308bd4575a370c4f"
   },
   {
+   "caminho": "js/adulto/voz-familia-tela.js",
+   "hash": "ce5680c4c00ec758"
+  },
+  {
    "caminho": "js/ferramentas/base.js",
    "hash": "a95dd86c25aa9ef9"
   },
   {
    "caminho": "js/ferramentas/comoestou.js",
-   "hash": "dc1a4db40d050cee"
+   "hash": "10a5377d6be34608"
   },
   {
    "caminho": "js/ferramentas/escolhas.js",
-   "hash": "5dcb237db9cdb1e3"
+   "hash": "7212d488c7fcf480"
   },
   {
    "caminho": "js/ferramentas/historias.js",
-   "hash": "58a6fb4c77e0f78a"
+   "hash": "7760e95f716a15d7"
   },
   {
    "caminho": "js/ferramentas/indice.js",
@@ -1231,27 +1283,27 @@
   },
   {
    "caminho": "js/ferramentas/passos.js",
-   "hash": "814f0d551c043e12"
+   "hash": "933a0d2f227fe8a0"
   },
   {
    "caminho": "js/ferramentas/preciso.js",
-   "hash": "15ee7e94c93cd4bb"
+   "hash": "0c9a0f8969f21d61"
   },
   {
    "caminho": "js/ferramentas/rotina.js",
-   "hash": "0cb52b435077a195"
+   "hash": "5765ac1c45fff47e"
   },
   {
    "caminho": "js/ferramentas/tempo.js",
-   "hash": "cdab0fde9be3c00c"
+   "hash": "04d2bc88d86c7e09"
   },
   {
    "caminho": "js/ferramentas/tesouro.js",
-   "hash": "7392880ced031deb"
+   "hash": "8a2bf5322fb13cf9"
   },
   {
    "caminho": "js/ferramentas/voz.js",
-   "hash": "396fe4c849cf9dc0"
+   "hash": "ddaf022b975c2ec7"
   },
   {
    "caminho": "js/nucleo/acesso.js",
@@ -1263,7 +1315,7 @@
   },
   {
    "caminho": "js/nucleo/cartao.js",
-   "hash": "7f48303baf93d919"
+   "hash": "72e6d578f7b01022"
   },
   {
    "caminho": "js/nucleo/cifra.js",
@@ -1274,8 +1326,12 @@
    "hash": "b851f01dc971f6ae"
   },
   {
+   "caminho": "js/nucleo/efeitos.js",
+   "hash": "78e70e12873cf243"
+  },
+  {
    "caminho": "js/nucleo/esquema.js",
-   "hash": "480f5b69046daca1"
+   "hash": "23b673b3879e686b"
   },
   {
    "caminho": "js/nucleo/estado.js",
@@ -1307,7 +1363,7 @@
   },
   {
    "caminho": "js/nucleo/midia.js",
-   "hash": "80c9e67c8b135da2"
+   "hash": "a227d11a4012148c"
   },
   {
    "caminho": "js/nucleo/modelos.js",
@@ -1315,7 +1371,7 @@
   },
   {
    "caminho": "js/nucleo/pacote.js",
-   "hash": "6e1b48f1c396894c"
+   "hash": "b39ff2872e153490"
   },
   {
    "caminho": "js/nucleo/palavras.js",
@@ -1331,7 +1387,7 @@
   },
   {
    "caminho": "js/nucleo/prancha.js",
-   "hash": "3c1ddcf5f8a441df"
+   "hash": "3fb4ddbc883db450"
   },
   {
    "caminho": "js/nucleo/relogio.js",
@@ -1347,31 +1403,39 @@
   },
   {
    "caminho": "js/nucleo/simbolos.js",
-   "hash": "07e6389e2fb08c54"
+   "hash": "eb0772180ddcfd21"
   },
   {
    "caminho": "js/nucleo/telas.js",
-   "hash": "de0c2798c78baa8c"
+   "hash": "64ba8ddb321314fc"
+  },
+  {
+   "caminho": "js/nucleo/toque.js",
+   "hash": "fbbbeb5ad04b34e3"
   },
   {
    "caminho": "js/nucleo/ui.js",
-   "hash": "43c6be984e88b946"
+   "hash": "b797bdfb3dbe251b"
   },
   {
    "caminho": "js/nucleo/voz-chave.js",
    "hash": "89a7a7d73c131c49"
   },
   {
+   "caminho": "js/nucleo/voz-familia.js",
+   "hash": "77d452e4996b7c8c"
+  },
+  {
    "caminho": "js/nucleo/voz.js",
-   "hash": "9fae8052efda2a95"
+   "hash": "a5239bb9779c700d"
   },
   {
    "caminho": "js/principal.js",
-   "hash": "aed7dc8cd51a2691"
+   "hash": "3c941afb12219051"
   },
   {
    "caminho": "js/versao.js",
-   "hash": "28feabb4d873a2c7"
+   "hash": "a0ef11a0e79edada"
   },
   {
    "caminho": "manifest.webmanifest",
@@ -1379,7 +1443,7 @@
   },
   {
    "caminho": "simbolos/LICENCA.md",
-   "hash": "9e4f132451c0a599"
+   "hash": "233e4c860ca49e83"
   },
   {
    "caminho": "simbolos/acabou.webp",
@@ -1671,7 +1735,7 @@
   },
   {
    "caminho": "simbolos/indice.json",
-   "hash": "e685137dafb6e3c1"
+   "hash": "aa2af37e1d623de6"
   },
   {
    "caminho": "simbolos/iogurte.webp",
@@ -1795,7 +1859,7 @@
   },
   {
    "caminho": "simbolos/onde.webp",
-   "hash": "8861051d536f23e8"
+   "hash": "524fd76136006e2b"
   },
   {
    "caminho": "simbolos/ouvido.webp",

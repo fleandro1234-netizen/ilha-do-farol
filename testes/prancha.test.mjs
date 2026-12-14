@@ -6,7 +6,7 @@ import { join } from 'node:path';
 import {
   acrescentar, mover, redimensionar, cabe, minimoPara, toqueVale, criarToque, juntar, apagarUltima, limpar, LIMITE_MENSAGEM,
 } from '../ilha/js/nucleo/prancha.js';
-import { FERRAMENTA as voz, falarMensagem, ESSENCIAIS } from '../ilha/js/ferramentas/voz.js';
+import { FERRAMENTA as voz, falarMensagem, casaAlterada, ESSENCIAIS } from '../ilha/js/ferramentas/voz.js';
 import { adaptadorMemoria, criarLoja, espiar } from '../ilha/js/nucleo/loja.js';
 import { sanearPerfil } from '../ilha/js/nucleo/esquema.js';
 import { criarPerfil, editarRascunho, validarParaPublicar } from '../ilha/js/nucleo/perfis.js';
@@ -126,6 +126,46 @@ test('"Falar": voz gravada chama a sequência com as 3 palavras na ordem; voz do
   assert.deepEqual(chamadas, [['seq', ['Eu', 'Quero', 'Brincar']], ['frase', 'Eu quero brincar']]);
 });
 
+// Etapa 6, G2: a palavra gravada pelo adulto vai junto na mensagem e o Falar usa a gravação.
+const cv = (id, texto, voz) => ({ ...c(id, texto), voz });
+const seqDe = chamadas => chamadas.map(([tipo, f]) => (tipo === 'seq' ? ['seq', f.map(x => [x.texto, x.gravacao || null])] : [tipo, f.texto]));
+const ctxEspiao = () => {
+  const chamadas = [];
+  return { chamadas, ctx: { falarSequencia: async f => chamadas.push(['seq', f]), falar: async f => chamadas.push(['frase', f]) } };
+};
+
+test('G2: juntar leva a voz da palavra', () => {
+  assert.deepEqual(juntar([], { id: 'v-eu', texto: 'Eu', figura: null, tipo: 'outro', voz: 'midia:m1' }),
+    [{ id: 'v-eu', texto: 'Eu', figura: null, voz: 'midia:m1' }]);
+});
+
+test('G2: com uma palavra gravada, o Falar vai palavra por palavra mesmo com a voz do aparelho', async () => {
+  const { chamadas, ctx } = ctxEspiao();
+  let m = [];
+  for (const p of [cv('eu', 'Eu', 'midia:m1'), c('quero', 'Quero'), c('brincar', 'Brincar')]) m = juntar(m, p);
+  await falarMensagem(ctx, m, 'aparelho');
+  assert.deepEqual(seqDe(chamadas), [['seq', [['Eu', 'midia:m1'], ['Quero', null], ['Brincar', null]]]]);
+});
+
+test('G2: palavra "Sem voz" fica na barra mas fora da fala', async () => {
+  const { chamadas, ctx } = ctxEspiao();
+  let m = [];
+  for (const p of [c('eu', 'Eu'), cv('quero', 'Quero', 'calado'), c('brincar', 'Brincar')]) m = juntar(m, p);
+  assert.equal(m.length, 3, 'continua na barra');
+  await falarMensagem(ctx, m, 'gravada');
+  await falarMensagem(ctx, m, 'aparelho');
+  await falarMensagem(ctx, [cv('quero', 'Quero', 'calado')], 'gravada');
+  assert.deepEqual(seqDe(chamadas), [['seq', [['Eu', null], ['Brincar', null]]], ['frase', 'Eu brincar']]);
+});
+
+test('G2: trocar o texto da casa gravada tira a gravação; trocar a figura não', () => {
+  const casa = cv('eu', 'Eu', 'midia:m1');
+  assert.equal(casaAlterada(casa, 'texto', 'Eu mesmo').voz, 'padrao');
+  assert.equal(casaAlterada(casa, 'texto', 'Eu mesmo').texto, 'Eu mesmo');
+  assert.equal(casaAlterada(casa, 'figura', 'simbolo:quero').voz, 'midia:m1');
+  assert.equal(casaAlterada(cv('eu', 'Eu', 'calado'), 'texto', 'Eu mesmo').voz, 'calado', '"Sem voz" continua');
+});
+
 test('padrão de fábrica: grade 4 x 6, as 19 palavras essenciais nas primeiras casas e 7 pastas; tudo com pictograma que existe', () => {
   const cfg = voz.padrao();
   assert.deepEqual(cfg.grade, { linhas: 4, colunas: 6 });
@@ -140,7 +180,7 @@ test('padrão de fábrica: grade 4 x 6, as 19 palavras essenciais nas primeiras 
     assert.ok(indice.has(f.slice(8)), f);
   }
   for (const p of cfg.pastas) assert.equal(p.casas.length, 24, p.nome);
-  assert.deepEqual(cfg.motor, { segurarMs: 0, ignorarRepetidoMs: 0, valerAoSoltar: false });
+  assert.equal('motor' in cfg, false, 'as opções motoras são do perfil (Aparência), não da Minha Voz (Etapa 6, E4)');
   assert.equal(cfg.falarAoTocar, true);
   assert.equal(cfg.voltarAPrincipal, true);
 });

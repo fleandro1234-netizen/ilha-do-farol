@@ -6,6 +6,7 @@ import { cifrar, decifrar } from './cifra.js';
 import { sanearPerfil } from './esquema.js';
 import { novoId } from './sanear.js';
 import { tipoPelosBytes, referenciasDoPerfil, limparMidiasSemUso } from './midia.js';
+import { reconciliarVozDaFamilia, referenciasDaFamilia } from './voz-familia.js';
 import { reconciliarTudo } from './estado.js';
 import { trocarPinPorArquivo } from './pin.js';
 import { naFila } from './fila.js';
@@ -233,6 +234,8 @@ async function limparMidiasAntigas(loja, perfilId) {
   const juntar = p => { if (p) for (const id of referenciasDoPerfil(p)) usadas.add(id); };
   for (const [, r] of await loja.listar('perfis')) { juntar(r.rascunho); juntar(r.publicado); }
   for (const [, v] of await loja.listar('versoes')) juntar(v.perfil);
+  // a gravação da família fica fora do perfil e sobrevive ao arquivo novo (Etapa 6, G1)
+  for (const id of await referenciasDaFamilia(loja)) usadas.add(id);
   const ops = (await loja.listar('midia')).filter(([id, m]) => m.dono === perfilId && !usadas.has(id))
     .map(([id]) => ({ tipo: 'del', colecao: 'midia', chave: id }));
   if (ops.length) await loja.lote(ops);
@@ -242,6 +245,8 @@ async function gravarImportacao(loja, prep) {
   await naFila(loja, 'perfil:' + prep.perfilId, () => loja.lote(prep.ops));
   // o estado de uso do aparelho (saldo, rotina, timer) fica; o que o conteúdo novo não comporta é ajustado
   await reconciliarTudo(loja, prep.perfilId);
+  // a gravação da família que dizia um texto que mudou (ou de cartão que sumiu) sai antes da limpeza de mídia
+  await reconciliarVozDaFamilia(loja, prep.perfilId);
   await limparMidiasAntigas(loja, prep.perfilId);
   return { perfilId: prep.perfilId, versao: prep.versao, voltou: prep.voltou, atualizado: prep.atualizado, tipo: prep.tipo };
 }

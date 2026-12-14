@@ -5,7 +5,7 @@ import { sanear } from './sanear.js';
 export const TIPOS_DE_CARTAO = ['recusa', 'pausa', 'ajuda', 'necessidade', 'outro'];
 
 // voz do cartão: 'padrao' (a voz do perfil), 'calado' ou 'midia:<id>' (gravação do adulto, Etapa 5)
-function sanearVozDoCartao(v) {
+export function sanearVozDoCartao(v) {
   if (v === 'padrao' || v === 'calado') return v;
   if (typeof v === 'string' && /^midia:[A-Za-z0-9_-]{1,64}$/.test(v)) return v;
   return 'padrao';

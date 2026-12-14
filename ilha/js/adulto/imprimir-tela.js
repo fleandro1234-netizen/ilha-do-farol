@@ -2,7 +2,7 @@
 // A foto do perfil (midia:) é lida da loja do perfil editado antes de abrir o imprimir.
 import { el, figura, botao } from '../nucleo/ui.js';
 import { campo } from './campos.js';
-import { imprimir, ipadInstalado } from './imprimir.js';
+import { imprimir, ipadInstalado, cartoesDeSequencia, cartoesDoQuadro } from './imprimir.js';
 import { lerMidia } from '../nucleo/midia.js';
 
 async function fotosDe(loja, perfilId, lista) {
@@ -17,17 +17,27 @@ async function fotosDe(loja, perfilId, lista) {
   return urls;
 }
 
-export function blocoImprimir({ titulo, cartoes, dataTeste, loja = null, perfilId = null }) {
+// formato 'cartoes': grade de cartões de 3, 4 ou 5 cm, lidos de cartoes(). Etapa 6, E3: 'sequencia' e 'quadro' viram
+// cartões a partir de item() (a sequência ou o quadro aberto no editor); 'historia' sai 2 páginas por folha, sem
+// escolha de tamanho. A conversão fica aqui, no lado do adulto: as ferramentas não importam código do adulto.
+const DE_ITEM = { sequencia: cartoesDeSequencia, quadro: cartoesDoQuadro, historia: h => (h && h.paginas) || [] };
+export function blocoImprimir({ titulo, cartoes, item, dataTeste, loja = null, perfilId = null, formato = 'cartoes' }) {
   let tamanhoCm = 4;
+  const historia = formato === 'historia';
+  const paginas = () => DE_ITEM.historia(item());
+  if (DE_ITEM[formato] && !historia) cartoes = () => DE_ITEM[formato](item());
   return el('div', { class: 'bloco-imprimir' },
     el('h3', {}, 'Impressão'),
-    campo({ rotulo: 'Tamanho', tipo: 'opcao', valor: String(tamanhoCm), dataTeste: dataTeste + '-tamanho',
-      opcoes: [['3', '3 cm'], ['4', '4 cm'], ['5', '5 cm']], aoMudar: v => { tamanhoCm = Number(v); } }),
+    historia ? el('p', { class: 'ajuda' }, 'Sai em folha A4, duas páginas da história por folha.')
+      : campo({ rotulo: 'Tamanho', tipo: 'opcao', valor: String(tamanhoCm), dataTeste: dataTeste + '-tamanho',
+        opcoes: [['3', '3 cm'], ['4', '4 cm'], ['5', '5 cm']], aoMudar: v => { tamanhoCm = Number(v); } }),
     botao('Imprimir', async () => {
-      const lista = cartoes();
+      const lista = (historia ? paginas : cartoes)() || [];
       const urls = await fotosDe(loja, perfilId, lista);
       const fig = (ref, rotulo) => (urls.has(ref) ? el('img', { class: 'figura foto', src: urls.get(ref), alt: String(rotulo || ''), draggable: 'false' }) : figura(ref, rotulo));
-      await imprimir({ titulo, cartoes: lista, tamanhoCm }, { el, figura: fig, aoTirar: () => { for (const u of urls.values()) URL.revokeObjectURL(u); } });
+      const nome = typeof titulo === 'function' ? titulo() : titulo;
+      const dados = historia ? { formato: 'historia', titulo: nome, paginas: lista } : { titulo: nome, cartoes: lista, tamanhoCm, rotuloLongo: formato === 'sequencia' || formato === 'quadro' };
+      await imprimir(dados, { el, figura: fig, aoTirar: () => { for (const u of urls.values()) URL.revokeObjectURL(u); } });
     }, { dataTeste }),
     ipadInstalado() ? el('p', { class: 'ajuda', 'data-teste': dataTeste + '-safari' },
       'Se o imprimir não abrir, abra a Ilha no Safari para imprimir.') : null);

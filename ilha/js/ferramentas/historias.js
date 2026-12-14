@@ -3,6 +3,7 @@
 // caminho ("posso pedir uma pausa"). Guarda só a página em que cada história parou.
 import { definirFerramenta } from './base.js';
 import { sanear, novoId } from '../nucleo/sanear.js';
+import { gestoDeToque } from '../nucleo/toque.js';
 import { falaComVoz, vozComTextoNovo, AVISO_TEXTO_MUDOU } from '../nucleo/voz-chave.js';
 
 // voz da página: 'padrao' (a voz do perfil), 'calado' ou 'midia:<id>' (gravação do adulto, Etapa 5)
@@ -201,7 +202,7 @@ export const FERRAMENTA = definirFerramenta({
               aoMudar: v => alterarPagina(j, 'texto', v) }),
             el('p', { class: 'ajuda contador-editor', 'data-teste': 'hist-ed-pag-conta-' + j }, Array.from(pagina.texto).length + ' de 200'),
             ctx.campos.campoVoz
-              ? ctx.campos.campoVoz({ valor: pagina.voz, dataTeste: 'hist-ed-pag-voz-' + j,
+              ? ctx.campos.campoVoz({ valor: pagina.voz, dataTeste: 'hist-ed-pag-voz-' + j, textoDoItem: pagina.texto,
                 aviso: avisoVoz === pagina.id ? AVISO_TEXTO_MUDOU : '', aoMudar: v => mudarVozDaPagina(pagina.id, v) })
               : campo({ rotulo: 'Voz', tipo: 'opcao', valor: pagina.voz, opcoes: vozOpcoes(pagina.voz), dataTeste: 'hist-ed-pag-voz-' + j,
                 aoMudar: v => alterarPagina(j, 'voz', v) }),
@@ -213,7 +214,9 @@ export const FERRAMENTA = definirFerramenta({
               botao('Tirar', () => guardar(() => { historiaAberta().paginas.splice(j, 1); }),
                 { dataTeste: 'hist-ed-pag-tirar-' + j, desligado: atual.paginas.length <= 1 })))),
           botao('Acrescentar página', () => guardar(() => { historiaAberta().paginas.push(paginaNova()); }),
-            { dataTeste: 'hist-ed-pag-nova', desligado: atual.paginas.length >= 10 })) : null,
+            { dataTeste: 'hist-ed-pag-nova', desligado: atual.paginas.length >= 10 }),
+          ctx.blocoImprimir ? ctx.blocoImprimir({ formato: 'historia', titulo: () => 'Minhas Histórias: ' + (historiaAberta() || atual).titulo,
+            item: () => historiaAberta(), dataTeste: 'imprimir-historias' }) : null) : null,
         el('div', { class: 'linha-botoes' },
           botao('Nova história', () => {
             const nova = historiaNova();
@@ -235,6 +238,8 @@ export const FERRAMENTA = definirFerramenta({
   tela(ctx) {
     const { el, figura, botao } = ctx.ui;
     const raiz = el('div', { class: 'historias', 'data-teste': 'tela-historias' });
+    // Etapa 6, E4: as opções motoras do perfil valem nos botões de avançar (o toque repetido não pula etapa nem página)
+    const gesto = gestoDeToque(ctx.perfil && ctx.perfil.aparencia && ctx.perfil.aparencia.motor, { agora: ctx.agora });
     let aberta = null;
     const ler = p => { const f = falaComVoz(p.texto, p.voz); if (f) ctx.falar(f); };
     function desenhar() {
@@ -257,16 +262,16 @@ export const FERRAMENTA = definirFerramenta({
           p.figura ? figura(p.figura, p.texto) : null,
           el('p', { class: 'texto-historia', 'data-teste': 'historias-texto' }, p.texto)),
         el('div', { class: 'navegar-historia' },
-          botao('‹', () => ctx.mudar('irPara', { id: h.id, pagina: i - 1 }), { dataTeste: 'historias-anterior', desligado: i === 0, ariaLabel: 'Página anterior' }),
+          botao('‹', () => ctx.mudar('irPara', { id: h.id, pagina: i - 1 }), { gesto, dataTeste: 'historias-anterior', desligado: i === 0, ariaLabel: 'Página anterior' }),
           el('span', { class: 'numero-pagina', 'data-teste': 'historias-numero' }, (i + 1) + ' / ' + paginas.length),
           ultima
-            ? botao('Fim', () => { ctx.mudar('terminar', { id: h.id }); aberta = null; desenhar(); }, { dataTeste: 'historias-fim', classe: 'botao-p' })
-            : botao('›', () => ctx.mudar('irPara', { id: h.id, pagina: i + 1 }), { dataTeste: 'historias-proxima', ariaLabel: 'Próxima página' })),
+            ? botao('Fim', () => { ctx.mudar('terminar', { id: h.id }); aberta = null; desenhar(); }, { gesto, dataTeste: 'historias-fim', classe: 'botao-p' })
+            : botao('›', () => ctx.mudar('irPara', { id: h.id, pagina: i + 1 }), { gesto, dataTeste: 'historias-proxima', ariaLabel: 'Próxima página' })),
         el('div', { class: 'linha-botoes' },
           botao('Ouvir', () => ler(p), { dataTeste: 'historias-ouvir' }),
           botao('Estante', () => { aberta = null; desenhar(); }, { dataTeste: 'historias-voltar' })));
     }
     desenhar();
-    return { raiz, atualizar: desenhar };
+    return { raiz, atualizar: desenhar, desmontar: () => gesto.cancelar() };
   },
 });

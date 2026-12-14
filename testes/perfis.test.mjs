@@ -42,7 +42,8 @@ test('perfilPadrao tem a forma do plano', () => {
   assert.equal(p.ferramentas.abrirEm, null);
   assert.deepEqual(p.comunicar.cartoesRapidos.map(c => c.id), ['naoQuero', 'pausa', 'ajuda', 'agua', 'banheiro', 'dor']);
   assert.deepEqual({ ...p.comunicar, cartoesRapidos: undefined }, { ligado: true, lado: 'direita', abre: 'rapido', cartoesRapidos: undefined });
-  assert.deepEqual(p.aparencia, { texto: 'M', botoes: 'M', espaco: 'M', contraste: 'padrao', fundo: 'liso', menosMovimento: 'aparelho', somToque: false, cartaoGrandeMs: 3000 });
+  assert.deepEqual(p.aparencia, { texto: 'M', botoes: 'M', espaco: 'M', contraste: 'padrao', fundo: 'liso', menosMovimento: 'aparelho', somToque: false, cartaoGrandeMs: 3000,
+    motor: { segurarMs: 0, ignorarRepetidoMs: 0, valerAoSoltar: false } });
   assert.deepEqual(p.voz, { fonte: 'gravada', vozAparelho: '', velocidade: 1, volume: 0.9 });
   assert.deepEqual(p.familia, { darFicha: true, retirarFicha: false, confirmarTroca: true, organizarRotina: true, timer: true, editarOpcoes: false, gravarVoz: false, ajustarVoz: true });
   assert.equal(p.janelaAdultoMin, 10);
@@ -164,6 +165,24 @@ test('duplicar leva só a mídia de dono aparelho', async () => {
   assert.equal(r.comunicar.cartoesRapidos[0].figura, 'midia:mX');
   assert.equal((await lerPerfil(loja, copia)).publicado, null);
   assert.deepEqual(await listarVersoes(loja, copia), []);
+});
+
+test('S5: duplicar leva a voz "calado" do Como Estou e troca a gravação do dono por padrao', async () => {
+  const loja = novaLoja();
+  const id = await criarPerfil(loja, { apelido: 'Teste A', personagem: 'lume', partida: 'comunicacao' });
+  await loja.gravar('midia', 'm1', { id: 'm1', dono: id, tipo: 'wav' });
+  await editarRascunho(loja, id, r => {
+    r.cfg.comoestou.estados[0].voz = 'midia:m1';
+    r.cfg.comoestou.estados[1].voz = 'calado';
+    r.cfg.comoestou.estrategias[0].voz = 'midia:m1';
+  });
+  const antes = (await lerPerfil(loja, id)).rascunho.cfg.comoestou;
+  assert.equal(antes.estados[0].voz, 'midia:m1', 'o original guarda a gravação');
+  const copia = await duplicarPerfil(loja, id, 'Teste B');
+  const c = (await lerPerfil(loja, copia)).rascunho.cfg.comoestou;
+  assert.equal(c.estados[0].voz, 'padrao');
+  assert.equal(c.estados[1].voz, 'calado');
+  assert.equal(c.estrategias[0].voz, 'padrao');
 });
 
 test('apagarPerfil(A) apaga perfil, versões, estado e mídia de A; não toca B nem a mídia do aparelho', async () => {

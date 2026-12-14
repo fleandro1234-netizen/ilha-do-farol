@@ -10,8 +10,12 @@ import { lerMidia } from './midia.js';
 import { pode } from './acesso.js';
 import { hojeLocal } from './dia.js';
 import { agora, ligarRelogio } from './relogio.js';
-import { falar, falarSequencia, pararFala, prepararVoz, aoLegendar, somSuave, definirLeitorDeGravacao } from './voz.js';
+import { falar, falarSequencia, pararFala, prepararVoz, aoLegendar, somSuave, somDeToque, falando, definirLeitorDeGravacao } from './voz.js';
+import { fala } from './falas.js';
+import { deveSoarToque } from './efeitos.js';
 import { falaComVoz } from './voz-chave.js';
+import { aplicarVozDaFamilia, lerVozDaFamilia } from './voz-familia.js';
+import { gestoDeToque, motorDoPerfil, MOTOR_ZERADO } from './toque.js';
 import { NOMES_DOS_PERSONAGENS } from './esquema.js';
 import { CARTOES, PAINEL_RAPIDO_PADRAO } from './cartao.js';
 import { criarFaixa } from './faixa.js';
@@ -114,7 +118,8 @@ export function iniciarTelas(raiz, opcoes) {
     const ctx = {
       id,
       perfilId: app.perfilId,
-      perfil: { apelido: app.perfil.apelido, personagem: app.perfil.personagem, aparencia: app.perfil.aparencia },
+      // o motor sai por motorDoPerfil: um perfil publicado antes da 2.6.0 ainda o traz na Minha Voz (Etapa 6, E4)
+      perfil: { apelido: app.perfil.apelido, personagem: app.perfil.personagem, aparencia: { ...app.perfil.aparencia, motor: motorDoPerfil(app.perfil) } },
       cfg: f.cfgParaCrianca(cfgCompleto(id)),
       get estado() { return app.estados.get(id); },
       papel: 'crianca',
@@ -216,6 +221,13 @@ export function iniciarTelas(raiz, opcoes) {
   }
 
   /* ---------- Painel ---------- */
+  // O painel e o menu falam o nome da ferramenta antes de abrir (volume 0: só a legenda). Ferramenta fora do catálogo
+  // (a falsa dos testes) abre sem fala.
+  function falarFerramenta(id) {
+    let f = null;
+    try { f = fala('ferramenta.' + id); } catch (e) { return; }
+    falar(f, vozDoPerfil());
+  }
   let painel = null;
   function desenharPainel() {
     if (painel) painel.remove();
@@ -226,7 +238,7 @@ export function iniciarTelas(raiz, opcoes) {
         ligadas.map(id => {
           const f = ferramenta(id);
           return botaoGrande({ rotulo: f.nome, figura: f.arte, dataTeste: 'abrir-' + id, classe: 'botao-painel cor-' + id,
-            aoTocar: () => irPara(id) });
+            aoTocar: () => { falarFerramenta(id); irPara(id); } });
         })),
       ligadas.length ? null : el('p', { class: 'vazio' }, 'Nenhuma ferramenta ligada neste perfil.'));
     base.prepend(painel);
@@ -240,7 +252,7 @@ export function iniciarTelas(raiz, opcoes) {
       el('div', { class: 'menu-lista' }, ligadas.map(id => {
         const f = ferramenta(id);
         return el('button', { type: 'button', class: ['pilula', 'cor-' + id], 'data-teste': 'menu-' + id, 'aria-label': f.nome,
-          onclick: () => irPara(id) }, figura(f.arte, ''), el('span', { class: 'rotulo' }, f.nome));
+          onclick: () => { falarFerramenta(id); irPara(id); } }, figura(f.arte, ''), el('span', { class: 'rotulo' }, f.nome));
       })));
   }
   // com uma ferramenta só, o menu não ajuda: fica escondido, como na tela neutra e no "Quem vai usar?"
@@ -344,7 +356,12 @@ export function iniciarTelas(raiz, opcoes) {
     faixa.fechar();
     painel = null;
     const registro = await lerPerfil(app.loja, id);
-    const perfil = previa ? previa.perfil : registro && registro.publicado;
+    let perfil = previa ? previa.perfil : registro && registro.publicado;
+    // Etapa 6, G1: a voz que a família gravou e o volume e a velocidade dela (camada fora do perfil); a prévia da
+    // profissional mostra o perfil como ela publicou
+    if (perfil && !previa) {
+      try { perfil = aplicarVozDaFamilia(perfil, await lerVozDaFamilia(app.loja, id)); } catch (e) { /* sem camada, o perfil publicado */ }
+    }
     if (!registro || !perfil) { app.perfilId = null; app.perfil = null; mostrarEmergencia('Este perfil ainda não foi publicado.'); return false; }
     app.perfilId = id; app.registro = registro; app.perfil = perfil;
     app.previa = previa ? { ...previa } : null;
@@ -384,6 +401,7 @@ export function iniciarTelas(raiz, opcoes) {
   const personagemArte = p => (p === 'lume' ? 'lume-feliz' : p);
 
   /* ---------- Comunicar ---------- */
+  let gestoComunicar = null;
   function cartoesDoComunicar() {
     if (app.emergencia || !app.perfil) return CARTOES_EMERGENCIA;
     const c = app.perfil.comunicar;
@@ -401,11 +419,15 @@ export function iniciarTelas(raiz, opcoes) {
   function abrirComunicar() {
     prepararVoz();
     const cartoes = cartoesDoComunicar();
+    // Etapa 6, E4: no Comunicar vale só "ignorar toque repetido" (ele sempre funciona: nada de segurar nem de esperar
+    // soltar); no modo de emergência, sem perfil, nenhuma opção
+    if (gestoComunicar) gestoComunicar.cancelar();
+    gestoComunicar = gestoDeToque(app.emergencia || !app.perfil ? null : { ...MOTOR_ZERADO, ignorarRepetidoMs: motorDoPerfil(app.perfil).ignorarRepetidoMs }, { agora });
     limpar(camadaComunicar).append(
       el('h2', { class: 'pergunta' }, app.emergencia ? 'Comunicar' : 'O que você quer dizer?'),
       el('div', { class: 'grade-cartoes', 'data-teste': 'comunicar-cartoes' }, cartoes.map(c => el('button', {
         type: 'button', class: 'cartao-comunicar', 'data-teste': 'comunicar-cartao-' + c.id, 'data-tipo': c.tipo,
-        onclick: () => falarCartao(c),
+        ...gestoComunicar.props(() => falarCartao(c), c),
       }, figura(c.figura, c.texto), el('span', { class: 'rotulo' }, c.texto)))));
     camadaComunicar.hidden = false;
     base.inert = true;
@@ -452,6 +474,22 @@ export function iniciarTelas(raiz, opcoes) {
 
   /* ---------- Relógio central, toque e ócio ---------- */
   document.addEventListener('pointerdown', () => { app.ultimoToque = agora(); prepararVoz(); }, { capture: true });
+  // Som de toque (Etapa 6, S1): na bolha, depois do botão, então uma fala que o toque começou já está em andamento e
+  // o som não sai por cima dela. Só em controle (botão, link, campo) e nunca no que é do adulto. O caminho do evento é
+  // o do momento do toque: o botão pode já ter saído da tela quando o clique chega aqui.
+  const DO_ADULTO = '.camada-adulto, .faixa-adulto, .faixa-previa, .btn-adulto, .aviso-adulto';
+  const CONTROLE = 'button, a[href], input, select, textarea, [role="button"]';
+  let ultimoEfeito = -Infinity;
+  moldura.addEventListener('click', ev => {
+    const p = app.perfil;
+    if (!p || !p.aparencia || !p.aparencia.somToque) return;
+    const caminho = (ev.composedPath ? ev.composedPath() : [ev.target]).filter(n => n instanceof Element);
+    if (!caminho.some(n => n.matches(CONTROLE))) return;
+    const volume = vozDoPerfil().volume;
+    const agoraMs = performance.now();
+    if (!deveSoarToque({ ligado: true, volume, falando: falando(), doAdulto: caminho.some(n => n.matches(DO_ADULTO)), msDesdeUltimo: agoraMs - ultimoEfeito })) return;
+    if (somDeToque({ volume })) ultimoEfeito = agoraMs;
+  });
   document.addEventListener('keydown', () => { app.ultimoToque = agora(); }, { capture: true });
   const tique = ({ agora: a, anterior }) => {
     // virada do dia com o app aberto
@@ -487,7 +525,7 @@ export function iniciarTelas(raiz, opcoes) {
         if (!f.aoTiqueSempre || !app.estados.has(fid)) continue;
         try {
           f.aoTiqueSempre({ estado: app.estados.get(fid), cfg: cfgCompleto(fid), agora: a, anterior,
-            falar: fala => falar(fala, vozDoPerfil()), somSuave: () => somSuave({ volume: vozDoPerfil().volume }) });
+            falar: fala => falar(fala, vozDoPerfil()), falarMudo: fala => falar(fala, { ...vozDoPerfil(), volume: 0 }), somSuave: () => somSuave({ volume: vozDoPerfil().volume }) });
         } catch (e) { /* uma ferramenta com defeito não para o relógio */ }
       }
     }

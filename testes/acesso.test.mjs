@@ -66,6 +66,10 @@ test('permissões da família desligadas valem para o responsável e não para a
   const e = base(); e.familia.editarOpcoes = true; e.familia.gravarVoz = true;
   assert.equal(pode('responsavel', 'editarOpcoes', e), true);
   assert.equal(pode('responsavel', 'gravarVoz', e), true);
+  // E1: o botão de confirmar a escolha usa 'editarOpcoes'; sem a liberação a família não o vê
+  const sem = base(); sem.familia.editarOpcoes = false;
+  assert.equal(pode('responsavel', 'editarOpcoes', sem), false);
+  assert.equal(pode('profissional', 'editarOpcoes', sem), true);
 });
 
 test('a criança: nunca vê o adulto; marca feito e pausa o timer só se o perfil deixar', () => {

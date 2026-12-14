@@ -36,7 +36,10 @@ if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
   // a arte da V2 só existe aqui: confere antes de apagar qualquer coisa, e nunca a apaga (nem se deixar de ser citada)
   for (const k of DA_V2) if (!existsSync(join(destino, k + '.webp'))) throw new Error('falta a arte da V2: ilha/img/' + k + '.webp');
   const daV2 = new Set(DA_V2.map(k => k + '.webp'));
-  for (const n of readdirSync(destino)) if (n !== 'arte.json' && !usados.has(n) && !daV2.has(n)) unlinkSync(join(destino, n));
+  // só apaga o que este roteiro copiou do jogo e deixou de ser usado; o resto de ilha/img (os SVG do redesenho visual,
+  // por exemplo) não é dele e fica
+  const doJogo = new Set(Object.values(origem));
+  for (const n of readdirSync(destino)) if (doJogo.has(n) && !usados.has(n) && !daV2.has(n)) unlinkSync(join(destino, n));
   for (const f of usados) if (!existsSync(join(destino, f))) copyFileSync(join(RAIZ, 'docs', 'jogo', 'img', f), join(destino, f));
   writeFileSync(join(destino, 'arte.json'), JSON.stringify(mapa, null, 1) + '\n');
   console.log(`${Object.keys(mapa).length} imagens em ilha/img; sem arte ainda (desenho de reserva): ${semArte.join(', ')}`);

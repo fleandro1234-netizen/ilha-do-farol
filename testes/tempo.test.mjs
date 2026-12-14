@@ -63,6 +63,26 @@ test('som: tiques em 119,75 s e 120,0 s tocam 1 vez; 60 s e depois 130 s (app su
   assert.equal(toques([[30000, 30250], [30250, 30500]]), 0, 'sem mudança de fase não toca');
 });
 
+test('aoTiqueSempre: o aviso toca e fala "Falta pouco." uma vez (Etapa 6, S3)', () => {
+  const cfg = cfgCom();
+  const e = correndo(cfg);
+  const registro = { sons: 0, falas: [], mudas: [] };
+  const amb = { estado: e, cfg, falar: f => registro.falas.push(f.texto), falarMudo: f => registro.mudas.push(f.texto), somSuave: () => { registro.sons++; } };
+  TEMPO.aoTiqueSempre({ ...amb, anterior: 59900, agora: 60100 });
+  TEMPO.aoTiqueSempre({ ...amb, anterior: 60100, agora: 60300 });
+  assert.deepEqual(registro, { sons: 1, falas: ['Falta pouco.'], mudas: [] });
+});
+
+test('aoTiqueSempre: "Sem som" cala o som e as duas falas, e só deixa a legenda (falarMudo)', () => {
+  const cfg = cfgCom(c => { c.som = 'desligado'; });
+  const e = correndo(cfg);
+  const r = { sons: 0, falas: [], mudas: [] };
+  const amb = { estado: e, cfg, falar: f => r.falas.push(f.texto), falarMudo: f => r.mudas.push(f.texto), somSuave: () => { r.sons++; } };
+  TEMPO.aoTiqueSempre({ ...amb, anterior: 59900, agora: 60100 });
+  TEMPO.aoTiqueSempre({ ...amb, anterior: 119750, agora: 120000 });
+  assert.deepEqual(r, { sons: 0, falas: [], mudas: ['Falta pouco.', 'Acabou o tempo.'] });
+});
+
 test('aoTiqueSempre: toca e fala "Acabou o tempo." uma vez no fim; nada no app suspenso', () => {
   const cfg = cfgCom();
   const e = correndo(cfg);

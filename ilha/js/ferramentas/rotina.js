@@ -2,7 +2,7 @@
 // Mexer na rotina não reinicia o Meu Tempo (aceite 3): só o controle "Começar o tempo" fala com ele.
 import { definirFerramenta } from './base.js';
 import { novoId } from '../nucleo/sanear.js';
-import { ITENS_DE_ROTINA, MOLDES, falaDeTexto } from '../nucleo/falas.js';
+import { ITENS_DE_ROTINA, MOLDES, fala, falaDeTexto } from '../nucleo/falas.js';
 import { hojeLocal } from '../nucleo/dia.js';
 
 const ambientes = ['casa', 'escola', 'clinica', 'outro'];
@@ -32,6 +32,12 @@ export function itensDoDia(estado, cfg, data = new Date()) {
     const base = porId.get(id), mudanca = estado.mudancas[id];
     return { ...base, ...(mudanca ? mudanca.novo : {}), feito: estado.feitos.includes(id), ...(mudanca ? { mudou: true, antigo: mudanca.antigo } : {}) };
   });
+}
+// As falas do toque no cartão Agora ou Depois: item que mudou diz "Mudou." antes da frase.
+export function falasDoToque(molde, item) {
+  if (!item) return [];
+  const frase = falaDeTexto(molde(item.texto));
+  return item.mudou ? [fala('rotina.mudou'), frase] : [frase];
 }
 export function agoraEDepois(itens) { const pendentes = itens.filter(i => !i.feito); return { agora: pendentes[0] || null, depois: pendentes[1] || null }; }
 function preparar(estado, cfg, agora) {
@@ -86,7 +92,8 @@ export const FERRAMENTA = definirFerramenta({
     const raiz = el('div', { class: 'rotina', 'data-teste': 'rotina' });
     let escolha = null;
     const adultoPode = () => !!(ctx.adultoPode && ctx.adultoPode('organizarRotina'));
-    const falar = (molde, item) => { if (item) ctx.falar(falaDeTexto(molde(item.texto))); };
+    // item que mudou: "Mudou." e depois a frase; sem mudança, só a frase
+    const falar = (molde, item) => { const falas = falasDoToque(molde, item); if (falas.length > 1) ctx.falarSequencia(falas); else if (falas.length) ctx.falar(falas[0]); };
     const desenhar = () => {
       limpar(raiz);
       const modelo = modeloDoEstado(ctx.estado, ctx.cfg, new Date(ctx.agora()));
@@ -100,7 +107,7 @@ export const FERRAMENTA = definirFerramenta({
       if (ctx.cfg.vista === 'completa') raiz.append(el('div', { class: 'rotina-lista' }, itens.map((item, i) => el('div', { class: 'rotina-item' + (item.id === (agora && agora.id) ? ' agora' : '') + (item.feito ? ' feito' : ''), 'data-teste': 'rotina-item-' + i }, horario(item, 'rotina-horario-' + i), figura(item.figura, item.texto), el('span', { class: 'rotulo' }, item.texto), item.feito ? el('span', { class: 'rotina-feita' }, 'Feito') : null, mudou(item, 'rotina-mudou-' + i)))));
       if (ctx.cfg.vista === 'agoraDepois') raiz.append(el('div', { class: 'grade-cartoes' }, cartao('Agora', agora, 'rotina-agora', () => falar(MOLDES.primeiro, agora)), cartao('Depois', depois, 'rotina-depois', () => falar(MOLDES.depois, depois))));
       if (ctx.cfg.vista === 'umPorVez') raiz.append(cartao('Agora', agora, 'rotina-agora', () => falar(MOLDES.primeiro, agora)));
-      if (agora && ctx.cfg.quemMarca.includes('crianca') && ctx.pode('marcarFeito')) raiz.append(botao('Feito', () => ctx.mudar('marcarFeito', { id: agora.id }), { classe: 'botao-grande', dataTeste: 'rotina-feito' }));
+      if (agora && ctx.cfg.quemMarca.includes('crianca') && ctx.pode('marcarFeito')) raiz.append(botao('Feito', () => { ctx.falar(fala('rotina.feito')); ctx.mudar('marcarFeito', { id: agora.id }); }, { classe: 'botao-grande', dataTeste: 'rotina-feito' }));
       if (escolha === 'item') { const usados = new Set(itens.map(i => i.texto)); const opcoes = [...(ctx.cfg.modelos || []).flatMap(m => m.itens), ...ITENS_DE_ROTINA.map(([, texto, figura]) => ({ texto, figura }))].filter(i => !usados.has(i.texto)); raiz.append(el('div', { class: 'grade-cartoes', 'data-teste': 'rotina-escolha' }, opcoes.map(item => ctx.ui.segurarParaValer(el('button', { type: 'button', class: 'cartao-comunicar', 'aria-label': item.texto + ' (adulto: segure)' }, figura(item.figura, item.texto), el('span', {}, item.texto)), 1000, () => { if (!adultoPode()) return; ctx.mudar('substituir', { id: agora.id, item: { texto: item.texto, figura: item.figura } }); escolha = null; })))); }
       if (escolha === 'modelo') raiz.append(el('div', { class: 'grade-cartoes', 'data-teste': 'rotina-modelos' }, (ctx.cfg.modelos || []).map(m => ctx.ui.segurarParaValer(botao(m.nome, null, { dataTeste: 'rotina-modelo-' + m.id }), 1000, () => { if (!adultoPode()) return; ctx.mudar('trocarModelo', { id: m.id }); escolha = null; }))));
     };

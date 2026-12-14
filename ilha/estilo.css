@@ -154,6 +154,7 @@ img.figura{object-fit:contain;user-select:none;-webkit-user-drag:none}
 .faixa-controles{display:flex;flex-wrap:wrap;gap:8px;flex:1}
 .controle-adulto{position:relative;overflow:hidden;min-height:52px;padding:0 18px;border-radius:14px;border:2px solid var(--teal);background:var(--superficie);color:var(--teal);font-weight:700;font-size:1rem;cursor:pointer;touch-action:none}
 .segurar{position:relative;overflow:hidden;touch-action:none}
+[data-gesto=segurar]{touch-action:none;-webkit-touch-callout:none}
 .segurar .anel{position:absolute;inset:auto 0 0 0;height:5px;width:0;background:var(--ambar)}
 .segurar.segurando .anel{width:100%;transition:width var(--segurar-ms,1s) linear}
 .btn-adulto .anel{height:100%;background:var(--teal-claro);z-index:-1}
@@ -312,7 +313,16 @@ textarea{font:inherit;border-radius:10px;border:1px solid var(--linha);padding:8
   .cartao-4cm .cartao-impresso .figura{width:4cm;height:4cm}
   .cartao-5cm .cartao-impresso .figura{width:5cm;height:5cm}
   .cartao-impresso .rotulo{height:1cm;display:grid;place-items:center;padding:0 .08cm;font-size:10pt;line-height:1.1;overflow:hidden}
+  .rotulo-longo .cartao-impresso{grid-template-rows:auto 2cm}
+  .rotulo-longo .cartao-impresso .rotulo{height:2cm;font-size:9pt}
+  .cartao-3cm.rotulo-longo .cartao-impresso .rotulo{font-size:8pt}
   .credito-impressao{align-self:end;margin:.35cm 0 0;font-size:7pt;line-height:1.2;color:#333}
+  .impressao-historia .pagina-impressao{height:auto;min-height:26.7cm}
+  .historia-impressa-folha{display:grid;align-content:space-evenly;gap:.4cm;min-height:0}
+  .historia-impressa-pagina{display:grid;justify-items:center;gap:.2cm;break-inside:avoid;text-align:center}
+  .impressao-historia .historia-impressa-pagina .figura{display:block;width:7.5cm;height:7.5cm;max-width:none;object-fit:contain;background:none;box-shadow:none}
+  .historia-impressa-texto{margin:0;max-width:18cm;font-size:18pt;line-height:1.2}
+  .historia-impressa-numero{font-size:8pt;line-height:1.1;color:#333}
 }
 
 /* ---------- Subeditores das tarefas 27 a 29 ---------- */
@@ -325,6 +335,13 @@ textarea{font:inherit;border-radius:10px;border:1px solid var(--linha);padding:8
 .campo-voz-botoes{display:flex;flex-wrap:wrap;gap:8px}
 .campo-voz-botoes button{min-height:48px}
 .campo-voz-nivel progress{display:block;width:100%;height:12px;accent-color:var(--teal)}
+.campo-voz-reusar{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+.campo-voz-reusar li{display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:8px 10px;border:1px solid var(--linha);border-radius:10px}
+.campo-voz-reusar-nome{flex:1 1 12rem;min-width:0;overflow-wrap:anywhere}
+.campo-voz-reusar button{min-height:48px}
+.familia-voz-cartao{display:grid;gap:10px}
+.familia-voz-cabeca{display:flex;align-items:center;gap:12px}
+.familia-voz-cabeca>:first-child{width:56px;height:56px;object-fit:contain;flex:none}
 
 /* ===== Telas da criança, ferramenta por ferramenta ===== */
 
@@ -561,6 +578,9 @@ textarea{font:inherit;border-radius:10px;border:1px solid var(--linha);padding:8
 /* a escolhida: borda grossa na cor forte, fundo da ferramenta e a marca ✓ */
 .cartao-comunicar.escolhida{border:5px solid var(--cor-forte);background:var(--cor)}
 .opcoes-escolhas .cartao-comunicar.escolhida::after{content:"✓" / "";position:absolute;top:-12px;right:-8px;display:grid;place-items:center;width:38px;height:38px;border-radius:50%;background:#2A8556;color:#fff;font-size:1.25rem;font-weight:700;box-shadow:var(--sombra)}
+/* visto pelo adulto: só a borda dupla, sem sinal de certo e sem cor de acerto */
+.cartao-comunicar.confirmada{border-style:double;border-width:8px;border-color:var(--cor-forte)}
+.escolhas .botao-p.confirmada{outline:4px double var(--cor-forte);outline-offset:3px}
 .contraste-alto .opcoes-escolhas .cartao-comunicar{border-color:var(--tinta)}
 .historias button,.passos button,.escolhas button{min-height:48px}
 @media (max-width:600px){

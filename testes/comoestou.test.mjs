@@ -98,3 +98,172 @@ test('modelo do tipo estrategia: guarda sem foto e volta como estratégia geral,
   assert.notEqual(c.id, 's1');
   assert.deepEqual(ESQ_MODELO_ESTRATEGIA.sanear({ texto: 'X', estados: ['a'] }).estados, []);
 });
+
+// ---------- S5: voz própria por estado e por estratégia (Etapa 6) ----------
+import { ESQ_ESTRATEGIA } from '../ilha/js/ferramentas/comoestou.js';
+import { sanear as saneador } from '../ilha/js/nucleo/sanear.js';
+import { sanearVozDoCartao } from '../ilha/js/nucleo/cartao.js';
+import { AVISO_TEXTO_MUDOU } from '../ilha/js/nucleo/voz-chave.js';
+
+const ESQ_ESTADO_DO_COMO = comoestou.esquema.campos.estados.item;
+
+test('S5: sanear mantém voz válida e cai em padrao no resto (estado e estratégia)', () => {
+  const e = id => saneador(ESQ_ESTADO_DO_COMO, { id: 'e1', palavra: 'Calmo', voz: id });
+  assert.equal(e('midia:abc_12').voz, 'midia:abc_12');
+  assert.equal(e('calado').voz, 'calado');
+  assert.equal(e('padrao').voz, 'padrao');
+  for (const ruim of ['xyz', 'midia:a/b', 'midia:', 7, null, undefined]) assert.equal(e(ruim).voz, 'padrao', String(ruim));
+  assert.equal(saneador(ESQ_ESTADO_DO_COMO, { id: 'e1', palavra: 'Calmo' }).voz, 'padrao', 'ausente');
+  const s = v => saneador(ESQ_ESTRATEGIA, { id: 's1', texto: 'Beber água', voz: v });
+  assert.equal(s('midia:g9').voz, 'midia:g9');
+  assert.equal(s('calado').voz, 'calado');
+  assert.equal(s('midia:a/b').voz, 'padrao');
+  assert.equal(saneador(ESQ_ESTRATEGIA, { id: 's1', texto: 'x' }).voz, 'padrao');
+  assert.equal(sanearVozDoCartao('midia:a/b'), 'padrao');
+});
+
+test('S5: perfil e pacote antigos (sem voz) continuam válidos e ficam com padrao', () => {
+  const antigo = { estados: [{ id: 'e1', palavra: 'Calmo', figura: null, cor: 'nenhuma' }, { id: 'e2', palavra: 'Feliz' }],
+    estrategias: [{ id: 's1', texto: 'Beber água', figura: null, estados: [] }], coregulacao: '' };
+  const novo = comoestou.sanear(antigo);
+  assert.deepEqual(novo.estados.map(e => e.voz), ['padrao', 'padrao']);
+  assert.deepEqual(novo.estrategias.map(s => s.voz), ['padrao']);
+  const p = sanearPerfil({ apelido: 'Teste A', personagem: 'lume', ferramentas: { ligadas: ['comoestou'] }, comunicar: { ligado: false },
+    cfg: { comoestou: antigo } });
+  assert.ok(p.cfg.comoestou.estados.every(e => e.voz === 'padrao'));
+});
+
+test('S5: o padrão tem 8 estados e 7 estratégias, todos com voz padrao', () => {
+  const cfg = comoestou.padrao();
+  assert.equal(cfg.estados.length, 8);
+  assert.equal(cfg.estrategias.length, 7);
+  assert.ok(cfg.estados.every(e => e.voz === 'padrao'));
+  assert.ok(cfg.estrategias.every(s => s.voz === 'padrao'));
+});
+
+test('S5: modelo de estratégia perde a gravação (volta a padrao) e guarda calado', () => {
+  const m = ESQ_MODELO_ESTRATEGIA.sanear({ id: 's1', texto: 'Beber água', voz: 'calado', estados: ['triste'] });
+  assert.equal(m.voz, 'calado');
+  assert.deepEqual(m.estados, []);
+  assert.equal(ESQ_MODELO_ESTRATEGIA.sanear({ id: 's1', texto: 'x', voz: null }).voz, 'padrao');
+});
+
+// ---- telas e editor com um DOM de mentira (só nós de objeto) ----
+function no(tag, props = {}, ...filhos) {
+  const n = { tag, props: props || {}, filhos: filhos.flat(Infinity).filter(x => x !== null && x !== undefined && x !== false) };
+  n.replaceChildren = (...novos) => { n.filhos = novos.flat(Infinity); };
+  return n;
+}
+function achar(n, dataTeste) {
+  if (!n || typeof n !== 'object') return null;
+  if (n.props && n.props['data-teste'] === dataTeste) return n;
+  for (const f of n.filhos || []) { const r = achar(f, dataTeste); if (r) return r; }
+  return null;
+}
+const uiFalsa = () => ({ el: no, figura: (ref, t) => no('figura', { ref, t }), botao: (t, fazer, o = {}) => no('button', { 'data-teste': o.dataTeste, onclick: fazer }, t) });
+
+function telaCom(cfg) {
+  const falas = [], grandes = [];
+  const r = comoestou.tela({ ui: uiFalsa(), cfg: comoestou.sanear(cfg), perfilId: 'pS5', falar: f => falas.push(f),
+    cartaoGrande: c => grandes.push(c), atualizarFaixa: () => {} });
+  return { r, falas, grandes };
+}
+
+test('S5: tocar o estado fala a gravação; "calado" não fala mas marca e mostra as estratégias', () => {
+  esquecerMarcas('pS5');
+  const cfg = comoestou.padrao();
+  cfg.estados[0].voz = 'midia:g1';
+  cfg.estados[1].voz = 'calado';
+  const { r, falas } = telaCom(cfg);
+  achar(r.raiz, 'comoestou-estado-calmo').props.onclick();
+  assert.deepEqual(falas, [{ texto: 'Eu estou calmo.', quem: 'lume', gravacao: 'midia:g1' }]);
+  achar(r.raiz, 'comoestou-voltar').props.onclick();
+  achar(r.raiz, 'comoestou-estado-feliz').props.onclick();
+  assert.equal(falas.length, 1, 'calado: nenhuma fala nova');
+  assert.ok(achar(r.raiz, 'comoestou-estrategias'), 'as estratégias aparecem');
+  assert.deepEqual(linhasDasMarcas(cfg, 'pS5'), ['A criança escolheu: Feliz']);
+  r.desmontar();
+});
+
+test('S5: estratégia fala a gravação; "calado" não fala mas mostra o cartão grande', () => {
+  const cfg = comoestou.padrao();
+  cfg.estrategias[0].voz = 'midia:h2';
+  cfg.estrategias[1].voz = 'calado';
+  const { r, falas, grandes } = telaCom(cfg);
+  achar(r.raiz, 'comoestou-estado-calmo').props.onclick();
+  falas.length = 0;
+  achar(r.raiz, 'comoestou-estrategia-pausa').props.onclick();
+  assert.deepEqual(falas, [{ texto: 'Fazer uma pausa', quem: 'lume', gravacao: 'midia:h2' }]);
+  assert.equal(grandes.length, 1);
+  achar(r.raiz, 'comoestou-estrategia-agua').props.onclick();
+  assert.equal(falas.length, 1, 'calado não fala');
+  assert.equal(grandes.length, 2, 'mas mostra o cartão grande');
+  assert.equal(grandes[1].texto, 'Beber água');
+  r.desmontar();
+});
+
+function editorCom(cfg) {
+  const reg = {}, ctxMudancas = [];
+  const base = comoestou.sanear(cfg);
+  const atual = structuredClone(base);
+  globalThis.document = { activeElement: null };
+  const mk = nome => o => { reg[o.dataTeste] = o; return no(nome, { 'data-teste': o.dataTeste }); };
+  const ctx = { ui: uiFalsa(), cfg: base, figurasDaIlha: [], escolherFigura: () => {}, modelos: {},
+    botaoGuardarModelo: () => null, mudar: f => { f(atual); ctxMudancas.push(structuredClone(atual)); },
+    campos: { campo: mk('campo'), campoFigura: mk('figura'), campoVoz: mk('voz') } };
+  const raiz = comoestou.editor(ctx);
+  return { raiz, reg, atual };
+}
+
+test('S5: no editor, mudar a palavra de um estado com gravação volta a padrao e avisa; mudar a cor não mexe', () => {
+  const cfg = comoestou.padrao();
+  cfg.estados[0].voz = 'midia:g1';
+  const { reg, atual } = editorCom(cfg);
+  assert.equal(reg['ce-ed-voz-0'].valor, 'midia:g1');
+  reg['ce-ed-cor-0'].aoMudar('azul');
+  assert.equal(atual.estados[0].voz, 'midia:g1', 'a cor não mexe na voz');
+  assert.equal(reg['ce-ed-voz-0'].aviso, '');
+  reg['ce-ed-palavra-0'].aoMudar('Tranquilo');
+  assert.equal(atual.estados[0].voz, 'padrao');
+  assert.equal(reg['ce-ed-voz-0'].aviso, AVISO_TEXTO_MUDOU);
+  assert.equal(reg['ce-ed-voz-1'].aviso, '', 'só o estado mudado avisa');
+});
+
+test('S5: palavra que não muda a frase mantém a gravação; "calado" fica calado', () => {
+  const cfg = comoestou.padrao();
+  cfg.estados[0].voz = 'midia:g1';
+  cfg.estados[1].voz = 'calado';
+  const { reg, atual } = editorCom(cfg);
+  reg['ce-ed-palavra-0'].aoMudar('calmo');
+  assert.equal(atual.estados[0].voz, 'midia:g1');
+  reg['ce-ed-palavra-1'].aoMudar('Contente');
+  assert.equal(atual.estados[1].voz, 'calado');
+});
+
+test('S5: gravação que termina depois de um Subir cai no mesmo estado, pelo id', () => {
+  const { raiz, reg, atual } = editorCom(comoestou.padrao());
+  const aoMudarFeliz = reg['ce-ed-voz-1'].aoMudar; // a gravação do Feliz (posição 1) começou aqui
+  achar(raiz, 'ce-ed-subir-1').props.onclick(); // o adulto sobe o Feliz antes de a gravação terminar
+  assert.deepEqual(atual.estados.slice(0, 2).map(e => e.id), ['feliz', 'calmo']);
+  aoMudarFeliz('midia:nova1'); // a gravação termina: o Feliz já está na posição 0
+  assert.equal(atual.estados.find(e => e.id === 'feliz').voz, 'midia:nova1');
+  assert.equal(atual.estados.find(e => e.id === 'calmo').voz, 'padrao');
+});
+
+test('S5: no editor, estratégia: mudar o texto com gravação volta a padrao e avisa; gravação termina pelo id', () => {
+  const cfg = comoestou.padrao();
+  cfg.estrategias[2].voz = 'midia:h2';
+  const { raiz, reg, atual } = editorCom(cfg);
+  assert.equal(reg['ce-ed-estr-voz-2'].valor, 'midia:h2');
+  const aoMudarPausa = reg['ce-ed-estr-voz-0'].aoMudar;
+  achar(raiz, 'ce-ed-estr-tirar-1').props.onclick(); // tira "Beber água": a Pausa continua na 0, Caminhar sobe para 1
+  reg['ce-ed-estr-texto-1'].aoMudar('Passear');
+  assert.equal(atual.estrategias[1].voz, 'padrao');
+  assert.equal(reg['ce-ed-estr-voz-1'].aviso, AVISO_TEXTO_MUDOU);
+  const aoMudarCaminhar = reg['ce-ed-estr-voz-1'].aoMudar;
+  achar(raiz, 'ce-ed-estr-tirar-0').props.onclick(); // tira a Pausa
+  aoMudarPausa('midia:x'); // a gravação da Pausa termina tarde: o item já não existe, nada muda
+  aoMudarCaminhar('midia:novo2');
+  assert.equal(atual.estrategias.find(s => s.id === 'caminhar').voz, 'midia:novo2');
+  assert.ok(atual.estrategias.every(s => s.id === 'caminhar' || s.voz === 'padrao'));
+});

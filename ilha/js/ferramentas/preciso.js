@@ -2,6 +2,7 @@
 // cartão grande para o adulto ver de longe. Não guarda nada. O toque nunca é exigido (a criança pode pedir por fala
 // ou gesto); sem ficha e sem condição de calma. Este módulo não lê estado de nenhuma ferramenta nem a internet.
 import { definirFerramenta } from './base.js';
+import { gestoDeToque } from '../nucleo/toque.js';
 import { ESQ_CARTAO, CARTOES } from '../nucleo/cartao.js';
 import { falaComVoz } from '../nucleo/voz-chave.js';
 
@@ -52,6 +53,8 @@ export const FERRAMENTA = definirFerramenta({
   },
   tela(ctx) {
     const { el, figura } = ctx.ui;
+    // Etapa 6, E4: as opções motoras do perfil valem aqui (um gesto por tela: o toque repetido vale entre os cartões)
+    const gesto = gestoDeToque(ctx.perfil && ctx.perfil.aparencia && ctx.perfil.aparencia.motor, { agora: ctx.agora });
     const tocar = c => {
       const f = falaComVoz(c.texto, c.voz);
       if (f) ctx.falar(f);
@@ -61,8 +64,8 @@ export const FERRAMENTA = definirFerramenta({
       el('div', { class: 'grade-cartoes', 'data-teste': 'preciso-cartoes' },
         ctx.cfg.cartoes.map(c => el('button', {
           type: 'button', class: 'cartao-comunicar', 'data-teste': 'preciso-cartao-' + c.id, 'data-tipo': c.tipo,
-          onclick: () => tocar(c),
+          ...gesto.props(() => tocar(c), c),
         }, figura(c.figura, c.texto), el('span', { class: 'rotulo' }, c.texto)))));
-    return { raiz };
+    return { raiz, desmontar: () => gesto.cancelar() };
   },
 });

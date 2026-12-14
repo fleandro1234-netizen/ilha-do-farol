@@ -3,6 +3,7 @@
 // nunca dependem de ficha. A criança vê a escolha e as fichas; nunca vê alvo, critério nem momento de entrega.
 import { definirFerramenta } from './base.js';
 import { sanear as sanearPorEsquema } from '../nucleo/sanear.js';
+import { fala } from '../nucleo/falas.js';
 
 export const SIMBOLOS_DE_FICHA = ['arte:concha-azul', 'arte:concha-rosa', 'arte:concha-amarela', 'arte:estrela', 'arte:peixe'];
 const MIN = 60000;
@@ -146,7 +147,7 @@ export const FERRAMENTA = definirFerramenta({
       limpar(acoes);
       if (e.pendente) acoes.append(el('p', { class: 'tempo-recado', 'data-teste': 'tesouro-pendente' }, 'Pedido de troca: o adulto vai entregar.'));
       else if (item && item.disponivel && e.saldo >= item.custo) {
-        acoes.append(botao('Quero trocar', () => ctx.mudar('pedirTroca'), { classe: 'botao-grande', dataTeste: 'tesouro-trocar' }));
+        acoes.append(botao('Quero trocar', () => { ctx.falar(fala('tesouro.trocar')); ctx.mudar('pedirTroca'); }, { classe: 'botao-grande', dataTeste: 'tesouro-trocar' }));
       }
     }
     desenhar();

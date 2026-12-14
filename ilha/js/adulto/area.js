@@ -13,6 +13,8 @@ import { abrirAparelho } from './aparelho.js';
 import { formularioDeArquivo, exportarParaFamilia, perguntar } from './arquivo-tela.js';
 import { importarPacote } from '../nucleo/pacote.js';
 import { ferramenta } from '../ferramentas/indice.js';
+import { pode } from '../nucleo/acesso.js';
+import { abrirVozDaFamilia } from './voz-familia-tela.js';
 
 const arteDoPersonagem = p => 'arte:' + (p === 'lume' ? 'lume-feliz' : p);
 
@@ -72,7 +74,8 @@ export function criarArea({ telas, loja, voltasPin, primeiraTela, abrirEditor, s
         : el('p', { class: 'vazio' }, 'Nenhum perfil publicado neste aparelho.'));
     // orientação que a profissional escreveu para quem cuida (decisão dele, 01/12): o responsável lê aqui, atrás do
     // PIN, nunca na tela da criança. Alvo e critério continuam só da profissional.
-    const publicados = (await Promise.all(perfis.map(p => lerPerfil(loja, p.id)))).filter(r => r && r.publicado).map(r => r.publicado);
+    const registros = (await Promise.all(perfis.map(p => lerPerfil(loja, p.id)))).filter(r => r && r.publicado);
+    const publicados = registros.map(r => r.publicado);
     // a co-regulação do Como Estou (como o adulto ajuda a criança a se acalmar) também é só do adulto: aparece aqui
     const CAMPOS_DO_ADULTO = [['orientacao', ''], ['coregulacao', ': como ajudar a se acalmar']];
     const orientacoes = publicados.flatMap(p => (p.ferramentas.ligadas || [])
@@ -80,9 +83,15 @@ export function criarArea({ telas, loja, voltasPin, primeiraTela, abrirEditor, s
       .filter(o => o.texto)
       .map(o => el('div', { class: 'orientacao', 'data-teste': 'orientacao-' + o.id + '-' + o.campo },
         el('h3', {}, p.apelido + ', ' + ferramenta(o.id).nome + o.sufixo), el('p', {}, o.texto))));
+    // Etapa 6, G1: a voz da família, só nos perfis em que a profissional liberou gravar ou ajustar
+    const comVoz = registros.filter(r => pode(papel, 'gravarVoz', r.publicado) || pode(papel, 'ajustarVoz', r.publicado))
+      .map(r => ({ id: r.id, apelido: r.publicado.apelido }));
     telas.abrirCamadaAdulto(moldura(papel === 'profissional' ? 'Perfis' : 'Família',
       el('section', { class: 'bloco' }, el('h2', {}, 'Usar com a criança'), lista),
       orientacoes.length ? el('section', { class: 'bloco', 'data-teste': 'area-orientacao' }, el('h2', {}, 'Orientação da profissional'), ...orientacoes) : null,
+      comVoz.length ? el('section', { class: 'bloco', 'data-teste': 'area-voz' }, el('h2', {}, 'Voz'),
+        el('div', { class: 'linha-botoes' }, comVoz.map(p => botao('Voz de ' + p.apelido,
+          () => abrirVozDaFamilia({ telas, loja, perfilId: p.id, voltar: () => mostrarArea(papel) }), { dataTeste: 'familia-voz-abrir-' + p.id })))) : null,
       el('section', { class: 'bloco' },
         perfis.length > 1 ? botao('Quem vai usar?', () => { telas.fecharCamadaAdulto(); telas.irPara('quem'); }, { dataTeste: 'area-quem' }) : null,
         botao('Aparelho', () => abrirAparelho({ telas, loja, servico, papel, voltasPin, voltar: () => mostrarArea(papel) }), { dataTeste: 'abrir-aparelho' })),

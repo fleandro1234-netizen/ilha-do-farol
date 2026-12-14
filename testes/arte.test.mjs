@@ -4,6 +4,7 @@ import assert from 'node:assert/strict';
 import { readFileSync, existsSync } from 'node:fs';
 import { chavesUsadas, DA_V2 } from '../ferramentas/copiar_arte.mjs';
 import { svgDeReserva } from '../ilha/js/nucleo/arte.js';
+import { sequenciasDeFabrica } from '../ilha/js/ferramentas/passos.js';
 
 const IMG = new URL('../ilha/img/', import.meta.url);
 const MAPA = JSON.parse(readFileSync(new URL('arte.json', IMG), 'utf8'));
@@ -26,4 +27,14 @@ test('toda arte:<chave> usada pelo app tem imagem no arte.json ou desenho de res
   const semNada = chavesUsadas().filter(k => !MAPA[k] && !svgDeReserva(k));
   assert.deepEqual(semNada, ['cartao-agua', 'cartao-banheiro', 'cartao-dor']);
   for (const f of Object.values(MAPA)) assert.ok(existsSync(new URL(f, IMG)), 'falta ' + f);
+});
+
+test('as 13 etapas de fábrica do Passo a Passo têm figura de verdade, não a letra de reserva (Etapa 6)', () => {
+  // a 2.4.0 só copiou passo-maos-1: as outras 12 apareciam como uma letra numa caixa
+  const chaves = sequenciasDeFabrica().flatMap(s => s.etapas.map(t => t.figura.replace(/^arte:/, '')));
+  assert.equal(chaves.length, 13);
+  for (const k of chaves) {
+    assert.equal(MAPA[k], k + '.webp', k);
+    assert.ok(chavesUsadas().includes(k), k + ' não é vista pelo copiar_arte.mjs');
+  }
 });

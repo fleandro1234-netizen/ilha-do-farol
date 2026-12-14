@@ -389,3 +389,29 @@ test('formato 2 desde a 2.3.0; arquivo de formato 1 abre; lista saneada para no 
   assert.deepEqual(saida, [0, 1, 2]);
   assert.equal(vistos, 3, 'só os 3 que entram são saneados');
 });
+
+test('S5: exportar e importar leva a gravação do estado e da estratégia do Como Estou, com id novo', async () => {
+  const loja = novaLoja();
+  const id = await criarPerfil(loja, { apelido: 'Teste A', personagem: 'lume', partida: 'comunicacao' });
+  const wav = new Uint8Array([0x52, 0x49, 0x46, 0x46, 1, 2, 3, 4, 0x57, 0x41, 0x56, 0x45]);
+  const g1 = await guardarMidia(loja, { dono: id, tipo: 'wav', blob: new Blob([wav], { type: 'audio/wav' }) });
+  const g2 = await guardarMidia(loja, { dono: id, tipo: 'wav', blob: new Blob([wav], { type: 'audio/wav' }) });
+  await editarRascunho(loja, id, r => {
+    r.cfg.comoestou.estados[0].voz = 'midia:' + g1;
+    r.cfg.comoestou.estados[1].voz = 'calado';
+    r.cfg.comoestou.estrategias[0].voz = 'midia:' + g2;
+  });
+  await loja.descarregar();
+  await publicar(loja, id);
+  const arquivo = await exportarPerfil(loja, id, SENHA, O);
+  const familia = novaLoja();
+  await importarPacote(familia, await bytesDe(arquivo), SENHA, O);
+  const c = (await lerPerfil(familia, id)).publicado.cfg.comoestou;
+  assert.match(c.estados[0].voz, /^midia:/);
+  assert.match(c.estrategias[0].voz, /^midia:/);
+  assert.equal(c.estados[1].voz, 'calado');
+  const midias = new Map(await familia.listar('midia'));
+  assert.ok(midias.has(c.estados[0].voz.slice(6)), 'a gravação do estado chegou');
+  assert.ok(midias.has(c.estrategias[0].voz.slice(6)), 'a gravação da estratégia chegou');
+  assert.deepEqual(await blobDe(midias.get(c.estados[0].voz.slice(6)).blob), wav);
+});

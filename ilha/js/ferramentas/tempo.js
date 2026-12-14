@@ -101,16 +101,19 @@ export const FERRAMENTA = definirFerramenta({
     return null;
   },
   // chamado a cada tique em qualquer tela, com a ferramenta aberta ou não
-  aoTiqueSempre({ estado, cfg, agora, anterior, falar, somSuave }) {
+  // "Sem som" cala o som e as falas do aviso e do fim; a legenda continua (falarMudo mostra o texto sem voz).
+  aoTiqueSempre({ estado, cfg, agora, anterior, falar, falarMudo, somSuave }) {
     if (!temTimer(estado)) return;
     const mudou = deveSoar(estado.timer, anterior, agora, avisoMs(cfg));
     if (!mudou) return;
+    const dizer = cfg.som === 'suave' ? falar : (falarMudo || (() => {}));
     if (cfg.som === 'suave') somSuave();
     if (cfg.vibrar && globalThis.navigator && typeof navigator.vibrate === 'function') navigator.vibrate(200);
+    if (mudou === 'aviso') dizer(fala('tempo.falta'));
     if (mudou === 'acabou') {
-      falar(fala('tempo.acabou'));
+      dizer(fala('tempo.acabou'));
       const proximo = estado.timer.origem && estado.timer.origem.proximo;
-      if (proximo) setTimeout(() => falar(falaDeTexto(MOLDES.agora(proximo))), 1600);
+      if (proximo) setTimeout(() => dizer(falaDeTexto(MOLDES.agora(proximo))), 1600);
     }
   },
   controlesAdulto(ctx) {
@@ -168,7 +171,7 @@ export const FERRAMENTA = definirFerramenta({
           : f === 'pausado' ? 'Pausado.' : f === 'parado' ? 'Sem tempo correndo.' : e.pedido ? 'Pedido de mais tempo enviado.' : '';
         ctx.ui.limpar(botoes);
         if (f === 'correndo' || f === 'aviso') {
-          botoes.append(botao('Mais tempo', () => ctx.mudar('pedirMaisTempo'), { classe: 'botao-grande', dataTeste: 'tempo-mais' }));
+          botoes.append(botao('Mais tempo', () => { ctx.falar(fala('tempo.pedido')); ctx.mudar('pedirMaisTempo'); }, { classe: 'botao-grande', dataTeste: 'tempo-mais' }));
           if (ctx.pode('pausarPararTimer')) {
             botoes.append(botao('Pausar', () => ctx.mudar('pausar'), { classe: 'botao-grande', dataTeste: 'tempo-pausar' }),
               botao('Parar', () => ctx.mudar('parar'), { classe: 'botao-grande', dataTeste: 'tempo-parar' }));

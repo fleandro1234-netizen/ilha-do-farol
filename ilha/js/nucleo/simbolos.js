@@ -31,9 +31,13 @@ export function mapaDeArquivos(indice) {
     .map(item => [item.id, item.arquivo]));
 }
 
+// Só imagem entra em "Minhas imagens": a lista é do que pode aparecer (não "tudo menos wav"), para qualquer áudio de um
+// tipo futuro também ficar de fora. A gravação continua guardada e no perfil; só não é mostrada aqui.
+const TIPOS_DE_IMAGEM = ['jpeg', 'png', 'webp'];
+
 export async function imagensDaBiblioteca(loja, perfilId) {
   const itens = await loja.listar('midia');
   return itens.map(([, midia]) => midia)
-    .filter(midia => midia && (midia.dono === perfilId || midia.dono === 'aparelho'))
+    .filter(midia => midia && (midia.dono === perfilId || midia.dono === 'aparelho') && TIPOS_DE_IMAGEM.includes(midia.tipo))
     .map(({ id, dono, tipo, origem, identifica }) => ({ id, dono, tipo, origem, identifica }));
 }

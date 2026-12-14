@@ -3,7 +3,10 @@
 // enquanto a tela está aberta e aparecem só na faixa do adulto, nunca na frase falada. Este módulo não abre outra
 // ferramenta nem lê o estado de nenhuma.
 import { definirFerramenta } from './base.js';
+import { gestoDeToque } from '../nucleo/toque.js';
 import { sanear, novoId } from '../nucleo/sanear.js';
+import { sanearVozDoCartao } from '../nucleo/cartao.js';
+import { falaComVoz, vozComTextoNovo, AVISO_TEXTO_MUDOU } from '../nucleo/voz-chave.js';
 
 const CORES = ['nenhuma', 'azul', 'verde', 'amarelo', 'vermelho'];
 const ID = /^[A-Za-z0-9_-]{1,40}$/;
@@ -14,6 +17,8 @@ const ESQ_ESTADO = {
     palavra: { t: 'texto', max: 24, p: '' },
     figura: { t: 'ref', p: null },
     cor: { t: 'opcao', v: CORES, p: 'nenhuma' },
+    // voz do estado: 'padrao' (voz do perfil), 'calado' (sem voz) ou 'midia:<id>' (gravação do adulto)
+    voz: { t: 'fn', sanear: sanearVozDoCartao, p: 'padrao' },
   },
 };
 
@@ -24,6 +29,7 @@ export const ESQ_ESTRATEGIA = {
     texto: { t: 'texto', max: 40, p: '' },
     figura: { t: 'ref', p: null },
     estados: { t: 'fn', sanear: v => (Array.isArray(v) ? [...new Set(v.filter(x => typeof x === 'string' && ID.test(x)))].slice(0, 8) : []), p: [] },
+    voz: { t: 'fn', sanear: sanearVozDoCartao, p: 'padrao' },
   },
 };
 
@@ -132,8 +138,35 @@ export const FERRAMENTA = definirFerramenta({
       ctx.mudar(atual => Object.assign(atual, copia));
       redesenharMantendoFoco();
     };
-    const alterarEstado = (i, chave, valor) => guardar(c => { c.estados[i][chave] = valor; });
-    const alterarEstrategia = (i, chave, valor) => guardar(c => { c.estrategias[i][chave] = valor; });
+    // item cuja gravação saiu porque a palavra (ou o texto) mudou: mostra o aviso até a próxima mudança
+    let avisoVoz = null;
+    const alterarEstado = (i, chave, valor) => guardar(c => {
+      const e = c.estados[i];
+      if (chave === 'palavra') {
+        const v = vozComTextoNovo(e.voz, fraseDoEstado(e), fraseDoEstado({ ...e, palavra: valor }));
+        if (v !== e.voz) { e.voz = v; avisoVoz = e.id; }
+      }
+      e[chave] = valor;
+    });
+    const alterarEstrategia = (i, chave, valor) => guardar(c => {
+      const s = c.estrategias[i];
+      if (chave === 'texto') {
+        const v = vozComTextoNovo(s.voz, s.texto, valor);
+        if (v !== s.voz) { s.voz = v; avisoVoz = s.id; }
+      }
+      s[chave] = valor;
+    });
+    // a gravação pode terminar depois de um Subir ou Tirar: o item é achado pelo id, não pelo índice
+    const mudarVozDoEstado = (id, valor) => guardar(c => { avisoVoz = null; const e = c.estados.find(x => x.id === id); if (e) e.voz = valor; });
+    const mudarVozDaEstrategia = (id, valor) => guardar(c => { avisoVoz = null; const s = c.estrategias.find(x => x.id === id); if (s) s.voz = valor; });
+    const vozOpcoes = valor => [['padrao', 'Voz do perfil'], ['calado', 'Sem voz'],
+      ...(/^midia:/.test(valor) ? [[valor, 'Gravação']] : [])];
+    const AJUDA_VOZ = 'Grave a frase que a criança diz ao tocar, por exemplo: Eu estou calmo.';
+    const AJUDA_VOZ_ESTRATEGIA = 'Grave a frase que a criança diz ao tocar, por exemplo: Beber água.';
+    const campoDeVoz = (item, dataTeste, ajuda, aoMudar) => ctx.campos.campoVoz
+      ? ctx.campos.campoVoz({ valor: item.voz, dataTeste, ajuda, aviso: avisoVoz === item.id ? AVISO_TEXTO_MUDOU : '', aoMudar,
+        textoDoItem: item.texto || item.palavra || '' })
+      : campo({ rotulo: 'Voz', tipo: 'opcao', valor: item.voz, opcoes: vozOpcoes(item.voz), dataTeste, ajuda, aoMudar });
 
     function desenhar() {
       const conteudo = el('div', { class: 'editor-comoestou-conteudo' },
@@ -146,6 +179,7 @@ export const FERRAMENTA = definirFerramenta({
           campo({ rotulo: 'Cor', tipo: 'opcao', valor: estado.cor, dataTeste: 'ce-ed-cor-' + i,
             opcoes: [['nenhuma', 'Nenhuma'], ['azul', 'Azul'], ['verde', 'Verde'], ['amarelo', 'Amarelo'], ['vermelho', 'Vermelho']],
             aoMudar: v => alterarEstado(i, 'cor', v) }),
+          campoDeVoz(estado, 'ce-ed-voz-' + i, AJUDA_VOZ, v => mudarVozDoEstado(estado.id, v)),
           el('div', { class: 'linha-botoes' },
             botao('Subir', () => guardar(c => { [c.estados[i - 1], c.estados[i]] = [c.estados[i], c.estados[i - 1]]; }),
               { dataTeste: 'ce-ed-subir-' + i, desligado: i === 0 }),
@@ -163,6 +197,7 @@ export const FERRAMENTA = definirFerramenta({
             aoMudar: v => alterarEstrategia(i, 'texto', v) }),
           campoFigura({ valor: estrategia.figura, opcoes: ctx.figurasDaIlha, dataTeste: 'ce-ed-estr-figura-' + i,
             escolherFigura: ctx.escolherFigura, aoMudar: v => alterarEstrategia(i, 'figura', v) }),
+          campoDeVoz(estrategia, 'ce-ed-estr-voz-' + i, AJUDA_VOZ_ESTRATEGIA, v => mudarVozDaEstrategia(estrategia.id, v)),
           el('strong', {}, 'Para quais estados'),
           el('p', { class: 'ajuda' }, 'Nenhuma marcada significa que vale para todos os estados.'),
           el('div', { class: 'ce-estados-estrategia' }, cfg.estados.map(estado =>
@@ -194,18 +229,22 @@ export const FERRAMENTA = definirFerramenta({
   tela(ctx) {
     const { el, figura, botao } = ctx.ui;
     let escolhido = null;
+    // Etapa 6, E4: as opções motoras do perfil valem aqui (um gesto por tela: o toque repetido vale entre os cartões)
+    const gesto = gestoDeToque(ctx.perfil && ctx.perfil.aparencia && ctx.perfil.aparencia.motor, { agora: ctx.agora });
     const raiz = el('div', { class: 'comoestou', 'data-teste': 'tela-comoestou' });
-    const cartao = (dataTeste, ref, texto, aoTocar, classe) => el('button', { type: 'button', class: ['cartao-comunicar', classe], 'data-teste': dataTeste, onclick: aoTocar },
+    const cartao = (dataTeste, ref, texto, aoTocar, classe) => el('button', { type: 'button', class: ['cartao-comunicar', classe], 'data-teste': dataTeste, ...gesto.props(aoTocar) },
       figura(ref, texto), el('span', { class: 'rotulo' }, texto));
     const escolher = e => {
       escolhido = e;
-      ctx.falar({ texto: fraseDoEstado(e), quem: 'lume' });
+      const fala = falaComVoz(fraseDoEstado(e), e.voz);
+      if (fala) ctx.falar(fala);
       marcar(ctx.perfilId, 'crianca', e.id);
       if (ctx.atualizarFaixa) ctx.atualizarFaixa();
       desenhar();
     };
     const ajudar = s => {
-      ctx.falar({ texto: s.texto, quem: 'lume' });
+      const fala = falaComVoz(s.texto, s.voz);
+      if (fala) ctx.falar(fala);
       ctx.cartaoGrande({ id: s.id, texto: s.texto, figura: s.figura, tipo: 'outro' });
     };
     function desenhar() {
@@ -225,6 +264,6 @@ export const FERRAMENTA = definirFerramenta({
       ].filter(Boolean));
     }
     desenhar();
-    return { raiz, desmontar: () => esquecerMarcas(ctx.perfilId) };
+    return { raiz, desmontar: () => { gesto.cancelar(); esquecerMarcas(ctx.perfilId); } };
   },
 });

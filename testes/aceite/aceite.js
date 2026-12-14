@@ -609,8 +609,8 @@ caso('minha-voz', async v => {
   v.ok(app.existe('comunicar-cartao-v-agua') && !app.existe('comunicar-cartao-v-bola'), 'o Comunicar mostra a prancha principal, sem as pastas');
   await app.tocar('comunicar');
 
-  // opções motoras: segurar 1 s para valer
-  await app.T.api.editarRascunho(ids['Teste A'], r => { r.cfg.voz.motor.segurarMs = 1000; });
+  // opções motoras: segurar 1 s para valer (desde a Etapa 6, E4, ficam na Aparência do perfil)
+  await app.T.api.editarRascunho(ids['Teste A'], r => { r.aparencia.motor.segurarMs = 1000; });
   await app.T.api.descarregar();
   await app.T.api.publicar(ids['Teste A']);
   await app.recarregar();
@@ -842,7 +842,7 @@ caso('editores-etapa4', async v => {
 /* ---------- Tarefa 25: impressão ---------- */
 caso('imprimir', async v => {
   const app = await v.abrirApp();
-  const ids = await app.semear({ pins: { profissional: '2468' }, perfis: [{ apelido: 'Teste A', ligadas: ['preciso', 'voz'] }] });
+  const ids = await app.semear({ pins: { profissional: '2468' }, perfis: [{ apelido: 'Teste A', ligadas: ['preciso', 'voz', 'passos', 'escolhas', 'historias'] }] });
   const A = ids['Teste A'];
   await app.recarregar();
   // uma foto do perfil num cartão do Eu Preciso: ela tem de sair no papel, não o desenho de reserva
@@ -854,7 +854,8 @@ caso('imprimir', async v => {
     const n = app.d.querySelector('.impressao');
     impressos.push(n ? { classe: n.className, paginas: n.querySelectorAll('[data-teste="impressao-pagina"]').length,
       cartoes: n.querySelectorAll('.cartao-impresso').length, creditos: n.querySelectorAll('[data-teste="impressao-credito"]').length,
-      titulos: [...n.querySelectorAll('h1')].map(h => h.textContent),
+      titulos: [...n.querySelectorAll('h1')].map(h => h.textContent), rotulos: [...n.querySelectorAll('.cartao-impresso .rotulo')].map(r => r.textContent),
+      paginasHistoria: [...n.querySelectorAll('.historia-impressa-pagina')].map(p => p.querySelector('.historia-impressa-numero').textContent),
       fotos: [...n.querySelectorAll('.cartao-impresso img')].filter(i => i.src.startsWith('blob:') && i.complete && i.naturalWidth > 0).length } : null);
   } });
   await app.segurar('adulto', 1700);
@@ -890,6 +891,38 @@ caso('imprimir', async v => {
   await esperar(() => impressos.length >= 3, 5000, 'o imprimir do Comunicar');
   v.ok(impressos[2] && impressos[2].cartoes >= 3, 'o painel rápido do Comunicar também imprime');
   app.w.dispatchEvent(new (app.w.Event)('afterprint'));
+
+  // Etapa 6, E3: Passo a Passo, Minhas Escolhas e Minhas Histórias imprimem o item aberto no editor
+  const cfg = (await app.T.api.lerPerfil(A)).rascunho.cfg;
+  const depoisDe = async (n, quem) => {
+    await esperar(() => impressos.length >= n, 5000, 'o imprimir de ' + quem);
+    app.w.dispatchEvent(new (app.w.Event)('afterprint'));
+    await dormir(50);
+    v.ok(!app.d.querySelector('.impressao'), quem + ': depois de imprimir, o nó de impressão sai da página');
+    return impressos[n - 1];
+  };
+  await app.tocar('aba-passos');
+  await app.tocar('passos-ed-abrir-' + cfg.passos.sequencias.findIndex(s => s.id === 'q-maos'));
+  await app.tocar('imprimir-passos');
+  const passos = await depoisDe(4, 'Passo a Passo');
+  v.igual(passos && [passos.classe, passos.paginas, passos.creditos, passos.titulos], ['impressao cartao-4cm rotulo-longo', 1, 1, ['Passo a Passo: Lavar as mãos']], 'a sequência aberta em 4 cm, numa página, com o rótulo longo');
+  v.igual(passos && passos.rotulos, ['1. Abrir a torneira', '2. Molhar as mãos', '3. Passar sabão', '4. Esfregar', '5. Secar'], 'etapas numeradas, na ordem');
+
+  await app.tocar('aba-escolhas');
+  await app.tocar('esc-ed-abrir-0');
+  await app.tocar('imprimir-escolhas');
+  const escolhas = await depoisDe(5, 'Minhas Escolhas');
+  v.igual(escolhas && escolhas.rotulos, ['Blocos', 'Bola', 'Desenhar', 'Massinha', 'Outro', 'Não quero'], 'o quadro com "Outro" e "Não quero" na folha');
+  v.igual(escolhas && escolhas.classe, 'impressao cartao-4cm rotulo-longo', 'as opções também com o rótulo longo');
+
+  await app.tocar('aba-historias');
+  await app.tocar('hist-ed-abrir-' + cfg.historias.historias.findIndex(h => h.id === 'h-medico'));
+  await app.achar('imprimir-historias');
+  v.ok(!app.existe('imprimir-historias-tamanho'), 'a história não pergunta o tamanho do cartão');
+  await app.tocar('imprimir-historias');
+  const hist = await depoisDe(6, 'Minhas Histórias');
+  v.igual(hist && [hist.classe, hist.paginas, hist.creditos, hist.cartoes], ['impressao impressao-historia', 3, 3, 0], '"Ir ao médico": 3 folhas, crédito nas 3');
+  v.igual(hist && hist.paginasHistoria, [1, 2, 3, 4, 5, 6].map(i => 'página ' + i + ' de 6'), 'duas páginas da história por folha, na ordem');
   const estilo = [...app.d.styleSheets].flatMap(s => { try { return [...s.cssRules]; } catch (e) { return []; } })
     .filter(r => r.media && /print/.test(r.media.mediaText)).map(r => r.cssText).join(' ');
   v.ok(/\.moldura\s*\{[^}]*display:\s*none/.test(estilo), 'no papel, a moldura do app some');
@@ -1149,6 +1182,78 @@ caso('escolhas', async v => {
   await app.tocar('abrir-tesouro');
   await app.achar('tesouro-escolhi');
   v.ok(app.q('tesouro-escolhi').textContent.includes('Bola'), 'o Meu Tesouro mostra "Bola" no Escolhi');
+});
+
+/* ---------- Etapa 6, E1: o adulto confirma a escolha (acolhe e dá uma ficha) ---------- */
+caso('escolhas-confirmar', async v => {
+  const app = await v.abrirApp();
+  const ids = await app.semear({ modo: 'familia', pins: { responsavel: '1357' }, perfis: [{ apelido: 'Teste A', ligadas: ['escolhas', 'tesouro'], mudar: r => {
+    r.familia.editarOpcoes = true;
+    r.cfg.tesouro.catalogo = [{ id: 'item-bola', texto: 'Bola', figura: 'simbolo:bola', custo: 3, disponivel: true, duracaoMin: 0 }];
+    r.cfg.escolhas.quadros = [{ id: 'k-teste', titulo: 'Teste A', arranjo: 'grade', outro: true, naoQuero: true, opcoes: [
+      { id: 'o-bola', texto: 'Bola', figura: 'simbolo:bola', disponivel: true, itemTesouro: 'item-bola' },
+      { id: 'o-blocos', texto: 'Blocos', figura: 'simbolo:blocos', disponivel: true, itemTesouro: null }] }];
+  } }] });
+  await app.recarregar();
+  const falou = espiarVoz(app);
+  const chaveTesouro = ids['Teste A'] + ':tesouro';
+  const saldo = async () => { const e = await app.T.loja.ler('estado', chaveTesouro); return e ? e.saldo : 0; };
+  const escritas = () => app.T.espiao.chamadas.filter(c => c.op === 'put' || c.op === 'del' || c.op.startsWith('lote'))
+    .map(c => c.colecao + ':' + c.chave).filter(k => k !== 'aparelho:tentativas');
+  const confirmar = async () => {
+    await esperar(() => !app.visivel('cartao-grande'), 5000, 'o cartão grande some');
+    falou.length = 0;
+    await app.segurar('faixa-confirmar-escolha', 1150);
+    await esperar(() => falou.length >= 1, 3000, 'a fala do acolhimento');
+  };
+
+  await app.tocar('abrir-escolhas');
+  await app.tocar('escolhas-quadro-k-teste');
+  await app.achar('escolhas-opcoes');
+  await app.segurar('adulto', 1700);
+  await app.pin('1357');
+  await app.achar('faixa', 2000);
+  v.ok(!app.existe('faixa-confirmar-escolha'), 'a criança ainda não escolheu: não há botão de confirmar');
+
+  await app.tocar('escolhas-opcao-o-blocos');
+  await esperar(() => app.existe('faixa-confirmar-escolha'), 2000, 'o botão de confirmar aparece');
+  v.ok(app.q('faixa-confirmar-escolha').textContent.includes('Confirmar: Blocos'), 'o botão diz "Confirmar: Blocos"');
+  v.ok(!app.q('escolhas-opcao-o-blocos').classList.contains('confirmada'), 'antes de confirmar o cartão não tem a marca');
+  v.igual(await saldo(), 0, 'saldo do Tesouro antes: 0');
+  app.T.espiao.chamadas.length = 0;
+  await confirmar();
+  v.igual(falou, ['Eu escolho blocos.'], 'confirmar repete a fala que a criança já ouviu');
+  v.ok(app.visivel('cartao-grande'), 'e mostra o cartão grande de novo');
+  await esperar(() => app.q('escolhas-opcao-o-blocos').classList.contains('confirmada'), 2000, 'a marca');
+  v.ok(app.q('escolhas-opcao-o-blocos').getAttribute('aria-label').includes('visto pelo adulto'), 'o aria-label diz que o adulto viu');
+  v.ok(!app.q('escolhas-opcao-o-blocos').textContent.includes('✓'), 'a marca não é um sinal de certo');
+  await esperar(async () => (await saldo()) === 1, 3000, 'a ficha');
+  v.igual(await saldo(), 1, 'saldo do Tesouro depois: 1');
+  v.igual(escritas().filter(k => k !== 'estado:' + chaveTesouro), [], 'a escolha não é gravada: só o estado do Tesouro');
+
+  await confirmar();
+  await dormir(300);
+  v.igual(falou, ['Eu escolho blocos.'], 'confirmar de novo acolhe de novo');
+  v.igual(await saldo(), 1, 'mas a mesma escolha não soma outra ficha');
+
+  await app.tocar('escolhas-opcao-o-bola');
+  await esperar(() => !app.q('escolhas-opcao-o-blocos').classList.contains('confirmada'), 2000, 'a marca sai com a escolha nova');
+  await confirmar();
+  await esperar(async () => (await saldo()) === 2, 3000, 'a ficha da escolha nova');
+  v.igual(await saldo(), 2, 'escolha nova da criança libera nova ficha: 2');
+
+  await app.tocar('escolhas-nao-quero');
+  await esperar(() => (app.q('faixa-confirmar-escolha') || { textContent: '' }).textContent.includes('Entendi: Não quero'), 2000, 'o rótulo da recusa');
+  v.ok(true, 'depois de "Não quero" o botão vira "Entendi: Não quero"');
+  await confirmar();
+  v.igual(falou, ['Eu não quero.'], 'a recusa confirmada repete "Eu não quero."');
+  await esperar(async () => (await saldo()) === 3, 3000, 'a ficha da recusa');
+  v.igual(await saldo(), 3, 'a recusa também soma uma ficha');
+  v.ok(app.q('escolhas-nao-quero').classList.contains('confirmada'), 'o botão da recusa ganha a marca');
+
+  await app.tocar('escolhas-outro');
+  await esperar(() => (app.q('faixa-confirmar-escolha') || { textContent: '' }).textContent.includes('Entendi: Outro'), 2000, 'o rótulo do Outro');
+  v.ok(true, 'depois de "Outro" o botão vira "Entendi: Outro"');
 });
 
 caso('virada-do-dia', async v => {
@@ -1687,6 +1792,9 @@ caso('gravar-voz', async v => {
     await app.tocar('preciso-0-voz-apagar');
     await esperar(async () => (await rascunho()).cartoes[0].voz === 'padrao', 2000, 'apagar');
     v.ok(true, '"Apagar gravação" volta o cartão à voz do perfil');
+    // G5: a gravação já foi publicada, então fica no aparelho (Restaurar versão precisa dela) e a tela diz isso
+    await esperar(() => /versão publicada/.test(avisoDe(0)), 2000, 'aviso da gravação publicada');
+    v.ok(!!(await app.T.loja.ler('midia', id)), 'G5: gravação publicada não sai do aparelho no Apagar, e o aviso explica');
 
     // 30 s: a gravação para sozinha, fica guardada e a tela sai de "Parar"
     limite30 = null;
@@ -1707,6 +1815,8 @@ caso('gravar-voz', async v => {
     await app.tocar('preciso-0-voz-parar');
     await esperar(async () => /^midia:/.test((await rascunho()).cartoes[0].voz), 3000, 'gravada de novo');
     await app.digitar('preciso-0-texto', 'Me ajuda agora');
+    // a edição entra na fila do perfil: espera o texto novo chegar ao rascunho antes de conferir a voz
+    await esperar(async () => (await rascunho()).cartoes[0].texto === 'Me ajuda agora', 3000, 'o texto novo no rascunho');
     const mudado = (await rascunho()).cartoes[0];
     v.igual([mudado.texto, mudado.voz], ['Me ajuda agora', 'padrao'], 'texto mudado: a gravação antiga sai e o cartão volta à voz do perfil');
     v.ok(/O texto mudou/.test(avisoDe(0)), 'texto mudado: o aviso diz por quê');
@@ -1715,6 +1825,7 @@ caso('gravar-voz', async v => {
 
     // Parar e Descer quase juntos: a gravação fica no cartão que gravou, mesmo que ele tenha mudado de lugar
     const cartao1 = (await rascunho()).cartoes[1];
+    const antiga1 = cartao1.voz.slice(6); // a dos 30 s, nunca publicada
     await app.tocar('preciso-1-voz-gravar');
     await app.achar('preciso-1-voz-parar');
     falar1s();
@@ -1724,6 +1835,16 @@ caso('gravar-voz', async v => {
     v.igual(depois.slice(0, 2).map(c => c.id), [cartao1.id, cartao0.id], 'Descer trocou os dois primeiros cartões');
     v.ok(/^midia:/.test(depois[0].voz), 'Parar e Descer juntos: a gravação nova está no cartão que gravou');
     v.igual(depois[1].voz, 'padrao', 'e o cartão que passou para o lugar dele continua sem gravação');
+    // G5: gravar de novo por cima tira a gravação anterior do aparelho (ninguém mais usa)
+    await esperar(async () => (await app.T.loja.ler('midia', antiga1)) === undefined, 2000, 'a gravação anterior sai');
+    v.ok(true, 'G5: gravar de novo por cima apaga a gravação anterior do aparelho');
+    // G5: Apagar uma gravação que nunca foi publicada tira o áudio do aparelho, sem aviso de versão
+    const nova = depois[0].voz.slice(6);
+    await app.tocar('preciso-0-voz-apagar');
+    await esperar(async () => (await rascunho()).cartoes[0].voz === 'padrao', 2000, 'apagar a nova');
+    await esperar(async () => (await app.T.loja.ler('midia', nova)) === undefined, 2000, 'a gravação nova sai');
+    await dormir(100);
+    v.ok(!/versão publicada/.test(avisoDe(0)), 'G5: Apagar gravação nunca publicada tira o áudio do aparelho, sem aviso de versão');
     v.igual(app.violacoes(), 0, 'sem violação');
   } finally {
     app.w.AudioContext = ctxDeVerdade;
@@ -1731,8 +1852,584 @@ caso('gravar-voz', async v => {
     Object.defineProperty(app.w.HTMLMediaElement.prototype, 'play', playEspiao);
   }
 });
+// Etapa 6, G2: voz gravada em cada palavra da Minha Voz (gravar na casa, a criança ouve no toque e no Falar).
+caso('minha-voz-gravar', async v => {
+  const app = await v.abrirApp();
+  const ids = await app.semear({ pins: { profissional: '2468' }, perfis: [{ apelido: 'Teste A', ligadas: ['voz'] }] });
+  const A = ids['Teste A'];
+  let proc = null;
+  class CtxFalso {
+    constructor() { this.sampleRate = 48000; this.destination = {}; this.state = 'running'; }
+    createMediaStreamSource() { return { connect() {}, disconnect() {} }; }
+    createScriptProcessor() { proc = { connect() {}, disconnect() {}, onaudioprocess: null }; return proc; }
+    close() { return Promise.resolve(); }
+    resume() { return Promise.resolve(); }
+  }
+  const ctxDeVerdade = app.w.AudioContext;
+  app.w.AudioContext = CtxFalso;
+  const pedir = async () => ({ getTracks: () => [{ stop() {} }] });
+  if (app.w.navigator.mediaDevices) Object.defineProperty(app.w.navigator.mediaDevices, 'getUserMedia', { configurable: true, value: pedir });
+  else Object.defineProperty(app.w.navigator, 'mediaDevices', { configurable: true, value: { getUserMedia: pedir } });
+  const playEspiao = Object.getOwnPropertyDescriptor(app.w.HTMLMediaElement.prototype, 'play');
+  Object.defineProperty(app.w.HTMLMediaElement.prototype, 'play', { configurable: true, value: function () {
+    setTimeout(() => this.onended && this.onended(), 5);
+    return Promise.resolve();
+  } });
+  const falou = [];
+  Object.defineProperty(app.w.speechSynthesis, 'speak', { configurable: true, value: u => { falou.push(u.text); setTimeout(() => u.onend && u.onend(), 5); } });
+  const prancha = async () => { await app.T.api.descarregar(); return (await app.T.api.lerPerfil(A)).rascunho.cfg.voz; };
+  const falar1s = () => { for (let i = 0; i < 12; i++) proc.onaudioprocess({ inputBuffer: { getChannelData: () => new Float32Array(4000).fill(0.3) } }); };
+  try {
+    await abrirEditorDe(app, A);
+    await app.tocar('aba-voz');
+    await app.achar('editor-voz');
+    await app.tocar('voz-ed-casa-0');
+    await app.achar('voz-ed-voz-gravar');
+    v.ok(/Falar a palavra ao tocar/.test(app.q('voz-ed-voz-bloco').textContent), 'o campo avisa que o toque na casa só fala com "Falar a palavra ao tocar"');
+    await app.tocar('voz-ed-voz-gravar');
+    await app.achar('voz-ed-voz-parar');
+    falar1s();
+    await app.tocar('voz-ed-voz-parar');
+    await esperar(async () => /^midia:/.test((await prancha()).principal[0].voz), 3000, 'voz gravada na casa');
+    const casa = (await prancha()).principal[0];
+    const m = await app.T.loja.ler('midia', casa.voz.slice(6));
+    v.igual([casa.id, m.tipo, m.dono], ['v-eu', 'wav', A], 'a casa "Eu" ganha a gravação: um WAV do perfil');
+    await app.achar('voz-ed-voz-ouvir');
+
+    // publicado: a criança toca a casa e ouve a gravação; no Falar, a gravada vai primeiro e a outra na voz de sempre
+    await app.tocar('publicar');
+    await app.tocar('publicar-confirmar');
+    await app.achar('publicado-ok');
+    app.T.telas.fecharCamadaAdulto();
+    await app.T.telas.trocarPerfil(A);
+    await app.tocar('abrir-voz');
+    const ouvidas = [];
+    app.T.observarFalas(f => ouvidas.push(f.origem + ':' + f.texto));
+    await app.tocar('voz-casa-v-eu');
+    await esperar(() => ouvidas.includes('adulto:Eu'), 3000, 'o toque na casa');
+    v.ok(true, 'tocar a casa "Eu" toca a gravação do adulto');
+    await app.tocar('voz-casa-v-quero');
+    await dormir(400);
+    ouvidas.length = 0; falou.length = 0;
+    await app.tocar('voz-falar');
+    await esperar(() => ouvidas.length + falou.length >= 2, 6000, 'o Falar');
+    await dormir(200);
+    v.igual(ouvidas[0], 'adulto:Eu', '"Falar": a palavra gravada toca a gravação');
+    v.ok(ouvidas.includes('catalogo:Quero') || falou.includes('Quero'), '"Falar": a palavra sem gravação vai na voz de sempre');
+    app.T.observarFalas(null);
+
+    // texto mudado: a gravação dizia o texto antigo e sai, com aviso
+    await abrirEditorDe(app, A);
+    await app.tocar('aba-voz');
+    await app.tocar('voz-ed-casa-0');
+    await app.digitar('voz-ed-texto', 'Eu mesmo');
+    const mudada = (await prancha()).principal[0];
+    v.igual([mudada.texto, mudada.voz], ['Eu mesmo', 'padrao'], 'texto mudado: a casa volta à voz do perfil');
+    await esperar(() => app.existe('voz-ed-voz-aviso') && /O texto mudou/.test(app.q('voz-ed-voz-aviso').textContent), 2000, 'o aviso');
+    v.ok(true, 'texto mudado: o aviso diz por quê');
+    v.igual(app.violacoes(), 0, 'sem violação');
+  } finally {
+    app.w.AudioContext = ctxDeVerdade;
+    Object.defineProperty(app.w.HTMLMediaElement.prototype, 'play', playEspiao);
+  }
+});
+// Microfone e tocador de mentira para os casos novos de voz: o processador recebe os blocos que o teste empurra
+// (48 kHz) e o play só anota o endereço tocado.
+function microfoneFalso(app) {
+  let proc = null;
+  class CtxFalso {
+    constructor() { this.sampleRate = 48000; this.destination = {}; this.state = 'running'; }
+    createMediaStreamSource() { return { connect() {}, disconnect() {} }; }
+    createScriptProcessor() { proc = { connect() {}, disconnect() {}, onaudioprocess: null }; return proc; }
+    close() { return Promise.resolve(); }
+    resume() { return Promise.resolve(); }
+  }
+  const ctxDeVerdade = app.w.AudioContext;
+  app.w.AudioContext = CtxFalso;
+  const pedir = async () => ({ getTracks: () => [{ stop() {} }] });
+  if (app.w.navigator.mediaDevices) Object.defineProperty(app.w.navigator.mediaDevices, 'getUserMedia', { configurable: true, value: pedir });
+  else Object.defineProperty(app.w.navigator, 'mediaDevices', { configurable: true, value: { getUserMedia: pedir } });
+  const playDeVerdade = Object.getOwnPropertyDescriptor(app.w.HTMLMediaElement.prototype, 'play');
+  const tocados = [];
+  Object.defineProperty(app.w.HTMLMediaElement.prototype, 'play', { configurable: true, value: function () {
+    tocados.push(this.src);
+    setTimeout(() => this.onended && this.onended(), 5);
+    return Promise.resolve();
+  } });
+  return {
+    tocados,
+    falar1s: () => { for (let i = 0; i < 12; i++) proc.onaudioprocess({ inputBuffer: { getChannelData: () => new Float32Array(4000).fill(0.3) } }); },
+    devolver: () => { app.w.AudioContext = ctxDeVerdade; Object.defineProperty(app.w.HTMLMediaElement.prototype, 'play', playDeVerdade); },
+  };
+}
+
+// Etapa 6, G3: reaproveitar uma gravação já feita no mesmo perfil (aponta a mesma mídia, não copia).
+caso('reusar-voz', async v => {
+  const app = await v.abrirApp();
+  const ids = await app.semear({ pins: { profissional: '2468' }, perfis: [{ apelido: 'Teste A', ligadas: ['preciso'] }] });
+  const A = ids['Teste A'];
+  const mic = microfoneFalso(app);
+  const rascunho = async () => { await app.T.api.descarregar(); return (await app.T.api.lerPerfil(A)).rascunho.cfg.preciso; };
+  try {
+    await abrirEditorDe(app, A);
+    await app.tocar('aba-preciso');
+    await app.achar('preciso-0-voz-gravar');
+    await dormir(300);
+    v.ok(!app.existe('preciso-1-voz-reusar'), 'sem gravação no perfil: o botão de reaproveitar não aparece');
+    const texto0 = (await rascunho()).cartoes[0].texto;
+    await app.tocar('preciso-0-voz-gravar');
+    await app.achar('preciso-0-voz-parar');
+    mic.falar1s();
+    await app.tocar('preciso-0-voz-parar');
+    await esperar(async () => /^midia:/.test((await rascunho()).cartoes[0].voz), 3000, 'gravada');
+    const id = (await rascunho()).cartoes[0].voz.slice(6);
+    v.igual((await app.T.loja.ler('midia', id)).texto, texto0, 'a gravação guarda o texto do cartão');
+    await app.achar('preciso-1-voz-reusar');
+    v.ok(!app.existe('preciso-0-voz-reusar'), 'o cartão que já tem a gravação não oferece ela de novo');
+    await app.tocar('preciso-1-voz-reusar');
+    await app.achar('preciso-1-voz-reusar-lista');
+    v.ok(app.q('preciso-1-voz-reusar-lista').textContent.includes(texto0 + ', 1 s'), 'a lista mostra o texto e a duração da gravação');
+    mic.tocados.length = 0;
+    await app.tocar('preciso-1-voz-reusar-' + id + '-ouvir');
+    await esperar(() => mic.tocados.length >= 1, 2000, 'ouvir antes de usar');
+    v.ok(true, 'dá para ouvir a gravação antes de usar');
+    await app.tocar('preciso-1-voz-reusar-' + id + '-usar');
+    await esperar(async () => (await rascunho()).cartoes[1].voz === 'midia:' + id, 2000, 'usar esta');
+    const wavs = (await app.T.loja.listar('midia')).filter(([, m]) => m.tipo === 'wav');
+    v.igual([(await rascunho()).cartoes[0].voz, wavs.length], ['midia:' + id, 1], '"Usar esta": os dois cartões apontam a mesma gravação, só uma no banco');
+    // apagar no cartão 0: o cartão 1 ainda usa, o áudio fica
+    await app.achar('preciso-0-voz-apagar');
+    await app.tocar('preciso-0-voz-apagar');
+    await esperar(async () => (await rascunho()).cartoes[0].voz === 'padrao', 2000, 'apagar no cartão 0');
+    await dormir(300);
+    v.ok(!!(await app.T.loja.ler('midia', id)), 'apagar no cartão 0 não tira o áudio que o cartão 1 usa');
+    mic.tocados.length = 0;
+    await app.achar('preciso-1-voz-ouvir');
+    await app.tocar('preciso-1-voz-ouvir');
+    await esperar(() => mic.tocados.length >= 1, 2000, 'o cartão 1 toca');
+    v.ok(true, 'e o cartão 1 continua tocando');
+    v.igual(app.violacoes(), 0, 'sem violação');
+  } finally {
+    mic.devolver();
+  }
+});
+// Etapa 6, E4: as opções motoras são da criança (Aparência) e valem no Eu Preciso, no Passo a Passo, na Minha Voz e,
+// só o "ignorar toque repetido", no Comunicar. Perfil publicado antes da 2.6.0 (motor na Minha Voz) segue valendo.
+caso('motor', async v => {
+  const app = await v.abrirApp();
+  const ids = await app.semear({ pins: { profissional: '2468' }, perfis: [{ apelido: 'Teste A', ligadas: ['preciso', 'passos', 'voz'], mudar: r => {
+    r.aparencia.motor = { segurarMs: 0, ignorarRepetidoMs: 800, valerAoSoltar: false };
+    r.cfg.passos.permitirPular = true;
+  } }] });
+  const A = ids['Teste A'];
+  await app.recarregar();
+  await app.T.telas.trocarPerfil(A);
+  const falou = espiarVoz(app);
+  const c0 = (await app.T.api.lerPerfil(A)).publicado.cfg.preciso.cartoes[0];
+  // abrir a ferramenta fala o nome dela: conta só a fala do cartão
+  const vezes = texto => falou.filter(x => x === texto).length;
+
+  // Eu Preciso: dois toques rápidos falam uma vez; passado o tempo, o toque vale de novo
+  await app.tocar('abrir-preciso');
+  await app.tocar('preciso-cartao-' + c0.id);
+  await app.tocar('preciso-cartao-' + c0.id);
+  await dormir(200);
+  v.igual(vezes(c0.texto), 1, 'Eu Preciso: o segundo toque em menos de 800 ms não conta');
+  app.T.telas.irPara('painel');
+  await dormir(900);
+  await app.tocar('abrir-preciso');
+  await app.tocar('preciso-cartao-' + c0.id);
+  await esperar(() => vezes(c0.texto) === 2, 2000, 'o toque depois de 800 ms');
+  v.ok(true, 'passado o tempo, o toque vale de novo');
+  app.T.telas.irPara('painel');
+
+  // Passo a Passo: o toque repetido no "Feito" não pula etapa
+  await app.tocar('abrir-passos');
+  await app.tocar('passos-q-maos');
+  await app.tocar('passos-feito');
+  await app.tocar('passos-feito');
+  await dormir(400); // a tela redesenha depois de guardar: ler antes disso mede a corrida, não o toque
+  v.igual(app.q('passos-numero').textContent.trim(), '2 / 5', 'Passo a Passo: dois toques rápidos no "Feito" avançam uma etapa');
+  await dormir(900);
+  await app.tocar('passos-proxima');
+  await app.tocar('passos-proxima');
+  await dormir(400);
+  v.igual(app.q('passos-numero').textContent.trim(), '3 / 5', 'Passo a Passo: dois toques rápidos na seta de avançar pulam uma etapa só');
+  app.T.telas.irPara('painel');
+
+  // Comunicar com "segurar 1,5 s" ligado: o cartão fala na hora (lá só vale o toque repetido)
+  await app.T.api.editarRascunho(A, r => { r.aparencia.motor = { segurarMs: 1500, ignorarRepetidoMs: 800, valerAoSoltar: true }; });
+  await app.T.api.descarregar();
+  await app.T.api.publicar(A);
+  await app.T.telas.trocarPerfil(A);
+  await dormir(900);
+  falou.length = 0;
+  await app.tocar('comunicar');
+  const [pausa, ajuda] = ['pausa', 'ajuda'].map(i => app.q('comunicar-cartao-' + i).textContent.trim());
+  await app.tocar('comunicar-cartao-pausa');
+  await esperar(() => vezes(pausa) === 1, 2000, 'o Comunicar fala na hora');
+  await app.tocar('comunicar-cartao-ajuda');
+  await dormir(200);
+  v.igual([vezes(pausa), vezes(ajuda)], [1, 0], 'Comunicar: fala na hora, sem segurar; o toque repetido em outro cartão não conta');
+  await app.tocar('comunicar');
+
+  // Minha Voz lê o mesmo valor: tocar rápido não vale, segurar 1,5 s e soltar vale
+  await app.tocar('abrir-voz');
+  await app.tocar('voz-casa-v-sim');
+  v.igual(palavrasDaBarra(app), [], 'Minha Voz: tocar rápido não vale com "segurar 1,5 s"');
+  await app.segurar('voz-casa-v-sim', 1600);
+  v.igual(palavrasDaBarra(app), ['Sim'], 'Minha Voz: segurar 1,6 s e soltar vale uma vez');
+  app.T.telas.irPara('painel');
+
+  // perfil publicado antes da 2.6.0: o motor ainda está na Minha Voz e continua valendo
+  const reg = await app.T.loja.ler('perfis', A);
+  delete reg.publicado.aparencia.motor;
+  reg.publicado.cfg.voz.motor = { segurarMs: 0, ignorarRepetidoMs: 800, valerAoSoltar: false };
+  await app.T.loja.gravar('perfis', A, reg);
+  await app.T.api.descarregar();
+  await app.T.telas.trocarPerfil(A);
+  await dormir(900);
+  falou.length = 0;
+  await app.tocar('abrir-preciso');
+  await app.tocar('preciso-cartao-' + c0.id);
+  await app.tocar('preciso-cartao-' + c0.id);
+  await dormir(200);
+  v.igual(vezes(c0.texto), 1, 'perfil antigo: o "ignorar repetido" da Minha Voz vale no Eu Preciso');
+  app.T.telas.irPara('painel');
+
+  // a aba Aparência mostra e grava os três campos (no modo da profissional, sem criança na tela, o Adulto abre a área)
+  await app.recarregar();
+  await app.segurar('adulto', 1700);
+  await app.pin('2468');
+  await app.tocar('editar-' + A);
+  await app.tocar('aba-aparencia');
+  await app.achar('ap-segurar');
+  v.ok(app.existe('ap-repetido') && app.existe('ap-soltar'), 'os três campos estão na aba Aparência');
+  v.ok(!app.existe('voz-ed-segurar'), 'e saíram do editor da Minha Voz');
+  const faixa = app.q('ap-segurar');
+  faixa.value = '500';
+  faixa.dispatchEvent(new (app.w.Event)('input', { bubbles: true }));
+  faixa.dispatchEvent(new (app.w.Event)('change', { bubbles: true }));
+  await esperar(async () => (await app.T.api.lerPerfil(A)).rascunho.aparencia.motor.segurarMs === 500, 3000, 'segurar 500 no rascunho');
+  v.ok(true, 'o campo grava no rascunho');
+  v.igual(app.violacoes(), 0, 'sem violação');
+});
+
+// Etapa 6, G1: tela da família para gravar a voz de um cartão e ajustar volume e velocidade (só o que a profissional liberou).
+// Revisão da 2.6.0: publicar pela tela da profissional também tira da camada da família a gravação de um cartão cujo
+// texto mudou (antes só o arquivo novo tirava), e o áudio dela sai do aparelho; a do cartão que não mudou fica.
+caso('familia-voz-publicar', async v => {
+  const app = await v.abrirApp();
+  const ids = await app.semear({ pins: { profissional: '2468' }, perfis: [{ apelido: 'Teste A', ligadas: ['preciso'], mudar: r => { r.familia.gravarVoz = true; } }] });
+  const A = ids['Teste A'];
+  await app.recarregar();
+  const [c0, c1] = (await app.T.api.lerPerfil(A)).publicado.cfg.preciso.cartoes;
+  const wav = new (app.w.Blob)([new Uint8Array(44 + 32000)], { type: 'audio/wav' });
+  for (const m of ['mfam0', 'mfam1']) await app.T.loja.gravar('midia', m, { id: m, dono: A, tipo: 'wav', blob: wav, origem: 'adulto', licenca: '', identifica: false, criadoEm: Date.now() });
+  await app.T.loja.gravar('estado', A + ':_voz', { cartoes: {
+    ['preciso:' + c0.id]: { texto: c0.texto, voz: 'midia:mfam0' }, ['preciso:' + c1.id]: { texto: c1.texto, voz: 'midia:mfam1' } }, ajuste: {} });
+  await app.T.api.editarRascunho(A, r => { r.cfg.preciso.cartoes[0].texto = c0.texto + ' agora'; });
+  await app.T.api.descarregar();
+  await abrirEditorDe(app, A);
+  await app.tocar('publicar');
+  await app.tocar('publicar-confirmar');
+  await app.achar('publicado-ok');
+  const camada = await app.T.loja.ler('estado', A + ':_voz');
+  v.igual(Object.keys((camada && camada.cartoes) || {}), ['preciso:' + c1.id], 'sai a gravação do cartão de texto mudado; a do outro cartão fica');
+  await esperar(async () => !(await app.T.loja.ler('midia', 'mfam0')), 3000, 'o áudio solto sair do aparelho');
+  v.ok(!!(await app.T.loja.ler('midia', 'mfam1')), 'o áudio que a família ainda usa fica');
+});
+caso('familia-voz', async v => {
+  const app = await v.abrirApp();
+  const ids = await app.semear({ modo: 'familia', pins: { responsavel: '1357' }, perfis: [{ apelido: 'Teste A', ligadas: ['preciso'], mudar: r => {
+    r.cfg.preciso.cartoes[1].voz = 'calado';
+  } }] });
+  const A = ids['Teste A'];
+  await app.recarregar();
+  const mic = microfoneFalso(app);
+  const camada = () => app.T.loja.ler('estado', A + ':_voz');
+  const entrarNaArea = async () => {
+    await app.segurar('adulto', 1700);
+    await app.pin('1357');
+    await app.tocar('faixa-area');
+    await app.pin('1357');
+    await app.achar('area-adulto');
+  };
+  try {
+    // padrão da profissional: ajustar liberado, gravar não
+    await entrarNaArea();
+    await app.tocar('familia-voz-abrir-' + A);
+    await app.achar('familia-voz-ajuste');
+    v.ok(!app.existe('familia-voz-cartoes'), 'sem "gravar a voz" liberado, a tela não mostra os cartões');
+    const faixa = app.q('familia-voz-volume');
+    faixa.value = '0.5';
+    faixa.dispatchEvent(new (app.w.Event)('input', { bubbles: true }));
+    await esperar(async () => { const c = await camada(); return c && c.ajuste && c.ajuste.volume === 0.5; }, 2000, 'o volume da família');
+    await app.tocar('familia-voz-voltar');
+    await app.achar('area-adulto');
+    await esperar(() => app.T.telas.app.perfil && app.T.telas.app.perfil.voz.volume === 0.5, 3000, 'o volume na tela da criança');
+    v.ok(true, 'o volume que a família escolheu vale na tela da criança');
+    const publicado = (await app.T.api.lerPerfil(A)).publicado;
+    v.ok(publicado.voz.volume !== 0.5, 'e o perfil publicado continua com o volume da profissional');
+
+    // a profissional libera gravar
+    await app.T.api.editarRascunho(A, r => { r.familia.gravarVoz = true; });
+    await app.T.api.descarregar();
+    await app.T.api.publicar(A);
+    const [c0, c1] = (await app.T.api.lerPerfil(A)).publicado.cfg.preciso.cartoes;
+    await app.tocar('familia-voz-abrir-' + A);
+    await app.achar('familia-voz-cartoes');
+    v.ok(/só neste aparelho/.test(app.q('familia-voz-so-aqui').textContent), 'a tela avisa que as gravações da família ficam só neste aparelho');
+    v.ok(app.existe('familia-voz-preciso-' + c1.id + '-travado') && !app.existe('familia-voz-preciso-' + c1.id + '-gravar'),
+      'cartão que a profissional deixou sem voz fica travado, com aviso');
+    await app.tocar('familia-voz-preciso-' + c0.id + '-gravar');
+    await app.achar('familia-voz-preciso-' + c0.id + '-parar');
+    mic.falar1s();
+    await app.tocar('familia-voz-preciso-' + c0.id + '-parar');
+    await esperar(async () => { const c = await camada(); return c && c.cartoes['preciso:' + c0.id]; }, 3000, 'a gravação da família');
+    const id = (await camada()).cartoes['preciso:' + c0.id].voz.slice(6);
+    const m = await app.T.loja.ler('midia', id);
+    v.igual([m.tipo, m.dono], ['wav', A], 'a gravação da família é um WAV do perfil');
+    v.igual((await app.T.api.lerPerfil(A)).publicado.cfg.preciso.cartoes[0].voz, 'padrao', 'o perfil publicado não muda: a gravação fica na camada da família');
+    await app.achar('familia-voz-preciso-' + c0.id + '-ouvir');
+
+    // a criança toca o cartão e ouve a gravação da família
+    await app.tocar('familia-voz-voltar');
+    await app.achar('area-adulto');
+    app.T.telas.fecharCamadaAdulto();
+    await app.tocar('abrir-preciso');
+    const ouvidas = [];
+    app.T.observarFalas(f => ouvidas.push(f.origem + ':' + f.texto));
+    await app.tocar('preciso-cartao-' + c0.id);
+    await esperar(() => ouvidas.includes('adulto:' + c0.texto), 3000, 'a criança ouve');
+    v.ok(true, 'a criança toca o cartão e ouve a gravação da família');
+    app.T.observarFalas(null);
+
+    // arquivo novo da profissional com o mesmo cartão: a gravação da família continua
+    const { exportarPerfil } = await import('../../ilha/js/nucleo/pacote.js');
+    const SENHA = 'gato-cachorro-cavalo-ovelha';
+    await app.T.api.editarRascunho(A, r => { r.cfg.tesouro.meta = 6; });
+    await app.T.api.descarregar();
+    await app.T.api.publicar(A);
+    const bytes = new Uint8Array(await (await exportarPerfil(app.T.loja, A, SENHA, { iter: 100000 })).arrayBuffer());
+    await entrarNaArea();
+    await app.tocar('atualizar-perfil');
+    await porArquivo(app, 'atualizar-arquivo', [arquivoIlha(app, bytes, 'Teste A.ilha')]);
+    await app.digitar('atualizar-senha', SENHA);
+    await app.tocar('atualizar-abrir');
+    await esperar(() => app.existe('atualizar-feito') && /atualizado|chegou/.test(app.q('atualizar-feito').textContent), 10000, 'o arquivo novo');
+    v.ok(!!(await app.T.loja.ler('midia', id)) && (await camada()).cartoes['preciso:' + c0.id].voz === 'midia:' + id,
+      'arquivo novo com o mesmo cartão: a gravação da família continua');
+    v.igual(app.T.telas.app.perfil.voz.volume, 0.5, 'e o volume da família também');
+    v.igual(app.violacoes(), 0, 'sem violação');
+  } finally {
+    mic.devolver();
+  }
+});
+// Etapa 6, S5: Como Estou com voz própria por estado e por estratégia (gravar, a criança ouve, apagar volta à de fábrica).
+caso('comoestou-voz', async v => {
+  const app = await v.abrirApp();
+  const ids = await app.semear({ pins: { profissional: '2468' }, perfis: [{ apelido: 'Teste A', ligadas: ['comoestou'] }] });
+  const A = ids['Teste A'];
+  let proc = null;
+  class CtxFalso {
+    constructor() { this.sampleRate = 48000; this.destination = {}; this.state = 'running'; }
+    createMediaStreamSource() { return { connect() {}, disconnect() {} }; }
+    createScriptProcessor() { proc = { connect() {}, disconnect() {}, onaudioprocess: null }; return proc; }
+    close() { return Promise.resolve(); }
+    resume() { return Promise.resolve(); }
+  }
+  const ctxDeVerdade = app.w.AudioContext;
+  app.w.AudioContext = CtxFalso;
+  const pedir = async () => ({ getTracks: () => [{ stop() {} }] });
+  if (app.w.navigator.mediaDevices) Object.defineProperty(app.w.navigator.mediaDevices, 'getUserMedia', { configurable: true, value: pedir });
+  else Object.defineProperty(app.w.navigator, 'mediaDevices', { configurable: true, value: { getUserMedia: pedir } });
+  const falou = espiarVoz(app);
+  const rascunho = async () => { await app.T.api.descarregar(); return (await app.T.api.lerPerfil(A)).rascunho.cfg.comoestou; };
+  const falar1s = () => { for (let i = 0; i < 12; i++) proc.onaudioprocess({ inputBuffer: { getChannelData: () => new Float32Array(4000).fill(0.3) } }); };
+  const gravar = async dataTeste => {
+    await app.tocar(dataTeste + '-gravar');
+    await app.achar(dataTeste + '-parar');
+    falar1s();
+    await app.tocar(dataTeste + '-parar');
+  };
+  try {
+    await abrirEditorDe(app, A);
+    await app.tocar('aba-comoestou');
+    await app.achar('ce-ed-voz-0-gravar');
+    await app.achar('ce-ed-estr-voz-0-gravar');
+    await gravar('ce-ed-voz-0');
+    await esperar(async () => /^midia:/.test((await rascunho()).estados[0].voz), 3000, 'voz do estado gravada');
+    await gravar('ce-ed-estr-voz-0');
+    await esperar(async () => /^midia:/.test((await rascunho()).estrategias[0].voz), 3000, 'voz da estratégia gravada');
+    const c1 = await rascunho();
+    v.igual([c1.estados[0].palavra, c1.estrategias[0].texto], ['Calmo', 'Fazer uma pausa'], 'a gravação ficou no estado e na estratégia que gravaram');
+    v.igual(c1.estados[1].voz, 'padrao', 'e os outros estados seguem com a voz do perfil');
+
+    await app.tocar('publicar');
+    await app.tocar('publicar-confirmar');
+    await app.achar('publicado-ok');
+    app.T.telas.fecharCamadaAdulto();
+    await app.T.telas.trocarPerfil(A);
+    await app.tocar('abrir-comoestou');
+    await app.achar('comoestou-estados');
+    falou.length = 0; falou.origens.length = 0;
+    await app.tocar('comoestou-estado-calmo');
+    await esperar(() => falou.origens.length >= 1, 3000, 'a criança ouve o estado');
+    v.igual([falou[0], falou.origens[0].origem], ['Eu estou calmo.', 'adulto'], 'o estado fala a gravação do adulto');
+    await app.achar('comoestou-estrategias');
+    await app.tocar('comoestou-estrategia-pausa');
+    await esperar(() => falou.origens.length >= 2, 3000, 'a criança ouve a estratégia');
+    v.igual([falou[1], falou.origens[1].origem], ['Fazer uma pausa', 'adulto'], 'a estratégia fala a gravação do adulto');
+
+    // apagar a gravação do estado: volta à gravação de fábrica
+    await abrirEditorDe(app, A);
+    await app.tocar('aba-comoestou');
+    await app.tocar('ce-ed-voz-0-apagar');
+    await esperar(async () => (await rascunho()).estados[0].voz === 'padrao', 2000, 'apagar');
+    await app.tocar('publicar');
+    await app.tocar('publicar-confirmar');
+    await app.achar('publicado-ok');
+    app.T.telas.fecharCamadaAdulto();
+    await app.T.telas.trocarPerfil(A);
+    await app.tocar('abrir-comoestou');
+    await app.achar('comoestou-estados');
+    const antes = falou.origens.length;
+    await app.tocar('comoestou-estado-calmo');
+    await esperar(() => falou.origens.length > antes, 3000, 'a criança ouve de novo');
+    v.igual(falou.origens[antes].origem, 'catalogo', 'sem a gravação do adulto, o estado volta à gravação de fábrica');
+    v.igual(app.violacoes(), 0, 'sem violação');
+  } finally {
+    app.w.AudioContext = ctxDeVerdade;
+    app.T.observarFalas(null);
+  }
+});
 /* ---------- Tarefa 33: falas fixas gravadas ---------- */
 // O robô passa por todas as telas das Etapas 3 e 4 e toca tudo que fala frase de fábrica: nenhuma cai na voz do aparelho.
+// Etapa 6, S1: a chave "Som de toque" agora toca. Conta os sons pelo observador do modo de teste.
+caso('som-de-toque', async v => {
+  const app = await v.abrirApp();
+  const ids = await app.semear({ modo: 'familia', pins: { responsavel: '1357' }, perfis: [{ apelido: 'Teste A', ligadas: ['tesouro'], mudar: r => {
+    r.aparencia.somToque = true; r.voz.volume = 0.9;
+    r.cfg.tesouro.catalogo = [{ id: 'bola', texto: 'Bola', figura: 'arte:estrela', custo: 1, disponivel: true, duracaoMin: 0 }];
+    r.comunicar.cartoesRapidos.find(c => c.id === 'pausa').voz = 'calado';
+  } }] });
+  await app.recarregar();
+  espiarVoz(app);
+  const sons = [];
+  app.T.observarEfeitos(e => sons.push(e));
+  const conta = async (acao, esperado, nome) => { await dormir(200); const antes = sons.length; await acao(); await dormir(200); v.igual(sons.length - antes, esperado, nome); };
+  // Etapa 6, S3: abrir a ferramenta agora fala o nome; o toque que começou uma fala não soa. O botão que não fala é o do catálogo.
+  await conta(() => app.tocar('abrir-tesouro'), 0, 'abrir o Meu Tesouro fala o nome: 0 som de toque');
+  await conta(() => app.tocar('tesouro-escolher'), 1, 'botão que não fala (Escolhi): 1 som de toque');
+  await app.tocar('tesouro-catalogo-voltar');
+  v.igual(JSON.stringify(sons.at(-1)), JSON.stringify({ tipo: 'toque', via: 'elemento' }), 'no computador (volume do elemento funciona) o toque sai por elemento, sem Web Audio');
+  await app.tocar('inicio');
+  await app.tocar('comunicar');
+  await conta(() => app.tocar('comunicar-cartao-pausa'), 1, 'cartão Sem voz: 1 som de toque');
+  await conta(() => app.tocar('comunicar-cartao-ajuda'), 0, 'cartão que fala: 0 som de toque (a fala responde ao toque)');
+  await conta(async () => { const b = await app.achar('comunicar-cartao-pausa'); b.click(); b.click(); }, 1, 'dois toques seguidos (menos de 150 ms): 1 som');
+  await app.tocar('comunicar');
+  await conta(() => app.tocar('adulto'), 0, 'botão Adulto: 0 som');
+  const T = app.T;
+  await T.api.editarRascunho(ids['Teste A'], r => { r.aparencia.somToque = false; });
+  await T.api.descarregar(); await T.api.publicar(ids['Teste A']);
+  await app.recarregar();
+  app.T.observarEfeitos(e => sons.push(e));
+  await conta(() => app.tocar('abrir-tesouro'), 0, 'chave desligada: 0 som');
+  await app.T.api.editarRascunho(ids['Teste A'], r => { r.aparencia.somToque = true; r.voz.volume = 0; });
+  await app.T.api.descarregar(); await app.T.api.publicar(ids['Teste A']);
+  await app.recarregar();
+  app.T.observarEfeitos(e => sons.push(e));
+  await conta(() => app.tocar('abrir-tesouro'), 0, 'volume 0: 0 som');
+  app.T.observarEfeitos(null);
+});
+
+// Etapa 6, S3: as 14 falas que existiam gravadas e nunca tocavam agora tocam, todas pela gravação do catálogo.
+caso('falas-ferramentas', async v => {
+  const app = await v.abrirApp();
+  const NOMES = { tesouro: 'Meu Tesouro', rotina: 'Minha Rotina', preciso: 'Eu Preciso', voz: 'Minha Voz', comoestou: 'Como Estou', tempo: 'Meu Tempo', historias: 'Minhas Histórias', passos: 'Passo a Passo', escolhas: 'Minhas Escolhas' };
+  const ids = await app.semear({ modo: 'familia', pins: { responsavel: '1357' }, perfis: [{ apelido: 'Teste A', ligadas: Object.keys(NOMES), mudar: r => {
+    r.cfg.tesouro.catalogo = [{ id: 'bola', texto: 'Bola', figura: 'arte:estrela', custo: 1, disponivel: true, duracaoMin: 0 }];
+    r.cfg.rotina.vista = 'agoraDepois'; r.cfg.rotina.quemMarca = ['crianca'];
+    r.cfg.tempo.extensao.crianca = false;
+  } }, { apelido: 'Teste B', ligadas: ['tempo', 'tesouro'], mudar: r => { r.cfg.tempo.som = 'desligado'; } }] });
+  await app.recarregar();
+  await app.tocar('quem-' + ids['Teste A']);
+  const falou = espiarVoz(app);
+  const ultima = () => falou.origens.at(-1);
+  // painel e menu falam o nome da ferramenta, pela gravação do catálogo
+  const nomes = [];
+  for (const [id, nome] of Object.entries(NOMES)) {
+    await app.tocar('inicio');
+    const antes = falou.origens.length;
+    await app.tocar('abrir-' + id);
+    await esperar(() => falou.origens.length > antes, 2000, 'nome de ' + id);
+    nomes.push(ultima());
+    v.igual([ultima().texto, ultima().origem], [nome, 'catalogo'], 'painel: ' + id + ' fala o nome');
+  }
+  v.igual(new Set(nomes.map(n => n.texto)).size, 9, 'as 9 ferramentas dão 9 falas distintas');
+  let antes = falou.origens.length;
+  await app.tocar('menu-passos');
+  await esperar(() => falou.origens.length > antes, 2000, 'nome pelo menu');
+  v.igual([ultima().texto, ultima().origem], ['Passo a Passo', 'catalogo'], 'menu lateral: fala o nome');
+  // Meu Tesouro: Quero trocar
+  await app.tocar('menu-tesouro');
+  await app.tocar('tesouro-escolher');
+  await app.tocar('tesouro-item-bola');
+  await app.T.telas.mudar('tesouro', 'darFicha', { faixaId: 'teste' });
+  await app.achar('tesouro-trocar');
+  antes = falou.origens.length;
+  await app.tocar('tesouro-trocar');
+  await esperar(() => falou.origens.length > antes, 2000, 'Quero trocar');
+  v.igual([ultima().texto, ultima().origem], ['Quero trocar.', 'catalogo'], 'Meu Tesouro: Quero trocar. pela gravação');
+  // Minha Rotina: Feito; Mudou. antes de Primeiro:
+  await app.tocar('menu-rotina');
+  await app.achar('rotina-agora');
+  antes = falou.origens.length;
+  await app.tocar('rotina-agora');
+  await esperar(() => falou.origens.length > antes, 2000, 'Primeiro');
+  v.igual(falou.slice(antes), ['Primeiro: acordar.'], 'item que não mudou: só "Primeiro: acordar."');
+  const id0 = (await app.T.api.lerPerfil(ids['Teste A'])).publicado.cfg.rotina.modelos[0].itens[0].id;
+  await app.T.telas.mudar('rotina', 'substituir', { id: id0, item: { texto: 'Brincar', figura: null } });
+  await esperar(() => app.visivel('rotina-agora-mudou'), 2000, 'Mudou');
+  antes = falou.origens.length;
+  await app.tocar('rotina-agora');
+  await esperar(() => falou.length >= antes + 2, 2000, 'Mudou. Primeiro');
+  v.igual(falou.slice(antes), ['Mudou.', 'Primeiro: brincar.'], 'item que mudou: "Mudou." antes de "Primeiro: brincar."');
+  v.igual(falou.origens.slice(antes).map(o => o.origem), ['catalogo', 'catalogo'], 'as duas pela gravação do catálogo');
+  antes = falou.origens.length;
+  await app.tocar('rotina-feito');
+  await esperar(() => falou.origens.length > antes, 2000, 'Feito');
+  v.igual([ultima().texto, ultima().origem], ['Feito.', 'catalogo'], 'botão Feito fala "Feito."');
+  // Meu Tempo: aviso fala, Mais tempo fala, Sem som cala as falas (a legenda fica)
+  await app.tocar('menu-tempo');
+  await app.T.telas.mudar('tempo', 'comecar', { ms: 120000 });
+  await app.achar('tempo-mais');
+  antes = falou.origens.length;
+  await app.tocar('tempo-mais');
+  await esperar(() => falou.origens.length > antes, 2000, 'Mais tempo');
+  v.igual([ultima().texto, ultima().origem], ['Eu quero mais tempo.', 'catalogo'], 'botão Mais tempo fala o pedido');
+  antes = falou.origens.length;
+  app.T.adiantar(59400); await dormir(30); app.T.adiantar(600); await dormir(30);
+  await esperar(() => falou.slice(antes).includes('Falta pouco.'), 2000, 'aviso');
+  v.igual(falou.origens.slice(antes).filter(o => o.texto === 'Falta pouco.').map(o => o.origem), ['catalogo'], 'o aviso fala "Falta pouco." pela gravação');
+  // perfil com "Sem som": só a legenda
+  app.T.telas.irPara('quem');
+  await app.tocar('quem-' + ids['Teste B']);
+  await app.tocar('abrir-tempo');
+  await app.T.telas.mudar('tempo', 'comecar', { ms: 120000 });
+  antes = falou.origens.length;
+  app.T.adiantar(59400); await dormir(30); app.T.adiantar(600); await dormir(30);
+  await esperar(() => app.q('legenda').textContent === 'Falta pouco.', 2000, 'legenda do aviso');
+  v.ok(true, 'Sem som: a legenda "Falta pouco." aparece');
+  app.T.adiantar(59400); await dormir(30); app.T.adiantar(600); await dormir(30);
+  await esperar(() => app.q('legenda').textContent === 'Acabou o tempo.', 2000, 'legenda do fim');
+  v.ok(true, 'Sem som: a legenda "Acabou o tempo." aparece');
+  v.igual(falou.origens.slice(antes).filter(o => o.origem !== 'mudo').map(o => o.texto), [], 'Sem som: nenhuma das duas falas tocou (só a legenda)');
+  v.igual(app.violacoes(), 0, 'sem violação');
+});
+
 caso('falas-fixas', async v => {
   const { frasesDeFabrica, padroesDeFabrica, SEM_GRAVACAO } = await import('../../ferramentas/frases_de_fabrica.mjs');
   const { estrategiasPara } = await import('../../ilha/js/ferramentas/comoestou.js');

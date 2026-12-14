@@ -2,6 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
+import { createHash } from 'node:crypto';
 import { fileURLToPath } from 'node:url';
 import { adaptadorMemoria, criarLoja } from '../ilha/js/nucleo/loja.js';
 import { guardarMidia } from '../ilha/js/nucleo/midia.js';
@@ -66,4 +67,25 @@ test('biblioteca não mostra mídia de outro perfil e não devolve blob', async 
   assert.equal(deA.length, 2);
   assert.deepEqual(deB.map(item => item.id), [comum]);
   assert.ok(deA.every(item => !Object.hasOwn(item, 'blob')));
+});
+
+test('a gravação de voz (wav) não aparece em Minhas imagens da Biblioteca (Etapa 6, G4)', async () => {
+  const loja = criarLoja(adaptadorMemoria());
+  const foto = await guardarMidia(loja, { dono: 'Teste A', tipo: 'webp', blob: new Blob(['F']), origem: 'foto do adulto' });
+  await guardarMidia(loja, { dono: 'Teste A', tipo: 'wav', blob: new Blob(['R']), origem: 'gravação do adulto' });
+  await guardarMidia(loja, { dono: 'aparelho', tipo: 'wav', blob: new Blob(['S']), origem: 'gravação do adulto' });
+  const lista = await imagensDaBiblioteca(loja, 'Teste A');
+  assert.deepEqual(lista.map(item => item.id), [foto]);
+  assert.deepEqual(lista.map(item => item.tipo), ['webp']);
+});
+
+test('o cartão Onde usa o ARASAAC 32872 com o X azul, não o X vermelho do 7764 (Etapa 6, E5)', () => {
+  // o ARASAAC marca lugar com um X vermelho, que a criança lê como "errado"; o 32872 ("onde está?") tem a pessoa
+  // procurando e o X foi pintado de azul aqui (a licença permite adaptar). Rodar o baixar_simbolos.py traz o vermelho
+  // de volta: este teste pega isso pela impressão digital do arquivo.
+  const indice = JSON.parse(readFileSync(join(simbolos, 'indice.json'), 'utf8'));
+  assert.equal(indice.find(item => item.id === 'onde').arasaac, 32872);
+  const digital = createHash('sha256').update(readFileSync(join(simbolos, 'onde.webp'))).digest('hex');
+  assert.equal(digital, '524fd76136006e2b6b2d50e53094bb18dd8b144d57db90a52a6bc1a639464957');
+  assert.match(readFileSync(join(simbolos, 'LICENCA.md'), 'utf8'), /32872.*X.*azul/s);
 });

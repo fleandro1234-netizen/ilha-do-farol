@@ -14,7 +14,7 @@ tchau;Tchau;essencial;6028
 por-favor;Por favor;essencial
 obrigado;Obrigado;essencial
 o-que;O quê;essencial
-onde;Onde;essencial
+onde;Onde;essencial;32872
 quem;Quem;essencial
 gostar;Gostar;essencial
 fazer;Fazer;essencial

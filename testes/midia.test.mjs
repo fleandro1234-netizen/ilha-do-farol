@@ -2,8 +2,9 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { adaptadorMemoria, criarLoja } from '../ilha/js/nucleo/loja.js';
-import { tipoPelosBytes, guardarMidia, lerMidia, referenciasDoPerfil, limparMidiasSemUso } from '../ilha/js/nucleo/midia.js';
-import { criarPerfil, editarRascunho, publicar } from '../ilha/js/nucleo/perfis.js';
+import { tipoPelosBytes, guardarMidia, lerMidia, referenciasDoPerfil, limparMidiasSemUso, apagarMidiaSeSemUso, gravacoesDoPerfil, ordemParaReusar } from '../ilha/js/nucleo/midia.js';
+import { naFila } from '../ilha/js/nucleo/fila.js';
+import { criarPerfil, editarRascunho, publicar, lerPerfil } from '../ilha/js/nucleo/perfis.js';
 import { registrarFerramenta } from '../ilha/js/ferramentas/indice.js';
 import { FERRAMENTA as FALSA } from './ajuda/ferramenta-falsa.mjs';
 
@@ -71,6 +72,108 @@ test('mídia sem uso de nenhum perfil sai; a de outro perfil que usa fica', asyn
   assert.equal(await limparMidiasSemUso(loja), 1);
   assert.ok(await loja.ler('midia', x));
   assert.equal(await loja.ler('midia', solta), undefined);
+});
+
+// Etapa 6, G5: 'Apagar gravação' tira o áudio do aparelho quando ninguém mais usa.
+const wav = () => new Blob([bytes(0x52, 0x49, 0x46, 0x46, 0, 0, 0, 0, 0x57, 0x41, 0x56, 0x45)]);
+const comVoz = (loja, id, n, voz) => editarRascunho(loja, id, r => { r.comunicar.cartoesRapidos[n].voz = voz; });
+
+test('G5: gravação tirada do único cartão sai do aparelho, mesmo chamada sem esperar a edição', async () => {
+  const loja = criarLoja(adaptadorMemoria());
+  const id = await criarPerfil(loja, { apelido: 'Teste A', personagem: 'lume', partida: 'rotinaFichas' });
+  const m = await guardarMidia(loja, { dono: id, tipo: 'wav', blob: wav() });
+  await comVoz(loja, id, 0, 'midia:' + m);
+  comVoz(loja, id, 0, 'padrao'); // sem await: a fila do perfil põe a limpeza depois da edição
+  assert.equal(await apagarMidiaSeSemUso(loja, id, m), 'apagada');
+  assert.equal(await loja.ler('midia', m), undefined);
+});
+
+test('G5: dois cartões com a mesma gravação: só sai quando o segundo também deixa de usar', async () => {
+  const loja = criarLoja(adaptadorMemoria());
+  const id = await criarPerfil(loja, { apelido: 'Teste A', personagem: 'lume', partida: 'rotinaFichas' });
+  const m = await guardarMidia(loja, { dono: id, tipo: 'wav', blob: wav() });
+  await comVoz(loja, id, 0, 'midia:' + m);
+  await comVoz(loja, id, 1, 'midia:' + m);
+  comVoz(loja, id, 0, 'padrao');
+  assert.equal(await apagarMidiaSeSemUso(loja, id, m), 'em-uso');
+  assert.ok(await loja.ler('midia', m), 'o cartão 1 ainda usa');
+  comVoz(loja, id, 1, 'calado');
+  assert.equal(await apagarMidiaSeSemUso(loja, id, m), 'apagada');
+  assert.equal(await loja.ler('midia', m), undefined);
+});
+
+test('G5: gravação publicada fica enquanto o publicado ou uma versão usa', async () => {
+  const loja = criarLoja(adaptadorMemoria());
+  const id = await criarPerfil(loja, { apelido: 'Teste A', personagem: 'lume', partida: 'rotinaFichas' });
+  const m = await guardarMidia(loja, { dono: id, tipo: 'wav', blob: wav() });
+  await comVoz(loja, id, 0, 'midia:' + m);
+  await publicar(loja, id, {});
+  comVoz(loja, id, 0, 'padrao');
+  assert.equal(await apagarMidiaSeSemUso(loja, id, m), 'publicada');
+  assert.ok(await loja.ler('midia', m));
+  await publicar(loja, id, {}); // publicado sem a gravação; a versão 1 ainda usa
+  assert.equal(await apagarMidiaSeSemUso(loja, id, m), 'publicada', 'a versão 1 guarda');
+  assert.ok(await loja.ler('midia', m));
+});
+
+test('G5: só apaga gravação (wav) do próprio perfil', async () => {
+  const loja = criarLoja(adaptadorMemoria());
+  const a = await criarPerfil(loja, { apelido: 'Teste A', personagem: 'lume', partida: 'rotinaFichas' });
+  const b = await criarPerfil(loja, { apelido: 'Teste B', personagem: 'tuca', partida: 'rotinaFichas' });
+  const foto = await guardarMidia(loja, { dono: a, tipo: 'jpeg', blob: blobDe(0xFF, 0xD8, 0xFF) });
+  const deB = await guardarMidia(loja, { dono: b, tipo: 'wav', blob: wav() });
+  assert.equal(await apagarMidiaSeSemUso(loja, a, foto), 'ausente', 'foto não é gravação');
+  assert.ok(await loja.ler('midia', foto));
+  assert.equal(await apagarMidiaSeSemUso(loja, a, deB), 'ausente', 'gravação de outro perfil');
+  assert.ok(await loja.ler('midia', deB));
+  assert.equal(await apagarMidiaSeSemUso(loja, a, 'mNaoExiste'), 'ausente');
+});
+
+test('G5: a limpeza espera a edição que está na frente da fila, mesmo lenta', async () => {
+  const loja = criarLoja(adaptadorMemoria());
+  const id = await criarPerfil(loja, { apelido: 'Teste A', personagem: 'lume', partida: 'rotinaFichas' });
+  const m = await guardarMidia(loja, { dono: id, tipo: 'wav', blob: wav() });
+  await comVoz(loja, id, 0, 'midia:' + m);
+  naFila(loja, 'perfil:' + id, () => new Promise(r => setTimeout(r, 40))); // algo lento do perfil na frente
+  comVoz(loja, id, 0, 'padrao');
+  assert.equal(await apagarMidiaSeSemUso(loja, id, m), 'apagada');
+});
+
+// Etapa 6, G3: reaproveitar uma gravação já feita no mesmo perfil.
+test('G3: a gravação guarda o texto que ela diz, até 40 letras; sem texto, nada', async () => {
+  const loja = criarLoja(adaptadorMemoria());
+  const a = await guardarMidia(loja, { dono: 'p1', tipo: 'wav', blob: wav(), texto: 'Água' });
+  assert.equal((await loja.ler('midia', a)).texto, 'Água');
+  const longa = await guardarMidia(loja, { dono: 'p1', tipo: 'wav', blob: wav(), texto: 'é'.repeat(60) });
+  assert.equal((await loja.ler('midia', longa)).texto, 'é'.repeat(40));
+  const sem = await guardarMidia(loja, { dono: 'p1', tipo: 'wav', blob: wav() });
+  assert.equal('texto' in (await loja.ler('midia', sem)), false);
+});
+
+test('G3: gravações para reaproveitar: só as wav deste perfil que o rascunho usa, mais novas primeiro', async () => {
+  const loja = criarLoja(adaptadorMemoria());
+  const id = await criarPerfil(loja, { apelido: 'Teste A', personagem: 'lume', partida: 'rotinaFichas' });
+  const outro = await criarPerfil(loja, { apelido: 'Teste B', personagem: 'tuca', partida: 'rotinaFichas' });
+  const pcm = n => new Blob([new Uint8Array(44 + n)]);
+  const por = (mid, dono, blob, extra) => loja.gravar('midia', mid, { id: mid, dono, tipo: 'wav', blob, origem: 'gravação do adulto', licenca: '', identifica: false, ...extra });
+  await por('m1', id, pcm(32000), { texto: 'Água', criadoEm: 1000 });
+  await por('m2', id, pcm(64000), { criadoEm: 2000 });
+  await por('m3', id, pcm(32000), { texto: 'Solta', criadoEm: 3000 });
+  await por('m9', outro, pcm(32000), { texto: 'De outro', criadoEm: 4000 });
+  await loja.gravar('midia', 'f1', { id: 'f1', dono: id, tipo: 'jpeg', blob: blobDe(0xFF, 0xD8, 0xFF), criadoEm: 5000 });
+  await editarRascunho(loja, id, r => {
+    r.comunicar.cartoesRapidos[0].voz = 'midia:m1';
+    r.comunicar.cartoesRapidos[1].voz = 'midia:m2';
+    r.comunicar.cartoesRapidos[2].voz = 'midia:m9'; // modelo vindo de outro perfil: não é gravação deste
+    r.comunicar.cartoesRapidos[3].figura = 'midia:f1';
+  });
+  await editarRascunho(loja, outro, r => { r.comunicar.cartoesRapidos[0].voz = 'midia:m9'; });
+  const { rascunho } = await lerPerfil(loja, id);
+  const lista = await gravacoesDoPerfil(loja, id, rascunho);
+  assert.deepEqual(lista.map(g => [g.id, g.texto, g.segundos]), [['m2', '', 2], ['m1', 'Água', 1]]);
+  assert.deepEqual(ordemParaReusar(lista, ' água ').map(g => g.id), ['m1', 'm2'], 'a do mesmo texto primeiro');
+  assert.deepEqual(ordemParaReusar(lista, 'Banheiro').map(g => g.id), ['m2', 'm1'], 'sem texto igual: mais novas primeiro');
+  assert.deepEqual(await gravacoesDoPerfil(loja, id, null), []);
 });
 
 test('espaço cheio: sem-espaco e nada gravado pela metade', async () => {

@@ -4,6 +4,7 @@
 // só a etapa atual de cada sequência.
 import { definirFerramenta } from './base.js';
 import { sanear, novoId } from '../nucleo/sanear.js';
+import { gestoDeToque } from '../nucleo/toque.js';
 import { falaComVoz, vozComTextoNovo, AVISO_TEXTO_MUDOU } from '../nucleo/voz-chave.js';
 
 function sanearVozDaEtapa(v) {
@@ -29,15 +30,16 @@ export const ESQ_SEQUENCIA = {
 };
 export const ESQ_MODELO_SEQUENCIA = ESQ_SEQUENCIA;
 
-// Sequências de fábrica com a arte que já existe (a da Oficina dos Passos da 0.4.2).
+// Sequências de fábrica com a arte que já existe (a da Oficina dos Passos da 0.4.2). Cada figura vai escrita por
+// extenso, com o prefixo da arte: é assim que ferramentas/copiar_arte.mjs acha a figura e a copia para ilha/img.
 const FABRICA = [
-  ['dentes', 'Escovar os dentes', [['Pôr a pasta na escova', 'passo-dentes-1'], ['Escovar', 'passo-dentes-2'], ['Cuspir', 'passo-dentes-3'], ['Enxaguar', 'passo-dentes-4']]],
-  ['maos', 'Lavar as mãos', [['Abrir a torneira', 'passo-maos-1'], ['Molhar as mãos', 'passo-maos-2'], ['Passar sabão', 'passo-maos-3'], ['Esfregar', 'passo-maos-4'], ['Secar', 'passo-maos-5']]],
-  ['vestir', 'Vestir', [['Camiseta', 'passo-vestir-1'], ['Bermuda', 'passo-vestir-2'], ['Meias', 'passo-vestir-3'], ['Tênis', 'passo-vestir-4']]],
+  ['dentes', 'Escovar os dentes', [['Pôr a pasta na escova', 'arte:passo-dentes-1'], ['Escovar', 'arte:passo-dentes-2'], ['Cuspir', 'arte:passo-dentes-3'], ['Enxaguar', 'arte:passo-dentes-4']]],
+  ['maos', 'Lavar as mãos', [['Abrir a torneira', 'arte:passo-maos-1'], ['Molhar as mãos', 'arte:passo-maos-2'], ['Passar sabão', 'arte:passo-maos-3'], ['Esfregar', 'arte:passo-maos-4'], ['Secar', 'arte:passo-maos-5']]],
+  ['vestir', 'Vestir', [['Camiseta', 'arte:passo-vestir-1'], ['Bermuda', 'arte:passo-vestir-2'], ['Meias', 'arte:passo-vestir-3'], ['Tênis', 'arte:passo-vestir-4']]],
 ];
 export function sequenciasDeFabrica() {
   return FABRICA.map(([id, nome, etapas]) => sanear(ESQ_SEQUENCIA, {
-    id: 'q-' + id, nome, etapas: etapas.map(([texto, arte], i) => ({ id: 't-' + id + '-' + (i + 1), texto, figura: 'arte:' + arte })),
+    id: 'q-' + id, nome, etapas: etapas.map(([texto, arte], i) => ({ id: 't-' + id + '-' + (i + 1), texto, figura: arte })),
   }));
 }
 
@@ -186,7 +188,7 @@ export const FERRAMENTA = definirFerramenta({
             campo({ rotulo: 'Texto', tipo: 'texto', valor: etapa.texto, maximo: 80, dataTeste: 'passos-ed-etapa-texto-' + j,
               aoMudar: v => alterarEtapa(j, 'texto', v) }),
             ctx.campos.campoVoz
-              ? ctx.campos.campoVoz({ valor: etapa.voz, dataTeste: 'passos-ed-etapa-voz-' + j,
+              ? ctx.campos.campoVoz({ valor: etapa.voz, dataTeste: 'passos-ed-etapa-voz-' + j, textoDoItem: etapa.texto,
                 aviso: avisoVoz === etapa.id ? AVISO_TEXTO_MUDOU : '', aoMudar: v => mudarVozDaEtapa(etapa.id, v) })
               : campo({ rotulo: 'Voz', tipo: 'opcao', valor: etapa.voz, opcoes: vozOpcoes(etapa.voz), dataTeste: 'passos-ed-etapa-voz-' + j,
                 aoMudar: v => alterarEtapa(j, 'voz', v) }),
@@ -198,7 +200,9 @@ export const FERRAMENTA = definirFerramenta({
               botao('Tirar', () => guardar(() => { sequenciaAberta().etapas.splice(j, 1); }),
                 { dataTeste: 'passos-ed-etapa-tirar-' + j, desligado: atual.etapas.length <= 2 })))),
           botao('Acrescentar etapa', () => guardar(() => { sequenciaAberta().etapas.push(etapaNova()); }),
-            { dataTeste: 'passos-ed-etapa-nova', desligado: atual.etapas.length >= 12 })) : null,
+            { dataTeste: 'passos-ed-etapa-nova', desligado: atual.etapas.length >= 12 }),
+          ctx.blocoImprimir ? ctx.blocoImprimir({ formato: 'sequencia', titulo: () => 'Passo a Passo: ' + (sequenciaAberta() || atual).nome,
+            item: () => sequenciaAberta(), dataTeste: 'imprimir-passos' }) : null) : null,
         el('div', { class: 'linha-botoes' },
           botao('Nova sequência', () => {
             const nova = sequenciaNova();
@@ -220,6 +224,8 @@ export const FERRAMENTA = definirFerramenta({
   tela(ctx) {
     const { el, figura, botao } = ctx.ui;
     const raiz = el('div', { class: 'passos', 'data-teste': 'tela-passos' });
+    // Etapa 6, E4: as opções motoras do perfil valem nos botões de avançar (o toque repetido não pula etapa nem página)
+    const gesto = gestoDeToque(ctx.perfil && ctx.perfil.aparencia && ctx.perfil.aparencia.motor, { agora: ctx.agora });
     let aberta = null, fim = false;
     const falarEtapa = t => { const f = falaComVoz(t.texto, t.voz); if (f) ctx.falar(f); };
     function desenhar() {
@@ -245,11 +251,11 @@ export const FERRAMENTA = definirFerramenta({
         el('h2', {}, s.nome),
         el('div', { class: 'etapa-atual', 'data-teste': 'passos-atual' }, figura(t.figura, t.texto), el('p', { class: 'texto-grande' }, t.texto)),
         el('div', { class: 'navegar-historia' },
-          ctx.cfg.permitirVoltar ? botao('‹', () => ctx.mudar('ir', { id: s.id, etapa: i - 1 }), { dataTeste: 'passos-anterior', desligado: i === 0, ariaLabel: 'Etapa anterior' }) : null,
+          ctx.cfg.permitirVoltar ? botao('‹', () => ctx.mudar('ir', { id: s.id, etapa: i - 1 }), { gesto, dataTeste: 'passos-anterior', desligado: i === 0, ariaLabel: 'Etapa anterior' }) : null,
           el('span', { class: 'numero-pagina', 'data-teste': 'passos-numero' }, (i + 1) + ' / ' + etapas.length),
-          ctx.cfg.permitirPular ? botao('›', () => ctx.mudar('ir', { id: s.id, etapa: i + 1 }), { dataTeste: 'passos-proxima', desligado: i === etapas.length - 1, ariaLabel: 'Próxima etapa' }) : null),
+          ctx.cfg.permitirPular ? botao('›', () => ctx.mudar('ir', { id: s.id, etapa: i + 1 }), { gesto, dataTeste: 'passos-proxima', desligado: i === etapas.length - 1, ariaLabel: 'Próxima etapa' }) : null),
         el('div', { class: 'linha-botoes' },
-          botao('Feito', () => { const ultima = i === etapas.length - 1; ctx.mudar('feito', { id: s.id, de: i }); if (ultima) { fim = true; desenhar(); } }, { dataTeste: 'passos-feito', classe: 'botao-grande' }),
+          botao('Feito', () => { const ultima = i === etapas.length - 1; ctx.mudar('feito', { id: s.id, de: i }); if (ultima) { fim = true; desenhar(); } }, { gesto, dataTeste: 'passos-feito', classe: 'botao-grande' }),
           botao('Ouvir', () => falarEtapa(t), { dataTeste: 'passos-ouvir' }),
           botao('Recomeçar', () => ctx.mudar('recomecar', { id: s.id }), { dataTeste: 'passos-recomecar' }),
           botao('Lista', () => { aberta = null; desenhar(); }, { dataTeste: 'passos-lista-voltar' })),
@@ -259,6 +265,6 @@ export const FERRAMENTA = definirFerramenta({
             figura(x.figura, x.texto), el('span', { class: 'rotulo' }, x.texto))))] : []));
     }
     desenhar();
-    return { raiz, atualizar: desenhar };
+    return { raiz, atualizar: desenhar, desmontar: () => gesto.cancelar() };
   },
 });

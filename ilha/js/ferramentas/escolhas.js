@@ -4,6 +4,7 @@
 // Tesouro: a opção ligada a um item vira o "Escolhi" de lá (quem guarda é o Tesouro).
 import { definirFerramenta } from './base.js';
 import { sanear, novoId } from '../nucleo/sanear.js';
+import { gestoDeToque } from '../nucleo/toque.js';
 
 const ID = /^[A-Za-z0-9_-]{1,40}$/;
 const ESQ_OPCAO = {
@@ -62,6 +63,48 @@ export function alternarOpcao(perfilId, opcaoId) {
 }
 export function esquecerDesligadas(perfilId) { desligadas.delete(perfilId); }
 
+// A escolha atual da criança, por perfil: só na memória (o que ela escolheu nunca é gravado). Serve para o adulto
+// poder confirmar. Escolher OUTRA resposta troca o registro e libera nova confirmação (e nova ficha); tocar de novo na
+// mesma, com o quadro aberto, é a mesma escolha (sair do quadro esquece o registro).
+const escolhaPorPerfil = new Map(); // perfilId -> { quadroId, id, texto, tipo, confirmada, fichaDada }
+export function registrarEscolha(perfilId, { quadroId, id, texto, tipo }) {
+  const e = escolhaPorPerfil.get(perfilId);
+  if (e && e.quadroId === quadroId && e.id === id && e.tipo === tipo) return;
+  escolhaPorPerfil.set(perfilId, { quadroId, id, texto, tipo, confirmada: false, fichaDada: false });
+}
+export function escolhaAtual(perfilId) { const e = escolhaPorPerfil.get(perfilId); return e ? { ...e } : null; }
+// esperado: o registro que o botão mostrava; se a criança escolheu outra coisa depois, o botão velho não confirma
+export function confirmarEscolha(perfilId, esperado = null) {
+  const e = escolhaPorPerfil.get(perfilId);
+  if (!e || (esperado && esperado !== e)) return null;
+  e.confirmada = true;
+  return { ...e };
+}
+export function esquecerEscolha(perfilId) { escolhaPorPerfil.delete(perfilId); }
+// "Entendi" para a recusa e para o Outro: confirmar não é compromisso nem aprovação, é o adulto dizer que viu
+export function rotuloDeConfirmacao(e) {
+  if (e.tipo === 'naoQuero') return 'Entendi: Não quero';
+  if (e.tipo === 'outro') return 'Entendi: Outro';
+  return 'Confirmar: ' + (String(e.texto).trim() || 'opção (só figura)');
+}
+// Uma ficha por escolha confirmada, igual para opção, "Outro" e "Não quero" (a recusa não vale menos). Só se o Meu
+// Tesouro estiver ligado no perfil e se a faixa puder dar ficha. Usa a mesma ação "darFicha" do "+ Ficha" do Tesouro,
+// então o teto de fichas e a quantidade por resposta são os dele. Devolve true se a ficha foi dada.
+export async function darFichaDaConfirmacao(ctx) {
+  const e = escolhaPorPerfil.get(ctx.perfilId);
+  if (!e || !e.confirmada || e.fichaDada) return false;
+  if (ctx.consultarEm('tesouro', 'podeTrocar') === null) return false; // Tesouro desligado: sem estado
+  if (ctx.pode && !ctx.pode('darFicha')) return false;
+  e.fichaDada = true;
+  try {
+    await ctx.mudarEm('tesouro', 'darFicha', { faixaId: ctx.faixaId });
+  } catch (erro) {
+    e.fichaDada = false; // não foi guardada: a próxima confirmação tenta de novo
+    throw erro;
+  }
+  return true;
+}
+
 // opções que a criança vê: as disponíveis no cfg e não desligadas pela faixa
 export function opcoesVisiveis(quadro, perfilId) {
   const fora = desligadasDe(perfilId);
@@ -85,14 +128,34 @@ export const FERRAMENTA = definirFerramenta({
   // faixa do adulto: ligar e desligar na hora as opções do quadro aberto (só na memória)
   controlesAdulto(ctx) {
     const aberta = telasAbertas.get(ctx.perfilId);
-    const q = aberta && (ctx.cfgAdulto.quadros || []).find(x => x.id === aberta.quadroId);
+    const atual = escolhaAtual(ctx.perfilId);
+    const quadroId = aberta ? aberta.quadroId : atual && atual.quadroId;
+    const q = quadroId && (ctx.cfgAdulto.quadros || []).find(x => x.id === quadroId);
     if (!q) return [];
     const fora = desligadasDe(ctx.perfilId);
-    return q.opcoes.filter(o => opcaoValida(o) && o.disponivel).map(o => ({
+    const confirmar = [];
+    // a opção que o adulto desligou saiu da tela da criança: não há o que confirmar
+    if (atual && atual.quadroId === q.id && !(atual.tipo === 'opcao' && fora.has(atual.id))) {
+      const registro = escolhaPorPerfil.get(ctx.perfilId);
+      confirmar.push({
+        id: 'confirmar-escolha', rotulo: rotuloDeConfirmacao(atual), acesso: 'editarOpcoes',
+        fazer: async () => {
+          if (!confirmarEscolha(ctx.perfilId, registro)) { if (ctx.atualizarFaixa) ctx.atualizarFaixa(); return; }
+          // a ficha que não deu para guardar não tira o acolhimento: a criança ouve e vê; o erro sobe depois
+          let erro = null;
+          try { await darFichaDaConfirmacao(ctx); } catch (e) { erro = e; }
+          const t = telasAbertas.get(ctx.perfilId);
+          if (t && t.confirmar) t.confirmar();
+          if (ctx.atualizarFaixa) ctx.atualizarFaixa();
+          if (erro) throw erro;
+        },
+      });
+    }
+    return confirmar.concat(q.opcoes.filter(o => opcaoValida(o) && o.disponivel).map(o => ({
       id: 'opcao-' + o.id, rotulo: (fora.has(o.id) ? 'Ligar: ' : 'Desligar: ') + (o.texto.trim() || 'opção ' + (q.opcoes.indexOf(o) + 1) + ' (só figura)'),
       acesso: 'editarOpcoes',
       fazer: () => { alternarOpcao(ctx.perfilId, o.id); if (ctx.atualizarFaixa) ctx.atualizarFaixa(); },
-    }));
+    })));
   },
   editor(ctx) {
     const { el, botao } = ctx.ui;
@@ -171,7 +234,9 @@ export const FERRAMENTA = definirFerramenta({
             botao('Tirar', () => guardar(() => { quadroAberto().opcoes.splice(j, 1); }),
               { dataTeste: 'esc-ed-opcao-tirar-' + j, desligado: atual.opcoes.length <= 2 }))),
           botao('Acrescentar opção', () => guardar(() => { quadroAberto().opcoes.push(opcaoNova()); }),
-            { dataTeste: 'esc-ed-opcao-nova', desligado: atual.opcoes.length >= 6 })) : null,
+            { dataTeste: 'esc-ed-opcao-nova', desligado: atual.opcoes.length >= 6 }),
+          ctx.blocoImprimir ? ctx.blocoImprimir({ formato: 'quadro', titulo: () => 'Minhas Escolhas: ' + (quadroAberto() || atual).titulo,
+            item: () => quadroAberto(), dataTeste: 'imprimir-escolhas' }) : null) : null,
         el('div', { class: 'linha-botoes' },
           botao('Novo quadro', () => {
             const novo = quadroNovo();
@@ -195,7 +260,7 @@ export const FERRAMENTA = definirFerramenta({
     const raiz = el('div', { class: 'escolhas', 'data-teste': 'tela-escolhas' });
     let aberto = null, escolhida = null;
     const marcarAberto = () => {
-      if (aberto) telasAbertas.set(ctx.perfilId, { quadroId: aberto, redesenhar: desenhar });
+      if (aberto) telasAbertas.set(ctx.perfilId, { quadroId: aberto, redesenhar: desenhar, confirmar });
       else telasAbertas.delete(ctx.perfilId);
       if (ctx.atualizarFaixa) ctx.atualizarFaixa();
     };
@@ -203,16 +268,40 @@ export const FERRAMENTA = definirFerramenta({
       if (texto) ctx.falar({ texto, quem: 'lume' });
       if (cartao) ctx.cartaoGrande(cartao);
     };
+    const respostas = {
+      outro: { frase: FRASE_OUTRO, cartao: { id: 'outro', texto: 'Outra coisa', figura: null, tipo: 'outro' } },
+      naoQuero: { frase: FRASE_NAO_QUERO, cartao: { id: 'naoQuero', texto: 'Não quero', figura: 'arte:carta-naoobrigado', tipo: 'recusa' } },
+    };
+    // o adulto confirmou: acolhe repetindo o que a criança já ouviu e mostrando o cartão grande de novo (sem som novo)
+    const confirmar = () => {
+      const e = escolhaAtual(ctx.perfilId);
+      if (!e || !e.confirmada) return;
+      const q = quadrosNaLista(ctx.cfg).find(x => x.id === e.quadroId);
+      const o = q && q.opcoes.find(x => x.id === e.id);
+      if (e.tipo === 'opcao' && o) dizer(fraseDaEscolha(o.texto), { id: o.id, texto: o.texto, figura: o.figura, tipo: 'outro' });
+      else if (respostas[e.id]) dizer(respostas[e.id].frase, respostas[e.id].cartao);
+      desenhar();
+    };
+    const registrar = (id, texto, tipo) => {
+      registrarEscolha(ctx.perfilId, { quadroId: aberto, id, texto, tipo });
+      if (ctx.atualizarFaixa) ctx.atualizarFaixa();
+    };
+    const vistaPeloAdulto = id => { const e = escolhaAtual(ctx.perfilId); return !!(e && e.confirmada && e.id === id); };
     const escolher = o => {
       escolhida = o.id;
+      registrar(o.id, o.texto, 'opcao');
       dizer(fraseDaEscolha(o.texto), { id: o.id, texto: o.texto, figura: o.figura, tipo: 'outro' });
       // a única ligação: o item do catálogo vira o "Escolhi" do Meu Tesouro (o Tesouro confere se o item existe)
       // uma troca que espera o adulto no Tesouro não é cancelada por aqui
       if (o.itemTesouro) Promise.resolve(ctx.mudarEm('tesouro', 'escolher', { item: o.itemTesouro, semCancelarTroca: true })).catch(() => {});
       desenhar();
     };
-    const cartaoDe = (dataTeste, ref, texto, aoTocar, marcado) => el('button', {
-      type: 'button', class: ['cartao-comunicar', marcado && 'escolhida'], 'data-teste': dataTeste, 'aria-pressed': String(!!marcado), onclick: aoTocar,
+    // Etapa 6, E4: as opções motoras do perfil valem aqui (um gesto por tela: o toque repetido vale entre os cartões)
+    const gesto = gestoDeToque(ctx.perfil && ctx.perfil.aparencia && ctx.perfil.aparencia.motor, { agora: ctx.agora });
+    // "confirmada": borda de quem foi visto pelo adulto; sem sinal de certo e sem cor de acerto
+    const cartaoDe = (dataTeste, ref, texto, aoTocar, marcado, confirmada) => el('button', {
+      type: 'button', class: ['cartao-comunicar', marcado && 'escolhida', confirmada && 'confirmada'], 'data-teste': dataTeste, 'aria-pressed': String(!!marcado),
+      'aria-label': confirmada ? texto + ', visto pelo adulto' : undefined, ...gesto.props(aoTocar),
     }, ref ? figura(ref, texto) : null, el('span', { class: 'rotulo' }, texto));
     function desenhar() {
       const lista = quadrosNaLista(ctx.cfg);
@@ -220,21 +309,24 @@ export const FERRAMENTA = definirFerramenta({
       if (!q) {
         if (aberto) { aberto = null; marcarAberto(); }
         escolhida = null;
+        esquecerEscolha(ctx.perfilId);
         raiz.replaceChildren(el('div', { class: 'grade-cartoes', 'data-teste': 'escolhas-quadros' },
           lista.map(x => cartaoDe('escolhas-quadro-' + x.id, (x.opcoes.find(opcaoValida) || {}).figura, x.titulo || 'Escolher',
-            () => { aberto = x.id; escolhida = null; marcarAberto(); desenhar(); }))));
+            () => { aberto = x.id; escolhida = null; esquecerEscolha(ctx.perfilId); marcarAberto(); desenhar(); }))));
         return;
       }
       raiz.replaceChildren(
         el('h2', {}, q.titulo),
         el('div', { class: [q.arranjo === 'linha' ? 'fila-escolhas' : 'grade-cartoes', 'opcoes-escolhas'], 'data-teste': 'escolhas-opcoes' },
-          opcoesVisiveis(q, ctx.perfilId).map(o => cartaoDe('escolhas-opcao-' + o.id, o.figura, o.texto, () => escolher(o), escolhida === o.id))),
+          opcoesVisiveis(q, ctx.perfilId).map(o => cartaoDe('escolhas-opcao-' + o.id, o.figura, o.texto, () => escolher(o), escolhida === o.id, vistaPeloAdulto(o.id)))),
         el('div', { class: 'linha-botoes' },
-          q.outro ? botao('Outro', () => { escolhida = 'outro'; dizer(FRASE_OUTRO, { id: 'outro', texto: 'Outra coisa', figura: null, tipo: 'outro' }); desenhar(); }, { dataTeste: 'escolhas-outro' }) : null,
-          q.naoQuero ? botao('Não quero', () => { escolhida = 'naoQuero'; dizer(FRASE_NAO_QUERO, { id: 'naoQuero', texto: 'Não quero', figura: 'arte:carta-naoobrigado', tipo: 'recusa' }); desenhar(); }, { dataTeste: 'escolhas-nao-quero' }) : null,
-          botao('Quadros', () => { aberto = null; escolhida = null; marcarAberto(); desenhar(); }, { dataTeste: 'escolhas-voltar' })));
+          q.outro ? botao('Outro', () => { escolhida = 'outro'; registrar('outro', 'Outra coisa', 'outro'); dizer(respostas.outro.frase, respostas.outro.cartao); desenhar(); },
+            { gesto, dataTeste: 'escolhas-outro', classe: vistaPeloAdulto('outro') ? 'botao-p confirmada' : 'botao-p', ariaLabel: vistaPeloAdulto('outro') ? 'Outro, visto pelo adulto' : undefined }) : null,
+          q.naoQuero ? botao('Não quero', () => { escolhida = 'naoQuero'; registrar('naoQuero', 'Não quero', 'naoQuero'); dizer(respostas.naoQuero.frase, respostas.naoQuero.cartao); desenhar(); },
+            { gesto, dataTeste: 'escolhas-nao-quero', classe: vistaPeloAdulto('naoQuero') ? 'botao-p confirmada' : 'botao-p', ariaLabel: vistaPeloAdulto('naoQuero') ? 'Não quero, visto pelo adulto' : undefined }) : null,
+          botao('Quadros', () => { aberto = null; escolhida = null; esquecerEscolha(ctx.perfilId); marcarAberto(); desenhar(); }, { dataTeste: 'escolhas-voltar' })));
     }
     desenhar();
-    return { raiz, atualizar: desenhar, desmontar: () => { telasAbertas.delete(ctx.perfilId); } };
+    return { raiz, atualizar: desenhar, desmontar: () => { gesto.cancelar(); telasAbertas.delete(ctx.perfilId); esquecerEscolha(ctx.perfilId); } };
   },
 });

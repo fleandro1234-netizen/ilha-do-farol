@@ -58,6 +58,8 @@ export function editorDeCartoes({ cartoes, minimo = 0, maximo = 8, figuras = FIG
         campoFigura({ valor: item.figura, opcoes: figuras, dataTeste: dataTeste + '-' + i + '-figura', escolherFigura, aoMudar: v => mudar('figura', v) }),
         campoVoz
           ? campoVoz({ valor: item.voz, dataTeste: dataTeste + '-' + i + '-voz', aviso: avisoVoz === item.id ? AVISO_TEXTO_MUDOU : '',
+            // digitar o texto não desenha o campo de novo: o nome da gravação sai do cartão como está agora
+            textoDoItem: () => { const n = posicao(); return n >= 0 ? lista[n].texto : item.texto; },
             aoMudar: v => { mudar('voz', v); desenhar(); } })
           : campo({ rotulo: 'Voz', tipo: 'opcao', valor: item.voz, dataTeste: dataTeste + '-' + i + '-voz', opcoes: [['padrao', 'Fala'], ['calado', 'Calado']], aoMudar: v => mudar('voz', v) }),
         el('div', { class: 'linha-botoes' },

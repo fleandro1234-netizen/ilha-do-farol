@@ -47,14 +47,15 @@ export function cabe({ linhas, colunas }, { largura, altura }, minimoPx, vao = V
 }
 
 // Opções motoras: segurar um tempo para valer, ignorar o toque repetido e valer ao soltar. O toque vale uma vez só.
-export function criarToque({ segurarMs = 0, ignorarRepetidoMs = 0, valerAoSoltar = false } = {}) {
+// memoria guarda o instante do último toque que valeu; dois toques que a dividem ignoram o repetido entre si
+// (Etapa 6, E4: o cartão que pede só "ignorar repetido" e os outros cartões da mesma tela).
+export function criarToque({ segurarMs = 0, ignorarRepetidoMs = 0, valerAoSoltar = false } = {}, memoria = { ultimo: -Infinity }) {
   let inicio = null;
   let valeu = false;
-  let ultimo = -Infinity;
   const contar = t => {
     valeu = true;
-    if (t - ultimo < ignorarRepetidoMs) return false;
-    ultimo = t;
+    if (t - memoria.ultimo < ignorarRepetidoMs) return false;
+    memoria.ultimo = t;
     return true;
   };
   return {
@@ -97,7 +98,8 @@ export function toqueVale(eventos, motor) {
 // Mensagem montada: listas novas a cada passo, só na memória.
 export function juntar(mensagem, cartao) {
   if (mensagem.length >= LIMITE_MENSAGEM) return mensagem.slice();
-  return [...mensagem, { id: cartao.id, texto: cartao.texto, figura: cartao.figura }];
+  // a voz vai junto (Etapa 6, G2): o Falar usa a gravação do adulto e deixa "Sem voz" de fora
+  return [...mensagem, { id: cartao.id, texto: cartao.texto, figura: cartao.figura, voz: cartao.voz }];
 }
 export function apagarUltima(mensagem) { return mensagem.slice(0, -1); }
 export function limpar() { return []; }

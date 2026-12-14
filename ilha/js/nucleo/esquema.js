@@ -2,6 +2,7 @@
 import { sanear, padraoDe } from './sanear.js';
 import { ESQ_CARTAO, CARTOES, PAINEL_RAPIDO_PADRAO, TIPOS_DE_CARTAO, cartao } from './cartao.js';
 import { IDS, ferramenta, idsRegistrados } from '../ferramentas/indice.js';
+import { ESQ_MOTOR } from './toque.js';
 
 export { TIPOS_DE_CARTAO, cartao, CARTOES };
 
@@ -37,6 +38,8 @@ const ESQ_PARTES = {
       menosMovimento: { t: 'opcao', v: ['aparelho', 'sim', 'nao'], p: 'aparelho' },
       somToque: { t: 'bool', p: false },
       cartaoGrandeMs: { t: 'int', min: 0, max: 5000, p: 3000 },
+      // Etapa 6, E4: as opções motoras são da criança (valem nas ferramentas dela); antes ficavam na Minha Voz
+      motor: ESQ_MOTOR,
     },
   },
   voz: {
@@ -84,8 +87,16 @@ function sanearCfg(cfg, conhecidas) {
   return saida;
 }
 
+// Perfil de antes da Etapa 6 traz as opções motoras na Minha Voz (cfg.voz.motor): elas passam para a Aparência, sem perda.
+function migrarMotor(f) {
+  const a = f.aparencia && typeof f.aparencia === 'object' ? f.aparencia : null;
+  if (a && a.motor && typeof a.motor === 'object') return f;
+  const v = f.cfg && typeof f.cfg === 'object' && f.cfg.voz && typeof f.cfg.voz === 'object' ? f.cfg.voz.motor : null;
+  return v && typeof v === 'object' ? { ...f, aparencia: { ...(a || {}), motor: v } } : f;
+}
+
 export function sanearPerfil(p) {
-  const fonte = p && typeof p === 'object' ? p : {};
+  const fonte = migrarMotor(p && typeof p === 'object' ? p : {});
   const conhecidas = idsRegistrados();
   const base = sanear(ESQ_PERFIL, fonte);
   return {

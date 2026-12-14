@@ -94,9 +94,12 @@ export function botaoGrande({ rotulo, figura: ref = null, dataTeste, aoTocar, cl
   }, ref ? figura(ref, rotulo) : null, el('span', { class: 'rotulo' }, rotulo));
 }
 
-export function botao(rotulo, aoTocar, { classe = 'botao-p', dataTeste, tipo = 'button', desligado = false, ariaLabel } = {}) {
-  return el('button', { type: tipo, class: classe, 'data-teste': dataTeste, disabled: desligado, 'aria-label': ariaLabel,
-    onclick: e => { if (tipo === 'button') e.preventDefault(); if (aoTocar) aoTocar(e); } }, rotulo);
+// gesto (Etapa 6, E4): o gestoDeToque da tela da criança; com as opções motoras ligadas, o botão vale por ele
+export function botao(rotulo, aoTocar, { classe = 'botao-p', dataTeste, tipo = 'button', desligado = false, ariaLabel, gesto = null } = {}) {
+  const valer = e => { if (aoTocar) aoTocar(e); };
+  const eventos = gesto && gesto.ligado ? gesto.props(valer)
+    : { onclick: e => { if (tipo === 'button') e.preventDefault(); valer(e); } };
+  return el('button', { type: tipo, class: classe, 'data-teste': dataTeste, disabled: desligado, 'aria-label': ariaLabel, ...eventos }, rotulo);
 }
 
 // Controle que só vale segurado: um anel se completa enquanto o dedo está em cima; soltar antes não faz nada.
