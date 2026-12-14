@@ -1,6 +1,7 @@
 // Tocador de voz (portado da 0.4.2, app.js 307 a 446): gravação do catálogo quando existe, voz do aparelho em
 // português do Brasil quando não existe, e a legenda sempre. Um elemento de áudio só, liberado no primeiro toque
-// (o iPad só toca som depois de um toque); volume por ganho do Web Audio (o iPad ignora o volume do elemento);
+// (o iPad só toca som depois de um toque); volume por ganho do Web Audio só no iPad (que ignora o volume do
+// elemento); no Android e no computador o volume é o do próprio elemento, sem Web Audio no caminho da voz;
 // velocidade sem mudar o tom; cada fala buscada inteira e tocada da memória (o Safari pede áudio aos pedaços e
 // não aceita o arquivo inteiro vindo do service worker).
 import { audioDaFala, ID_GRAVACAO } from './voz-chave.js';
@@ -72,8 +73,15 @@ export function prepararVoz() {
   }
 }
 
+// Onde o volume do elemento funciona (Android, computador), a voz não passa pelo Web Audio: o Chrome do Android
+// pode suspender o contexto (ligação, outro app, Bluetooth) e a fala tocaria muda, sem cair na voz do aparelho
+// (o mesmo conserto do jogo 0.4.4). O ganho do Web Audio fica só para o iPad, onde o volume do elemento lê sempre 1.
+const SO_ELEMENTOS = (() => {
+  try { const a = document.createElement('audio'); a.volume = 0.5; return Math.abs(a.volume - 0.5) < 0.01; } catch (e) { return false; }
+})();
+
 function ligarGanho() {
-  if (voz.ganho || !voz.el || !ctxSom || ctxSom.state !== 'running') return;
+  if (SO_ELEMENTOS || voz.ganho || !voz.el || !ctxSom || ctxSom.state !== 'running') return;
   try { voz.ganho = ctxSom.createGain(); ctxSom.createMediaElementSource(voz.el).connect(voz.ganho).connect(ctxSom.destination); } catch (e) { voz.ganho = null; }
 }
 
@@ -215,6 +223,8 @@ export function somSuave({ volume = 0.5 } = {}) {
     const C = globalThis.AudioContext || globalThis.webkitAudioContext;
     if (!C) return false;
     ctxSom = ctxSom || new C();
+    // o fim do Meu Tempo chega pelo relógio, sem toque: se o aparelho parou o contexto, tenta religar antes
+    if (ctxSom.state !== 'running') ctxSom.resume().catch(() => {});
     const t0 = ctxSom.currentTime + 0.02;
     const o = ctxSom.createOscillator(), g = ctxSom.createGain();
     o.type = 'sine'; o.frequency.value = 523.25;

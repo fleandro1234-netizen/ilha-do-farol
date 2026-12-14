@@ -63,7 +63,7 @@ svg{display:block}
 .faixa-previa{grid-area:previa;display:flex;align-items:center;justify-content:center;gap:12px;padding:6px 12px;background:var(--teal);color:#fff;font-weight:600;font-size:.9rem}
 .faixa-previa .botao-p{min-height:36px;background:#fff}
 .area{grid-area:area;position:relative;min-height:0;overflow:hidden;background:linear-gradient(180deg,var(--ceu-baixo) 0%,#F7FBFC 100%)}
-.camada-base{position:absolute;inset:0;overflow:auto;padding:calc(18px * var(--escala-espaco))}
+.camada-base{--pad-camada:calc(18px * var(--escala-espaco));position:absolute;inset:0;overflow:auto;padding:var(--pad-camada)}
 .camada-base > section{min-height:100%}
 .fundo-ilha .area{background:url(img/fundo.webp) center bottom/cover no-repeat}
 /* barra de baixo: a areia da praia, com o Comunicar sempre no mesmo lugar */
@@ -88,7 +88,7 @@ svg{display:block}
 .pilula:active{transform:scale(.98)}
 @media (min-width:900px) and (min-aspect-ratio:1/1){
   .moldura.com-menu{grid-template-columns:clamp(210px,22vw,260px) minmax(0,1fr);grid-template-areas:"menu topo" "menu previa" "menu aviso" "menu area" "menu faixa" "menu baixo"}
-  .com-menu .menu-lateral{grid-area:menu;display:flex;flex-direction:column;gap:10px;min-height:0;overflow:auto;padding:calc(12px + env(safe-area-inset-top,0px)) 12px 12px calc(12px + env(safe-area-inset-left,0px));background:var(--superficie);border-right:2px solid var(--cartao-borda)}
+  .com-menu .menu-lateral{grid-area:menu;display:flex;flex-direction:column;gap:10px;min-height:0;overflow:auto;padding:calc(12px + env(safe-area-inset-top,0px)) 12px calc(12px + env(safe-area-inset-bottom,0px)) calc(12px + env(safe-area-inset-left,0px));background:var(--superficie);border-right:2px solid var(--cartao-borda)}
 }
 /* a cena da ilha com o farol, à direita do título, quando cabe */
 @media (min-width:760px){
@@ -108,7 +108,7 @@ img.figura{object-fit:contain;user-select:none;-webkit-user-drag:none}
 .reserva-letra{font-size:1.6em;line-height:1}
 
 /* ---------- Painel inicial e botões da criança ---------- */
-.painel-inicial{display:grid;align-content:start}
+.painel-inicial{display:grid;grid-template-columns:minmax(0,1fr);align-content:start}
 .pergunta{margin:2px 0 calc(16px * var(--escala-espaco));text-align:center;font-size:1.35em;font-weight:700}
 .grade-painel{display:grid;grid-template-columns:repeat(auto-fill,minmax(calc(160px * var(--escala-botao)),1fr));gap:calc(18px * var(--escala-espaco));width:100%;max-width:980px;margin:0 auto}
 /* cartão branco de canto redondo, com sombra leve */
@@ -236,6 +236,25 @@ textarea{font:inherit;border-radius:10px;border:1px solid var(--linha);padding:8
   .botao-painel .figura,.botao-painel .figura.reserva{width:calc(104px * var(--escala-botao));height:calc(104px * var(--escala-botao));padding:calc(16px * var(--escala-botao))}
   .grade-cartoes{grid-template-columns:repeat(2,minmax(0,1fr))}
 }
+/* tablet deitado baixo (no Chrome do Android as barras do navegador e a de gestos tiram cerca de 150 px dos 800):
+   barras de cima e de baixo mais baixas, figuras grandes e menu menores, para os botões da criança caberem sem rolar.
+   Vale para toda tela deitada de até 760 px de altura (também o iPad mini deitado e o iPad no Safari com as barras);
+   o iPad deitado instalado (820 de altura) não muda. */
+@media (min-aspect-ratio:1/1) and (max-height:760px){
+  .barra-baixo{padding-top:6px;padding-bottom:calc(6px + env(safe-area-inset-bottom,0px))}
+  .btn-comunicar{min-height:calc(64px * var(--escala-botao))}
+  .btn-comunicar .figura{width:40px;height:40px}
+  .menu-lista{gap:6px}
+  .menu-logo .figura{height:40px}
+  .pilula{min-height:46px;padding-top:4px;padding-bottom:4px}
+  .pilula .figura{width:34px;height:34px}
+}
+@media (min-width:760px) and (min-aspect-ratio:1/1) and (max-height:760px){
+  .barra-topo{min-height:calc(78px + env(safe-area-inset-top,0px));padding-bottom:14px}
+  .barra-topo .titulo{font-size:1.55em}
+  .barra-topo::before{width:163px;height:40px}
+  .barra-topo::after{right:186px;bottom:28px;width:27px;height:48px}
+}
 /* celular deitado: a barra de cima fica baixa para sobrar área */
 @media (max-height:500px){
   .barra-topo{min-height:calc(60px + env(safe-area-inset-top,0px));padding-bottom:12px}
@@ -332,7 +351,7 @@ textarea{font:inherit;border-radius:10px;border:1px solid var(--linha);padding:8
 .tesouro-saldo{margin:0;padding:6px 20px;border-radius:999px;border:2px solid var(--pilula);background:var(--cor);font-size:1.45em;font-weight:700;font-variant-numeric:tabular-nums}
 .tesouro .botoes-tempo .botao-grande{min-width:240px;border-radius:999px;border:3px solid var(--cor-forte);background:var(--pilula);font-size:1.2em;font-weight:700}
 .tesouro .tempo-recado{padding:10px 20px;border-radius:18px;border:2px solid var(--pilula);background:var(--cor)}
-.tesouro-catalogo{position:absolute;inset:calc(-18px * var(--escala-espaco));z-index:3;overflow:auto;padding:calc(18px * var(--escala-espaco));background:var(--ceu-baixo);display:grid;align-content:start;justify-items:center;gap:calc(16px * var(--escala-espaco))}
+.tesouro-catalogo{position:absolute;inset:calc(-1 * var(--pad-camada,18px));z-index:3;overflow:auto;padding:var(--pad-camada,18px);background:var(--ceu-baixo);display:grid;align-content:start;justify-items:center;gap:calc(16px * var(--escala-espaco))}
 .tesouro-catalogo .grade-cartoes{width:100%}
 .tesouro-catalogo .cartao-comunicar{position:relative}
 .tesouro-catalogo .cartao-comunicar.escolhido{border:4px solid var(--cor-forte);background:var(--cor)}
@@ -415,7 +434,7 @@ textarea{font:inherit;border-radius:10px;border:1px solid var(--linha);padding:8
 @media (max-width:600px){.preciso > .grade-cartoes{padding:10px;border-radius:22px;grid-template-columns:repeat(2,minmax(0,1fr))}.preciso .cartao-comunicar{font-size:1.1em}.preciso .cartao-comunicar .figura{width:calc(76px * var(--escala-botao));height:calc(76px * var(--escala-botao))}}
 
 /* ---------- Minha Voz ---------- */
-.voz{--voz-figura:56px;--voz-vao:6px;display:grid;grid-template-rows:auto auto minmax(0,1fr);align-content:start;gap:var(--voz-vao);min-height:100%}
+.voz{--voz-figura:56px;--voz-vao:6px;display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:auto auto minmax(0,1fr);align-content:start;gap:var(--voz-vao);min-height:100%}
 .voz.simbolo-P{--voz-figura:42px}.voz.simbolo-M{--voz-figura:56px}.voz.simbolo-G{--voz-figura:72px}
 .voz.espaco-P{--voz-vao:4px}.voz.espaco-M{--voz-vao:6px}.voz.espaco-G{--voz-vao:10px}
 .voz-mensagem{position:sticky;top:0;z-index:3;display:flex;align-items:center;gap:10px;min-height:70px;padding:8px 10px;border:2px solid var(--pilula);border-radius:20px;background:var(--superficie);box-shadow:var(--sombra-forte)}
@@ -550,4 +569,27 @@ textarea{font:inherit;border-radius:10px;border:1px solid var(--linha);padding:8
   .texto-historia{font-size:1.15rem}
   .etapa-atual .figura{height:min(24vh,200px)}
   .texto-grande{font-size:1.3rem}
+}
+
+/* ---------- Tablet deitado baixo (fica no fim: vale por cima das regras de cada tela) ---------- */
+@media (min-aspect-ratio:1/1) and (max-height:760px){
+  .etapa-atual .figura,.pagina-historia .figura{height:min(26vh,240px)}
+}
+/* tablet pequeno deitado (no Chrome do Android sobram uns 480 px de altura): a figura vai para o lado do texto, as barras
+   e os vãos ficam mais baixos e o menu perde o logotipo, para o Feito e a navegação aparecerem sem rolar */
+@media (min-aspect-ratio:1/1) and (max-height:560px){
+  .camada-base{--pad-camada:calc(10px * var(--escala-espaco))}
+  .passos,.historias{gap:calc(8px * var(--escala-espaco))}
+  .etapa-atual,.pagina-historia{display:flex;align-items:center;justify-content:center;gap:18px;padding:10px 18px}
+  .etapa-atual .figura,.pagina-historia .figura{flex:none;width:min(30vw,220px);height:min(26vh,130px)}
+  .etapa-atual .texto-grande,.pagina-historia:has(.figura) .texto-historia{flex:0 1 auto;min-width:0;text-align:left}
+  .barra-topo{min-height:calc(64px + env(safe-area-inset-top,0px));padding-top:calc(8px + env(safe-area-inset-top,0px));padding-bottom:12px}
+  .btn-inicio,.btn-adulto{min-height:48px}
+  .btn-comunicar{min-height:calc(56px * var(--escala-botao))}
+  .menu-logo{display:none}
+}
+/* tablet pequeno deitado com o menu: a cena da ilha sai da barra para o nome da ferramenta caber inteiro */
+@media (min-width:900px) and (max-width:1099px) and (min-aspect-ratio:1/1) and (max-height:760px){
+  .com-menu .barra-topo::before,.com-menu .barra-topo::after{display:none}
+  .com-menu .barra-topo .titulo{max-width:none}
 }

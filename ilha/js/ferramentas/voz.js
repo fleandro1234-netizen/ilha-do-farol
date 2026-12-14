@@ -144,6 +144,9 @@ export const FERRAMENTA = definirFerramenta({
           botao('Falar', () => falarMensagem(ctx, mensagem, ctx.fonteDaVoz()), { dataTeste: 'voz-falar', desligado: !mensagem.length }),
           botao('Apagar', () => { ctx.pararFala(); mensagem = apagarUltima(mensagem); desenharMensagem(); }, { dataTeste: 'voz-apagar', desligado: !mensagem.length }),
           botao('Limpar', () => { ctx.pararFala(); mensagem = limparMensagem(); desenharMensagem(); }, { dataTeste: 'voz-limpar', desligado: !mensagem.length })));
+      // com mais palavras do que cabem, a barra rola sozinha até a última: a criança vê a palavra que acabou de tocar
+      const palavras = barra.querySelector('.voz-palavras');
+      if (palavras) palavras.scrollLeft = palavras.scrollWidth;
     };
 
     const pastaAtual = () => ctx.cfg.pastas.find(p => p.id === pastaAberta) || null;

@@ -1,5 +1,5 @@
 {
- "versao": "bb9a86f584ed",
+ "versao": "11c8866a1038",
  "arquivos": [
   {
    "caminho": "audio/falas.json",
@@ -887,7 +887,7 @@
   },
   {
    "caminho": "estilo.css",
-   "hash": "f0f5d805845b68c1"
+   "hash": "9b0c104de1234c56"
   },
   {
    "caminho": "fontes/OFL.txt",
@@ -1159,7 +1159,7 @@
   },
   {
    "caminho": "index.html",
-   "hash": "b50fdc8c364d0ffd"
+   "hash": "f65ed95dcbb4c5c2"
   },
   {
    "caminho": "js/adulto/aparelho.js",
@@ -1251,7 +1251,7 @@
   },
   {
    "caminho": "js/ferramentas/voz.js",
-   "hash": "b4793b61b8748e9d"
+   "hash": "396fe4c849cf9dc0"
   },
   {
    "caminho": "js/nucleo/acesso.js",
@@ -1363,7 +1363,7 @@
   },
   {
    "caminho": "js/nucleo/voz.js",
-   "hash": "61a049ee33dbaf72"
+   "hash": "9fae8052efda2a95"
   },
   {
    "caminho": "js/principal.js",
@@ -1371,7 +1371,7 @@
   },
   {
    "caminho": "js/versao.js",
-   "hash": "aec7807decde7e29"
+   "hash": "28feabb4d873a2c7"
   },
   {
    "caminho": "manifest.webmanifest",
