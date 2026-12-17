@@ -9,8 +9,10 @@ import { fileURLToPath } from 'node:url';
 const RAIZ = join(dirname(fileURLToPath(import.meta.url)), '..');
 const FIXAS = ['logo', 'farol', 'fundo', 'lume-feliz', 'tuca', 'gigi', 'caco', 'fifi', 'bolota'];
 // Tarefa 31 (02/12/2026): figuras no estilo aprovado em 25/09, com o Lume de referência.
-export const DA_V2 = ['comunicar', 'ferr-escolhas', 'ferr-historias', 'ferr-tempo', 'ferr-voz', 'lume-agitado', 'lume-cansado',
-  'lume-naosei'];
+// Etapa 6, E6 (17/12/2026): cartao-agua, cartao-banheiro e cartao-dor, geradas no Kairogen com a folha de ferramentas
+// de referência (C/ilha-do-farol-v2/arte-v2/originais/*-kairogen-2026-12-17.jpg).
+export const DA_V2 = ['cartao-agua', 'cartao-banheiro', 'cartao-dor', 'comunicar', 'ferr-escolhas', 'ferr-historias',
+  'ferr-tempo', 'ferr-voz', 'lume-agitado', 'lume-cansado', 'lume-naosei'];
 
 function arquivos(p) { return readdirSync(p).flatMap(n => { const c = join(p, n); return statSync(c).isDirectory() ? arquivos(c) : [c]; }); }
 export function chavesUsadas() {

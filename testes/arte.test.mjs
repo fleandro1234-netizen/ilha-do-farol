@@ -9,9 +9,10 @@ import { sequenciasDeFabrica } from '../ilha/js/ferramentas/passos.js';
 const IMG = new URL('../ilha/img/', import.meta.url);
 const MAPA = JSON.parse(readFileSync(new URL('arte.json', IMG), 'utf8'));
 
-test('as 8 figuras da V2 estão no arte.json e em ilha/img, como WebP', () => {
-  assert.deepEqual(DA_V2, ['comunicar', 'ferr-escolhas', 'ferr-historias', 'ferr-tempo', 'ferr-voz', 'lume-agitado',
-    'lume-cansado', 'lume-naosei']);
+test('as 11 figuras da V2 estão no arte.json e em ilha/img, como WebP', () => {
+  // Etapa 6, E6 (17/12/2026): os 3 cartões de necessidade do Eu Preciso ganharam figura (água, banheiro, dor)
+  assert.deepEqual(DA_V2, ['cartao-agua', 'cartao-banheiro', 'cartao-dor', 'comunicar', 'ferr-escolhas',
+    'ferr-historias', 'ferr-tempo', 'ferr-voz', 'lume-agitado', 'lume-cansado', 'lume-naosei']);
   for (const k of DA_V2) {
     assert.equal(MAPA[k], k + '.webp', k);
     const b = readFileSync(new URL(k + '.webp', IMG));
@@ -22,10 +23,9 @@ test('as 8 figuras da V2 estão no arte.json e em ilha/img, como WebP', () => {
 });
 
 test('toda arte:<chave> usada pelo app tem imagem no arte.json ou desenho de reserva', () => {
-  // os 3 cartões de necessidade ainda não têm figura: aparecem no desenho de reserva genérico (forma e letra), com o
-  // texto embaixo; a arte deles fica para um pedido novo
+  // até a 2.6.0 os 3 cartões de necessidade caíam no desenho de reserva genérico (forma e letra); agora nenhum cai
   const semNada = chavesUsadas().filter(k => !MAPA[k] && !svgDeReserva(k));
-  assert.deepEqual(semNada, ['cartao-agua', 'cartao-banheiro', 'cartao-dor']);
+  assert.deepEqual(semNada, []);
   for (const f of Object.values(MAPA)) assert.ok(existsSync(new URL(f, IMG)), 'falta ' + f);
 });
 

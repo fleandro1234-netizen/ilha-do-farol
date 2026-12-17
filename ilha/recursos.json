@@ -1,5 +1,5 @@
 {
- "versao": "30fe28b26ec2",
+ "versao": "20949729418b",
  "arquivos": [
   {
    "caminho": "audio/falas.json",
@@ -927,7 +927,7 @@
   },
   {
    "caminho": "img/arte.json",
-   "hash": "e6dd6ee989b7dda0"
+   "hash": "3cd6dfe8892a169b"
   },
   {
    "caminho": "img/atividade-banho.webp",
@@ -988,6 +988,18 @@
   {
    "caminho": "img/carta-tchau.webp",
    "hash": "088e4cd8ee2cd48b"
+  },
+  {
+   "caminho": "img/cartao-agua.webp",
+   "hash": "53c40c4a3dd0829d"
+  },
+  {
+   "caminho": "img/cartao-banheiro.webp",
+   "hash": "47d16d6b695dab31"
+  },
+  {
+   "caminho": "img/cartao-dor.webp",
+   "hash": "020fa00813aa1001"
   },
   {
    "caminho": "img/comunicar.webp",
