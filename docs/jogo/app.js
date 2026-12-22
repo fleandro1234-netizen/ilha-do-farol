@@ -2,7 +2,7 @@
 /* Ilha do Farol: protótipo de homologação, lugar Vila Conversa.
    Roda inteiro no aparelho: sem servidor, sem conta e, depois da primeira abertura, sem internet. */
 
-const VERSAO = '0.4.5';
+const VERSAO = '0.4.6';
 const CHAVE = 'ilhaFarol.v1';
 const TETO_DIARIO_MIN = 30;
 const ANEIS = 5;
@@ -326,18 +326,39 @@ function audioDaFala(f) {
   const a = AUDIOS[chaveFala(f)];
   return a && a.t === f.texto && a.q === (f.quem || 'lume') ? a : null;
 }
-// Um só elemento de áudio para todas as falas: o iPad só deixa tocar som depois de um toque, e o elemento
+// Um elemento de áudio para as falas: o iPad só deixa tocar som depois de um toque, e o elemento
 // liberado no primeiro toque continua liberado. O volume passa por um ganho do Web Audio porque o iPad
 // ignora o volume do elemento. A velocidade muda sem mudar o tom da voz.
-const voz = { el: null, ganho: null, liberado: false };
+// O Web Audio do Safari pode parar sem avisar (tela bloqueada, outro app, ligação): o play() segue dando
+// certo e não sai som nenhum. Por isso há uma reserva, um segundo elemento que nunca passa pelo Web Audio
+// (toca no volume do aparelho), e o toque seguinte troca o contexto parado por um novo.
+const voz = { el: null, ganho: null, liberado: false, reserva: null, reservaLiberada: false, preso: false, congelado: false };
+// No Android (e no computador) o volume do elemento de áudio funciona. Lá a voz e os efeitos tocam só por
+// elementos de áudio, sem o Web Audio: o Chrome do Android pode suspender, interromper ou deixar mudo o
+// Web Audio (ligação, outro app com som, Bluetooth) e, como a voz e os efeitos passavam por ele, sumia todo
+// o som. O Web Audio fica só para o iPhone e o iPad que ignoram o volume do elemento: uns leem sempre 1, outros
+// aceitam o valor e o desfazem logo depois. Por isso a segunda leitura, com um respiro (ver iniciar).
+let SO_ELEMENTOS = false;
+async function volumeDoElementoFunciona() {
+  try {
+    const a = document.createElement('audio'), ficou = () => Math.abs(a.volume - 0.5) < 0.01;
+    a.volume = 0.5;
+    if (!ficou()) return false;
+    await new Promise(r => setTimeout(r, 60));
+    return ficou();
+  } catch (e) { return false; }
+}
 // 0,05 s de silêncio em WAV, montado aqui mesmo: libera o som sem depender de arquivo nem de rede
+let silencio = null;
 function urlSilencio() {
+  if (silencio) return silencio;
   const n = 1103, buf = new ArrayBuffer(44 + n * 2), v = new DataView(buf);
   const txt = (o, s) => [...s].forEach((c, i) => v.setUint8(o + i, c.charCodeAt(0)));
   txt(0, 'RIFF'); v.setUint32(4, 36 + n * 2, true); txt(8, 'WAVE'); txt(12, 'fmt '); v.setUint32(16, 16, true);
   v.setUint16(20, 1, true); v.setUint16(22, 1, true); v.setUint32(24, 22050, true); v.setUint32(28, 44100, true);
   v.setUint16(32, 2, true); v.setUint16(34, 16, true); txt(36, 'data'); v.setUint32(40, n * 2, true);
-  return URL.createObjectURL(new Blob([buf], { type: 'audio/wav' }));
+  silencio = URL.createObjectURL(new Blob([buf], { type: 'audio/wav' }));
+  return silencio;
 }
 // Cada fala é buscada inteira (passa pelo cache do modo sem internet) e tocada da memória: o Safari pede
 // áudio aos pedaços e não aceita o arquivo inteiro vindo do cache. Guarda as 80 últimas.
@@ -358,25 +379,114 @@ async function urlDaFala(arquivo) {
   }
   return u;
 }
-function prepararVoz() {
+function novoElementoVoz() {
+  const el = new Audio();
+  el.preload = 'auto';
+  try { el.preservesPitch = true; el.webkitPreservesPitch = true; } catch (e) { /* ok */ }
+  return el;
+}
+// Toca 0,05 s de silêncio para liberar o elemento. No iPad quem conta como gesto é o fim do toque (touchend,
+// click); o começo (pointerdown) libera como antes, e o fim do toque libera de novo, uma vez, se o elemento
+// estiver parado. Se o aparelho recusar, o próximo toque tenta de novo.
+function liberarElemento(el, marca, gesto) {
+  voz[marca] = true;
+  if (gesto) el.confirmado = true;
+  // se o silêncio do começo do toque ainda está tocando, basta pedir de novo dentro do gesto
+  if (el.src !== silencio || el.paused) { el.muted = true; el.src = urlSilencio(); }
+  el.play().then(() => { if (el.src === silencio) el.pause(); el.muted = false; }).catch(e => {
+    el.muted = false;
+    // AbortError = uma fala já trocou o arquivo (o elemento está liberado); só NotAllowedError é recusa do aparelho
+    if (e && e.name === 'NotAllowedError' && (voz.el === el || voz.reserva === el)) { voz[marca] = false; el.confirmado = false; }
+  });
+}
+function precisaLiberar(el, marca, gesto) { return !voz[marca] || (gesto && !el.confirmado && (el.paused || el.src === silencio)); }
+// O contexto do Web Audio, criado uma vez e trocado quando para. Quando ele volta a rodar sozinho, a marca de
+// parado sai.
+function contextoDeSom() {
+  if (!ctxSom) {
+    const ctx = new (window.AudioContext || window.webkitAudioContext)();
+    ctx.onstatechange = () => { if (ctx === ctxSom && ctx.state === 'running') voz.preso = false; };
+    ctxSom = ctx;
+  }
+  return ctxSom;
+}
+function contextoRodando() { return !!ctxSom && ctxSom.state === 'running'; }
+let sessaoDeSom = false;
+function prepararVoz(ev) {
+  // toque demorado no iPad termina sem valer como gesto: o silêncio toca, mas o elemento não fica liberado
+  const gesto = (!ev || ev.type !== 'pointerdown') && (!navigator.userActivation || navigator.userActivation.isActive);
+  if (!sessaoDeSom) {
+    sessaoDeSom = true;
+    // "playback": voz e efeitos tocam como mídia, inclusive com o aparelho no modo silencioso (Safari 17 ou mais novo)
+    try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; } catch (e) { /* sem audioSession */ }
+  }
+  if (SO_ELEMENTOS) {
+    if (!voz.el) voz.el = novoElementoVoz();
+    if (precisaLiberar(voz.el, 'liberado', gesto)) liberarElemento(voz.el, 'liberado', gesto);
+    liberarEfeitos(gesto);
+    return;
+  }
+  // contexto que parou e não voltou: troca por um novo, dentro deste toque
+  if (ctxSom && (voz.preso || voz.congelado || ctxSom.state === 'interrupted' || ctxSom.state === 'closed')) {
+    const velho = ctxSom;
+    try { velho.close().catch(() => {}); } catch (e) { /* ok */ }
+    if (voz.ganho) {
+      // o elemento ligado ao contexto velho não toca por outro: a fala presa nele acaba agora e vem um elemento novo
+      if (audioAtual === voz.el) pararFala();
+      voz.el = null; voz.ganho = null; voz.liberado = false;
+    }
+    ctxSom = null; voz.preso = false; voz.congelado = false;
+  }
   try {
-    ctxSom = ctxSom || new (window.AudioContext || window.webkitAudioContext)();
-    if (ctxSom.state !== 'running') ctxSom.resume().catch(() => {});
+    const ctx = contextoDeSom();
+    if (ctx.state !== 'running') {
+      ctx.resume().catch(() => {});
+      // se não voltar a rodar logo, o próximo toque troca o contexto
+      if (!ctx.emEspera) { ctx.emEspera = true; setTimeout(() => { ctx.emEspera = false; if (ctxSom === ctx && ctx.state !== 'running') voz.preso = true; }, 600); }
+    }
   } catch (e) { /* sem Web Audio */ }
-  if (!voz.el) {
-    voz.el = new Audio();
-    voz.el.preload = 'auto';
-    try { voz.el.preservesPitch = true; voz.el.webkitPreservesPitch = true; } catch (e) { /* ok */ }
-  }
-  if (!voz.liberado) {
-    voz.liberado = true;
-    voz.el.muted = true; voz.el.src = urlSilencio();
-    voz.el.play().then(() => { voz.el.pause(); voz.el.muted = false; }).catch(() => { voz.el.muted = false; });
-  }
+  if (!voz.el) voz.el = novoElementoVoz();
+  if (precisaLiberar(voz.el, 'liberado', gesto)) liberarElemento(voz.el, 'liberado', gesto);
+  if (!voz.reserva) voz.reserva = novoElementoVoz();
+  if (precisaLiberar(voz.reserva, 'reservaLiberada', gesto)) liberarElemento(voz.reserva, 'reservaLiberada', gesto);
 }
 function ligarGanho() {
-  if (voz.ganho || !voz.el || !ctxSom || ctxSom.state !== 'running') return;
+  if (SO_ELEMENTOS || voz.ganho || !voz.el || !contextoRodando()) return;
   try { voz.ganho = ctxSom.createGain(); ctxSom.createMediaElementSource(voz.el).connect(voz.ganho).connect(ctxSom.destination); } catch (e) { voz.ganho = null; }
+}
+// Toca uma fala gravada. Pelo Web Audio quando ele está rodando (o volume da voz vale também no iPad);
+// pela reserva quando ele parou. Um vigia confere se o relógio do contexto andou: se não andou, o som
+// não está saindo, e a fala recomeça pela reserva.
+function tocarGravacao(url, ritmo, vol, f, fim, cortada, pelaReserva) {
+  if (!pelaReserva) ligarGanho();
+  // depois de uma trava medida, as falas seguem pela reserva até o contexto voltar ou um toque trocá-lo
+  const reserva = pelaReserva || (!!voz.ganho && (!contextoRodando() || voz.preso || voz.congelado));
+  if (reserva && !pelaReserva && !contextoRodando()) { voz.preso = true; try { ctxSom.resume().catch(() => {}); } catch (e) { /* ok */ } }
+  const el = reserva ? voz.reserva : voz.el;
+  if (!el || (reserva && !voz.reservaLiberada)) { sintetizar(f, vol, fim); return; }
+  const pelaRede = !reserva && !!voz.ganho;
+  el.onended = fim;
+  el.onerror = () => { if (audioAtual === el && !cortada()) sintetizar(f, vol, fim); };
+  el.src = url; el.muted = false;
+  el.defaultPlaybackRate = ritmo; el.playbackRate = ritmo;
+  if (pelaRede) { voz.ganho.gain.value = Math.min(1, vol); el.volume = 1; } else el.volume = Math.min(1, vol);
+  audioAtual = el;
+  el.play().then(() => {
+    if (!pelaRede) return;
+    const ctx = ctxSom, t0 = ctx.currentTime;
+    setTimeout(() => {
+      if (audioAtual !== el || cortada() || el.paused || el.ended) return;
+      if (ctx.state === 'running' && ctx.currentTime - t0 > 0.1) return;
+      if (ctx.state === 'running') voz.congelado = true; else voz.preso = true;
+      el.onended = null; el.onerror = null;
+      try { el.pause(); } catch (e) { /* ok */ }
+      tocarGravacao(url, ritmo, vol, f, fim, cortada, true);
+    }, 900);
+  }).catch(e => {
+    // recusa do aparelho: o elemento não estava liberado de verdade, e o próximo toque libera de novo
+    if (e && e.name === 'NotAllowedError') { el.confirmado = false; if (el === voz.el) voz.liberado = false; else if (el === voz.reserva) voz.reservaLiberada = false; }
+    if (audioAtual === el && !cortada()) sintetizar(f, vol, fim);
+  });
 }
 let audioAtual = null;
 const TOM_VOZ = { lume: 1.15, gigi: 1.3, tuca: 0.8, caco: 1.0 };
@@ -413,17 +523,9 @@ function falar(f) {
       // a gravação foi feita no ritmo padrão (0,95); a velocidade escolhida pelo adulto vale em cima dela
       const ritmo = clamp(E.config.sensorial.velVoz / 0.95, 0.7, 1.3);
       seguranca = setTimeout(fim, (gravada.d || 5) * 1000 / ritmo + 3000);
-      const el = voz.el;
       urlDaFala(gravada.f).then(url => {
         if (feito) return; // a fala foi cortada enquanto o arquivo vinha
-        ligarGanho();
-        el.onended = fim;
-        el.onerror = () => { if (audioAtual === el && !feito) sintetizar(f, vol, fim); };
-        el.src = url;
-        el.defaultPlaybackRate = ritmo; el.playbackRate = ritmo;
-        if (voz.ganho) { voz.ganho.gain.value = Math.min(1, vol); el.volume = 1; } else el.volume = Math.min(1, vol);
-        audioAtual = el;
-        el.play().catch(() => { if (audioAtual === el && !feito) sintetizar(f, vol, fim); });
+        tocarGravacao(url, ritmo, vol, f, fim, () => feito, false);
       }).catch(() => { if (!feito) sintetizar(f, vol, fim); });
       return;
     }
@@ -446,11 +548,68 @@ function sintetizar(f, vol, fim) {
 }
 
 let ctxSom = null;
+// Efeitos por elemento de áudio (Android e computador): as notas viram um WAV curto montado aqui mesmo, com
+// o mesmo envelope dos osciladores; 3 elementos para um efeito não cortar o outro.
+const efeitos = { els: [], urls: new Map() };
+function wavDasNotas(notas, passo, dur) {
+  const chave = notas.join(',') + '|' + passo + '|' + dur;
+  if (efeitos.urls.has(chave)) return efeitos.urls.get(chave);
+  const taxa = 22050, total = Math.ceil(((notas.length - 1) * passo + dur + 0.08) * taxa);
+  const amostras = new Float32Array(total);
+  const sobe = Math.round(0.06 * taxa), fimNota = Math.round(dur * taxa);
+  notas.forEach((freq, i) => {
+    const ini = Math.round((0.02 + i * passo) * taxa);
+    for (let k = 0; k < fimNota && ini + k < total; k++) {
+      // como no Web Audio: sobe de 0,0001 a 0,16 em 0,06 s e cai de volta a 0,0001 no fim da nota
+      const g = k < sobe ? 0.0001 * Math.pow(1600, k / sobe) : 0.16 * Math.pow(0.0001 / 0.16, (k - sobe) / (fimNota - sobe));
+      amostras[ini + k] += g * Math.sin(2 * Math.PI * freq * k / taxa);
+    }
+  });
+  const buf = new ArrayBuffer(44 + total * 2), v = new DataView(buf);
+  const txt = (o, s) => [...s].forEach((c, i) => v.setUint8(o + i, c.charCodeAt(0)));
+  txt(0, 'RIFF'); v.setUint32(4, 36 + total * 2, true); txt(8, 'WAVE'); txt(12, 'fmt '); v.setUint32(16, 16, true);
+  v.setUint16(20, 1, true); v.setUint16(22, 1, true); v.setUint32(24, taxa, true); v.setUint32(28, taxa * 2, true);
+  v.setUint16(32, 2, true); v.setUint16(34, 16, true); txt(36, 'data'); v.setUint32(40, total * 2, true);
+  for (let k = 0; k < total; k++) v.setInt16(44 + k * 2, Math.round(Math.max(-1, Math.min(1, amostras[k])) * 32767), true);
+  const url = URL.createObjectURL(new Blob([buf], { type: 'audio/wav' }));
+  efeitos.urls.set(chave, url);
+  return url;
+}
+function elementosDeEfeito() {
+  while (efeitos.els.length < 3) { const el = new Audio(); el.preload = 'auto'; efeitos.els.push(el); }
+  return efeitos.els;
+}
+// Alguns navegadores do Android liberam cada elemento só dentro de um toque: libera os 3 uma vez, com silêncio.
+function liberarEfeitos(gesto) {
+  if (!gesto) return;
+  elementosDeEfeito().forEach(el => {
+    if (el.liberado || !el.paused) return;
+    el.liberado = true;
+    el.muted = true; el.src = urlSilencio();
+    el.play().then(() => { if (el.src === silencio) el.pause(); el.muted = false; }).catch(e => {
+      el.muted = false;
+      if (e && e.name === 'NotAllowedError') el.liberado = false;
+    });
+  });
+}
 function tocar(notas, passo = 0.16, dur = 0.45) {
   const vol = E.config.sensorial.volEfeitos;
   if (!(vol > 0)) return;
+  if (SO_ELEMENTOS) {
+    try {
+      // um elemento parado primeiro; se os 3 estão tocando, reaproveita o que está mais perto de acabar
+      const els = elementosDeEfeito(), resta = x => (x.duration || 0) - x.currentTime;
+      const el = els.find(x => x.paused || x.ended) || els.reduce((a, b) => resta(b) < resta(a) ? b : a);
+      el.src = wavDasNotas(notas, passo, dur); el.muted = false; el.volume = Math.min(1, vol);
+      el.play().catch(e => { if (e && e.name === 'NotAllowedError') el.liberado = false; });
+    } catch (e) { /* sem áudio */ }
+    return;
+  }
   try {
-    ctxSom = ctxSom || new (window.AudioContext || window.webkitAudioContext)();
+    const ctx = contextoDeSom();
+    // contexto interrompido ou travado: não agenda (as notas sairiam todas juntas quando ele voltasse)
+    if (ctx.state === 'interrupted' || voz.preso || voz.congelado) { ctx.resume().catch(() => {}); return; }
+    if (ctx.state !== 'running') ctx.resume().catch(() => {});
     const t0 = ctxSom.currentTime + 0.02;
     notas.forEach((freq, i) => {
       const o = ctxSom.createOscillator(), g = ctxSom.createGain();
@@ -462,6 +621,11 @@ function tocar(notas, passo = 0.16, dur = 0.45) {
       o.connect(g).connect(ctxSom.destination);
       o.start(ti); o.stop(ti + dur + 0.05);
     });
+    // vigia: com as notas tocando, o relógio do contexto tem de andar; se não andou, ele travou "rodando"
+    if (ctx.state === 'running') {
+      const t1 = ctx.currentTime;
+      setTimeout(() => { if (ctx === ctxSom && ctx.state === 'running' && ctx.currentTime - t1 < 0.05) voz.congelado = true; }, 500);
+    }
   } catch (e) { /* sem áudio */ }
 }
 const SOM = { concha: () => tocar([660, 880], 0.1, 0.35), festa: () => tocar([523, 659, 784, 1046], 0.14, 0.5), toque: () => tocar([520], 0, 0.18) };
@@ -1721,11 +1885,15 @@ async function iniciar() {
   E = carregar();
   salvar();
   if ('speechSynthesis' in window) { carregarVozes(); speechSynthesis.onvoiceschanged = carregarVozes; }
-  await Promise.all([carregarImagens(), carregarAudios()]);
-  document.addEventListener('visibilitychange', () => { if (document.hidden) pararFala(); });
-  // todo toque libera (ou religa) o som: o iPad exige um gesto antes de tocar a voz
-  document.addEventListener('pointerdown', prepararVoz, { capture: true, passive: true });
-  document.addEventListener('keydown', prepararVoz, { capture: true, passive: true });
+  // antes de qualquer toque: por onde o som sai neste aparelho
+  [SO_ELEMENTOS] = await Promise.all([volumeDoElementoFunciona(), carregarImagens(), carregarAudios()]);
+  // ao voltar para o jogo, tenta religar o som; se não religar, o próximo toque troca o contexto
+  const religar = () => { if (ctxSom && ctxSom.state !== 'running') { try { ctxSom.resume().catch(() => {}); } catch (e) { /* ok */ } } };
+  document.addEventListener('visibilitychange', () => { if (document.hidden) pararFala(); else religar(); });
+  window.addEventListener('pageshow', religar);
+  // todo toque libera (ou religa) o som: o iPad exige um gesto antes de tocar a voz, e no toque
+  // quem conta como gesto é o fim do toque (touchend e click), não o começo
+  ['pointerdown', 'touchend', 'click', 'keydown'].forEach(ev => document.addEventListener(ev, prepararVoz, { capture: true, passive: true }));
   if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost' || location.hostname === '127.0.0.1')) {
     navigator.serviceWorker.register('sw.js').catch(() => {});
   }

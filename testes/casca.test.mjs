@@ -1,5 +1,6 @@
 // Tarefa 1: a casca da V2 (index.html, _headers, padrões proibidos, endereços de fora, travessões, 0.4.2 intocada).
-import { swDoJogo } from './sw-do-jogo.mjs';
+import { createHash } from 'node:crypto';
+import { APP_DA_VERSAO, semOSom, swDoJogo } from './sw-do-jogo.mjs';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, readdirSync, statSync, existsSync } from 'node:fs';
@@ -108,10 +109,10 @@ test('nenhum arquivo de ilha/ tem travessão ou meia-risca (fora OFL.txt e LICEN
   assert.deepEqual(achados, []);
 });
 
-test('docs/jogo é a 0.4.2 (807e413) com as falas regravadas: fora a voz e o número da versão, nada mudou nem sobrou', () => {
+test('docs/jogo é a 0.4.2 (807e413) com as falas regravadas e o conserto do som: fora isso e o número da versão, nada mudou nem sobrou', () => {
   // Tarefa 34 trocou index.html e sw.js por um aviso; em 11/12/2026 (36b52f5) o jogo voltou ao endereço antigo
   // (detalhes em aviso.test.mjs). Em 21/12/2026 a voz mudou (0.4.5): só os MP3, o falas.json (as durações) e a linha
-  // da versão. Arquivo novo sem commit também conta: o GitHub Pages serviria o que fosse enviado.
+  // da versão. Em 22/12/2026 (0.4.6) entrou o conserto do som no app.js. Arquivo novo sem commit também conta: o GitHub Pages serviria o que fosse enviado.
   const git = (...a) => execFileSync('git', a, { cwd: RAIZ, encoding: 'utf8', maxBuffer: 1 << 26 });
   const lf = t => t.replace(/\r\n/g, '\n');
   const eraAssim = arq => lf(git('show', '807e413:docs/jogo/' + arq));
@@ -120,7 +121,10 @@ test('docs/jogo é a 0.4.2 (807e413) com as falas regravadas: fora a voz e o nú
   const outros = mudados.filter(l => !/^M\tdocs\/jogo\/audio\/v\/[0-9a-f]{16}\.mp3$/.test(l));
   assert.deepEqual(outros, ['M\tdocs/jogo/app.js', 'M\tdocs/jogo/audio/falas.json', 'M\tdocs/jogo/sw.js']);
   assert.equal(mudados.length - outros.length, 346, 'as 346 falas foram regravadas');
-  assert.equal(eAssim('app.js'), eraAssim('app.js').replace("const VERSAO = '0.4.2';", "const VERSAO = '0.4.5';"));
+  assert.equal(semOSom(eAssim('app.js')), semOSom(eraAssim('app.js')), 'no app.js só o som mudou');
+  assert.equal(createHash('sha256').update(eAssim('app.js')).digest('hex'), APP_DA_VERSAO, 'o app.js é o conferido desta versão');
+  assert.match(eAssim('app.js'), /const VERSAO = '0\.4\.6';/);
+  assert.match(eAssim('sw.js'), /const CACHE = 'ilha-farol-0\.4\.6';/, 'o cache tem o mesmo número da versão');
   assert.equal(eAssim('sw.js'), swDoJogo(eraAssim('sw.js')));
   const semDuracao = t => Object.fromEntries(Object.entries(JSON.parse(t)).map(([k, a]) => [k, { f: a.f, t: a.t, q: a.q }]));
   assert.deepEqual(semDuracao(eAssim('audio/falas.json')), semDuracao(eraAssim('audio/falas.json')));

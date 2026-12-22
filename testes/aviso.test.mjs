@@ -14,7 +14,7 @@ const JOGO = new URL('../docs/jogo/', import.meta.url);
 const lf = s => s.replace(/\r\n/g, '\n');
 const daEtiqueta = arq => lf(execFileSync('git', ['show', '807e413:docs/jogo/' + arq], { cwd: RAIZ, encoding: 'utf8' }));
 
-test('o endereço antigo serve o jogo: página igual à da etiqueta ilha-0.4.2 e service worker igual, fora o cache das falas novas', () => {
+test('o endereço antigo serve o jogo: página igual à da etiqueta ilha-0.4.2 e service worker igual, fora o cache dos arquivos novos', () => {
   for (const arq of ['index.html', 'sw.js']) {
     const esperado = arq === 'sw.js' ? swDoJogo(daEtiqueta(arq)) : daEtiqueta(arq);
     assert.equal(lf(readFileSync(new URL(arq, JOGO), 'utf8')), esperado, arq + ' igual ao da 0.4.2');

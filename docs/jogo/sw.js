@@ -1,6 +1,6 @@
 /* Ilha do Farol: funciona sem internet depois da primeira abertura.
    Estratégia: rede primeiro (a homologação recebe a versão nova na hora); sem rede, usa a cópia guardada. */
-const CACHE = 'ilha-farol-0.4.5';
+const CACHE = 'ilha-farol-0.4.6';
 const ARQUIVOS = [
   './', './index.html', './estilo.css', './arte.js', './app.js', './lugares.js', './manifest.webmanifest',
   './icones/icone-192.png', './icones/icone-512.png', './icones/icone-180.png',
@@ -18,12 +18,14 @@ self.addEventListener('install', ev => {
     try {
       const mapa = await (await fetch('./img/arte.json', { cache: 'no-cache' })).json();
       await c.addAll(daRede(Object.values(mapa).map(f => './img/' + f)));
-    } catch (e) { /* sem mapa, as imagens entram no cache quando forem usadas */ }
-    // as falas gravadas também, para a voz funcionar sem internet
-    try {
+      // as falas gravadas também, para a voz funcionar sem internet
       const falas = await (await fetch('./audio/falas.json', { cache: 'no-cache' })).json();
       await c.addAll(daRede([...new Set(Object.values(falas).map(a => './audio/' + a.f))]));
-    } catch (e) { /* sem falas, cada uma entra no cache na primeira vez que tocar */ }
+    } catch (e) {
+      // faltou um arquivo. Com uma versão já funcionando no aparelho, a nova não entra: a anterior segue completa e ele
+      // tenta de novo na próxima abertura. Em aparelho novo, entra assim mesmo e guarda cada arquivo quando for usado.
+      if (self.registration.active) throw e;
+    }
     await self.skipWaiting();
   })());
 });

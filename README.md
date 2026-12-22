@@ -4,7 +4,7 @@ Roteiro de um jogo terapêutico para crianças autistas de 4 a 10 anos. A crian�
 
 **Leitura online:** https://fleandro1234-netizen.github.io/ilha-do-farol/
 
-Situação: roteiro na versão 2. O app em uso é a **Ilha do Farol V2** (pasta `ilha/`), em https://ilha-do-farol.pages.dev/: uma ilha de ferramentas que o adulto liga para cada criança (Eu Preciso, Minha Rotina, Meu Tempo, Meu Tesouro, Minha Voz, Como Estou, Minhas Histórias, Passo a Passo e Minhas Escolhas). O protótipo de homologação 0.4.2 (os oito lugares da ilha) ficou na etiqueta `ilha-0.4.2`; o endereço antigo, https://fleandro1234-netizen.github.io/ilha-do-farol/jogo/, serve esse jogo com a voz regravada (0.4.5). O app ainda não foi testado com crianças; as práticas citadas têm evidência, o app ainda não.
+Situação: roteiro na versão 2. O app em uso é a **Ilha do Farol V2** (pasta `ilha/`), em https://ilha-do-farol.pages.dev/: uma ilha de ferramentas que o adulto liga para cada criança (Eu Preciso, Minha Rotina, Meu Tempo, Meu Tesouro, Minha Voz, Como Estou, Minhas Histórias, Passo a Passo e Minhas Escolhas). O protótipo de homologação 0.4.2 (os oito lugares da ilha) ficou na etiqueta `ilha-0.4.2`; o endereço antigo, https://fleandro1234-netizen.github.io/ilha-do-farol/jogo/, serve esse jogo com a voz regravada e o conserto do som (0.4.6). O app ainda não foi testado com crianças; as práticas citadas têm evidência, o app ainda não.
 
 ## Ilha do Farol V2 (`ilha/`)
 
@@ -16,7 +16,7 @@ App web instalável, sem servidor de dados e sem conta: tudo fica no aparelho (I
 
 ## Endereço antigo (`docs/jogo/`)
 
-Desde 11/12/2026 serve de novo o jogo com sessão guiada (de 03/12 a 11/12 foi uma página de aviso). É a 0.4.2 com as falas regravadas em 21/12/2026: versão 0.4.5, que muda só a voz e o jeito de guardar os arquivos novos no aparelho (o `sw.js` pede cada um à rede). As versões 0.4.3 e 0.4.4 (conserto do som no Android) existem só no endereço de teste: a 0.4.5 **não** as inclui.
+Desde 11/12/2026 serve de novo o jogo com sessão guiada (de 03/12 a 11/12 foi uma página de aviso). É a 0.4.2 com as falas regravadas em 21/12/2026 (0.4.5, que muda só a voz e o jeito de guardar os arquivos novos no aparelho: o `sw.js` pede cada um à rede) e, desde a 0.4.6 (22/12/2026), com o conserto do som: onde o volume do elemento de áudio funciona (Android e computador), a voz e os efeitos tocam só por elementos de áudio, sem o Web Audio; no iPad há um elemento de reserva para quando o Web Audio para. Se a internet cair no meio da atualização, a cópia guardada para uso sem internet continua sendo a anterior, completa. As versões 0.4.3 e 0.4.4 foram os testes desse conserto, no endereço de teste.
 
 ## Como atualizar
 
@@ -28,7 +28,7 @@ python gerar_site.py
 
 O script gera `docs/index.html` (servido pelo GitHub Pages) e atualiza a cópia da Área de Trabalho. Ele recusa gerar se encontrar travessão no texto.
 
-## Jogo com sessão guiada (`docs/jogo/`, versão 0.4.5; a 0.4.2 tem a etiqueta `ilha-0.4.2`)
+## Jogo com sessão guiada (`docs/jogo/`, versão 0.4.6; a 0.4.2 tem a etiqueta `ilha-0.4.2`)
 
 Aplicativo web instalável, sem servidor e sem conta: tudo fica no aparelho (localStorage) e funciona sem internet depois da primeira abertura (`sw.js`).
 
