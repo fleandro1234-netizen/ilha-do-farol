@@ -7,6 +7,7 @@
 4. A nota de cada fala = palavras esperadas que foram ouvidas iguais, menos as palavras a mais que apareceram dentro dela.
 """
 import difflib
+import os
 import re
 import unicodedata
 import wave
@@ -56,7 +57,8 @@ def modelo_whisper():
     global _modelo
     if _modelo is None:
         from faster_whisper import WhisperModel
-        _modelo = WhisperModel("small", device="cpu", compute_type="int8")
+        _modelo = WhisperModel(os.environ.get("ILHA_WHISPER", "small"), device=os.environ.get("ILHA_APARELHO", "cpu"),
+                               compute_type="float16" if os.environ.get("ILHA_APARELHO") == "mps" else "int8")
     return _modelo
 
 

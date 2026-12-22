@@ -2499,7 +2499,7 @@ caso('falas-fixas', async v => {
   await esperar(() => falou.length >= fabrica.length, 5000, 'as falas');
 
   const naVozDoAparelho = falou.origens.filter(o => o.origem === 'aparelho').map(o => o.texto).sort();
-  v.igual(naVozDoAparelho, [...SEM_GRAVACAO].sort(), 'na voz do aparelho, só as 5 falas fixas sem gravação aprovada');
+  v.igual(naVozDoAparelho, [...SEM_GRAVACAO].sort(), 'na voz do aparelho, só as falas fixas sem gravação aprovada (nenhuma desde a 2.7.0)');
   const doCatalogo = new Set(falou.origens.filter(o => o.origem === 'catalogo').map(o => o.texto));
   v.igual(fabrica.map(f => f.texto).filter(t => !doCatalogo.has(t) && !SEM_GRAVACAO.includes(t)), [],
     `as ${fabrica.length - SEM_GRAVACAO.length} frases de fábrica gravadas tocaram com a gravação do catálogo`);

@@ -1,4 +1,5 @@
 // Tarefa 1: a casca da V2 (index.html, _headers, padrões proibidos, endereços de fora, travessões, 0.4.2 intocada).
+import { swDoJogo } from './sw-do-jogo.mjs';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, readdirSync, statSync, existsSync } from 'node:fs';
@@ -107,13 +108,22 @@ test('nenhum arquivo de ilha/ tem travessão ou meia-risca (fora OFL.txt e LICEN
   assert.deepEqual(achados, []);
 });
 
-test('docs/jogo é a 0.4.2 inteira, igual ao 807e413: nada mudou nem sobrou', () => {
+test('docs/jogo é a 0.4.2 (807e413) com as falas regravadas: fora a voz e o número da versão, nada mudou nem sobrou', () => {
   // Tarefa 34 trocou index.html e sw.js por um aviso; em 11/12/2026 (36b52f5) o jogo voltou ao endereço antigo
-  // (detalhes em aviso.test.mjs). Arquivo novo sem commit também conta: o GitHub Pages serviria o que fosse enviado.
-  const mudados = execFileSync('git', ['diff', '--name-only', '807e413', '--', 'docs/jogo'], { cwd: RAIZ, encoding: 'utf8' })
-    .split('\n').filter(Boolean).sort();
-  assert.deepEqual(mudados, []);
-  const soltos = execFileSync('git', ['ls-files', '--others', '--exclude-standard', '--', 'docs/jogo'], { cwd: RAIZ, encoding: 'utf8' })
-    .split('\n').filter(Boolean);
+  // (detalhes em aviso.test.mjs). Em 21/12/2026 a voz mudou (0.4.5): só os MP3, o falas.json (as durações) e a linha
+  // da versão. Arquivo novo sem commit também conta: o GitHub Pages serviria o que fosse enviado.
+  const git = (...a) => execFileSync('git', a, { cwd: RAIZ, encoding: 'utf8', maxBuffer: 1 << 26 });
+  const lf = t => t.replace(/\r\n/g, '\n');
+  const eraAssim = arq => lf(git('show', '807e413:docs/jogo/' + arq));
+  const eAssim = arq => lf(readFileSync(join(RAIZ, 'docs/jogo', arq), 'utf8'));
+  const mudados = git('diff', '--name-status', '--no-renames', '807e413', '--', 'docs/jogo').split('\n').filter(Boolean).sort();
+  const outros = mudados.filter(l => !/^M\tdocs\/jogo\/audio\/v\/[0-9a-f]{16}\.mp3$/.test(l));
+  assert.deepEqual(outros, ['M\tdocs/jogo/app.js', 'M\tdocs/jogo/audio/falas.json', 'M\tdocs/jogo/sw.js']);
+  assert.equal(mudados.length - outros.length, 346, 'as 346 falas foram regravadas');
+  assert.equal(eAssim('app.js'), eraAssim('app.js').replace("const VERSAO = '0.4.2';", "const VERSAO = '0.4.5';"));
+  assert.equal(eAssim('sw.js'), swDoJogo(eraAssim('sw.js')));
+  const semDuracao = t => Object.fromEntries(Object.entries(JSON.parse(t)).map(([k, a]) => [k, { f: a.f, t: a.t, q: a.q }]));
+  assert.deepEqual(semDuracao(eAssim('audio/falas.json')), semDuracao(eraAssim('audio/falas.json')));
+  const soltos = git('ls-files', '--others', '--exclude-standard', '--', 'docs/jogo').split('\n').filter(Boolean);
   assert.deepEqual(soltos, []);
 });

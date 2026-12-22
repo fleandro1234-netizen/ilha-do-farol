@@ -11,9 +11,9 @@ import { FERRAMENTA as passos } from '../ilha/js/ferramentas/passos.js';
 
 const L = 'lume';
 
-// Ficaram fora do padrão na conferência de 02/12/2026 (em 3 tentativas o transcritor ouviu outra coisa: "e para o
-// cantinho", "bye", "a chocolatado"...): sem gravação aprovada, caem na voz do aparelho até ele ouvir os brutos e decidir.
-export const SEM_GRAVACAO = ['Achocolatado', 'Ir para o cantinho', 'Pai', 'Pé', 'Tchau'];
+// Frases sem gravação aprovada, que caem na voz do aparelho. De 02/12 a 21/12/2026 foram 5 ('Achocolatado', 'Ir para o
+// cantinho', 'Pai', 'Pé', 'Tchau'), que a voz antiga embolava; com a voz nova (2.7.0) todas têm gravação.
+export const SEM_GRAVACAO = [];
 
 // palavras da Minha Voz: todo cartão (objeto com texto) da grade, da principal e das pastas
 function palavrasDe(cfg) {

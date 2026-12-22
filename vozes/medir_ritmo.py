@@ -51,7 +51,7 @@ def medir(pasta):
                 if run >= 20:
                     pausas.append(run / 100)
                 run = 0
-        dur = len(x) / taxa
+        dur = len(x) / taxa / (g.RITMO if pasta == "bruto" else 1)  # o MP3 sai mais devagar (RITMO)
         total += dur
         n += 1
         palavras = len(alinhar.normalizar(f["texto"]))

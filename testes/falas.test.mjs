@@ -34,10 +34,11 @@ test('o catálogo tem o FALAS inteiro e as frases de fábrica, sem chave repetid
   assert.equal(CATALOGO.length, 225);
 });
 
-test('toda fala do catálogo tem gravação com t e q iguais, fora as 5 sem gravação aprovada', () => {
+test('toda fala do catálogo tem gravação com t e q iguais, sem exceção desde a 2.7.0', () => {
   const faltam = CATALOGO.filter(f => { const a = GRAVADAS[f.chave]; return !(a && a.t === f.texto && a.q === f.quem); });
   assert.deepEqual(faltam.map(f => f.texto).sort(), [...SEM_GRAVACAO].sort());
-  assert.equal(Object.keys(GRAVADAS).length, 220);
+  assert.deepEqual(SEM_GRAVACAO, []);
+  assert.equal(Object.keys(GRAVADAS).length, 225);
 });
 
 test('cada gravação do falas.json é de uma fala do catálogo, com a chave do texto e do falante', () => {
@@ -65,6 +66,30 @@ test('cada MP3 é áudio MPEG de verdade (quadro no começo, depois da etiqueta 
     if (b.subarray(0, 3).toString('latin1') === 'ID3') o = 10 + ((b[6] & 0x7f) << 21 | (b[7] & 0x7f) << 14 | (b[8] & 0x7f) << 7 | (b[9] & 0x7f));
     assert.ok(b[o] === 0xff && (b[o + 1] & 0xe0) === 0xe0, a.f + ': sem quadro MPEG no começo');
     assert.ok(b.length >= a.d * 2000, a.f + ': ' + b.length + ' bytes para ' + a.d + ' s');
+  }
+});
+
+test('os MP3 da Ilha e do jogo duram o que o falas.json anota e nenhum é igual a outro', () => {
+  // conta os quadros MPEG 1 camada III (56 kbps, 44,1 kHz, 1.152 amostras): pega arquivo vazio, cortado ou trocado
+  const KBPS = [0, 32, 40, 48, 56, 64, 80, 96, 112, 128, 160, 192, 224, 256, 320], HZ = [44100, 48000, 32000];
+  for (const pasta of ['../ilha/audio/', '../docs/jogo/audio/']) {
+    const base = fileURLToPath(new URL(pasta, import.meta.url));
+    const vistos = new Map();
+    for (const a of Object.values(JSON.parse(readFileSync(base + 'falas.json', 'utf8')))) {
+      const b = readFileSync(base + a.f);
+      let o = b.subarray(0, 3).toString('latin1') === 'ID3' ? 10 + ((b[6] & 0x7f) << 21 | (b[7] & 0x7f) << 14 | (b[8] & 0x7f) << 7 | (b[9] & 0x7f)) : 0;
+      let quadros = 0, hz = 44100;
+      while (o + 4 <= b.length && b[o] === 0xff && (b[o + 1] & 0xfe) === 0xfa) {
+        hz = HZ[(b[o + 2] >> 2) & 3];
+        o += Math.floor(144000 * KBPS[b[o + 2] >> 4] / hz) + ((b[o + 2] >> 1) & 1);
+        quadros++;
+      }
+      const s = quadros * 1152 / hz;
+      assert.ok(s > a.d - 0.03 && s < a.d + 0.15, `${pasta}${a.f}: ${s.toFixed(2)} s de áudio para ${a.d} s anotados`);
+      const igual = vistos.get(b.toString('latin1'));
+      assert.equal(igual, undefined, `${a.f} tem o mesmo áudio de ${igual}`);
+      vistos.set(b.toString('latin1'), a.f);
+    }
   }
 });
 

@@ -1,25 +1,28 @@
 /* Ilha do Farol: funciona sem internet depois da primeira abertura.
    Estratégia: rede primeiro (a homologação recebe a versão nova na hora); sem rede, usa a cópia guardada. */
-const CACHE = 'ilha-farol-0.4.2';
+const CACHE = 'ilha-farol-0.4.5';
 const ARQUIVOS = [
   './', './index.html', './estilo.css', './arte.js', './app.js', './lugares.js', './manifest.webmanifest',
   './icones/icone-192.png', './icones/icone-512.png', './icones/icone-180.png',
   './audio/falas.json', './img/arte.json',
 ];
 
+// ao instalar, pede cada arquivo à rede: o áudio mudou sem mudar de nome, e a cópia de até 10 min do navegador traria a voz velha
+const daRede = lista => lista.map(u => new Request(u, { cache: 'reload' }));
+
 self.addEventListener('install', ev => {
   // guarda também todas as imagens listadas em img/arte.json, para o jogo abrir inteiro sem internet
   ev.waitUntil((async () => {
     const c = await caches.open(CACHE);
-    await c.addAll(ARQUIVOS);
+    await c.addAll(daRede(ARQUIVOS));
     try {
       const mapa = await (await fetch('./img/arte.json', { cache: 'no-cache' })).json();
-      await c.addAll(Object.values(mapa).map(f => './img/' + f));
+      await c.addAll(daRede(Object.values(mapa).map(f => './img/' + f)));
     } catch (e) { /* sem mapa, as imagens entram no cache quando forem usadas */ }
     // as falas gravadas também, para a voz funcionar sem internet
     try {
       const falas = await (await fetch('./audio/falas.json', { cache: 'no-cache' })).json();
-      await c.addAll([...new Set(Object.values(falas).map(a => './audio/' + a.f))]);
+      await c.addAll(daRede([...new Set(Object.values(falas).map(a => './audio/' + a.f))]));
     } catch (e) { /* sem falas, cada uma entra no cache na primeira vez que tocar */ }
     await self.skipWaiting();
   })());
