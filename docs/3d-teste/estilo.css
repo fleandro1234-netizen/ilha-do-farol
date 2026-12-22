@@ -1,0 +1,71 @@
+/* Exemplo em 3D da Ilha do Farol: mesmas cores, letra e botões do jogo. Nada pisca; movimento lento e raro. */
+@font-face{font-family:"Lexend";src:url(fontes/lexend-400.woff2) format("woff2");font-weight:400;font-style:normal;font-display:swap}
+@font-face{font-family:"Lexend";src:url(fontes/lexend-600.woff2) format("woff2");font-weight:600;font-style:normal;font-display:swap}
+:root{
+  color-scheme:light;
+  --ceu:#EAF3F2; --mar:#D2E6E6; --areia:#EEE7D3;
+  --tinta:#14303A; --tinta2:#4A6670; --linha:#C6D8D5;
+  --teal:#2A7778; --teal-claro:#D4E9E8; --ambar:#D8952A; --ambar-claro:#F8EACB;
+  --superficie:#FFFFFF;
+  --f:"Lexend","Segoe UI",system-ui,sans-serif;
+  --toque:72px;
+}
+*{box-sizing:border-box}
+html,body{height:100%;margin:0}
+body{background:var(--ceu);color:var(--tinta);font-family:var(--f);font-weight:400;-webkit-tap-highlight-color:transparent;overscroll-behavior:none;overflow:hidden}
+button{font-family:inherit;color:inherit}
+[hidden]{display:none!important}
+:focus-visible{outline:4px solid var(--ambar);outline-offset:3px}
+
+#palco{position:fixed;inset:0;overflow:hidden;user-select:none;-webkit-user-select:none;background:linear-gradient(#D6EBEE 0,var(--ceu) 45%,var(--mar) 45%,var(--areia) 80%)}
+#cena{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none;opacity:0;transition:opacity .45s ease}
+#cena.visivel{opacity:1}
+#cena.troca{opacity:.12}
+#cena:focus-visible{outline-offset:-6px}
+
+.topo,.baixo{position:absolute;left:0;right:0;z-index:2;display:flex;justify-content:space-between;gap:10px;pointer-events:none;padding-left:calc(14px + env(safe-area-inset-left,0px));padding-right:calc(14px + env(safe-area-inset-right,0px))}
+.topo{top:calc(12px + env(safe-area-inset-top,0px));align-items:flex-start}
+.baixo{bottom:calc(30px + env(safe-area-inset-bottom,0px));align-items:flex-end}
+.topo>*,.baixo>*{pointer-events:auto}
+
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:var(--toque);padding:0 22px;border-radius:20px;background:var(--superficie);border:3px solid var(--tinta);color:var(--tinta);font-weight:600;font-size:1.1rem;line-height:1.2;text-decoration:none;cursor:pointer;touch-action:manipulation}
+.btn svg{display:block;flex:none}
+.btn.voltar{padding:0 22px 0 10px}
+.btn.seta{width:var(--toque);padding:0}
+.btn.forte{background:var(--teal);border-color:var(--teal);color:#fff}
+.btn:active{background:var(--teal-claro)}
+.btn.forte:active{background:#22605F}
+.btn[disabled]{opacity:.4;cursor:default}
+
+.conchas{list-style:none;margin:0;padding:0;display:flex;gap:8px}
+.conchas button{position:relative;width:var(--toque);height:var(--toque);display:grid;place-items:center;padding:0;border-radius:20px;border:3px dashed #7F989F;background:rgba(255,255,255,.82);cursor:pointer;touch-action:manipulation}
+.conchas img{display:block;width:46px;height:auto;opacity:.38;transition:opacity .8s ease}
+.conchas .achada{border:3px solid var(--teal);background:var(--superficie)}
+.conchas .achada img{opacity:1}
+/* achada aparece também pela forma (✓), não só pela cor */
+.conchas .achada::after{content:"";position:absolute;right:-7px;bottom:-7px;width:26px;height:26px;border-radius:50%;background:var(--teal) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M4 8.5l2.5 2.5L12 5.5' fill='none' stroke='white' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center/100% no-repeat}
+
+.recado{position:absolute;z-index:1;left:50%;bottom:calc(var(--toque) + 40px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);width:max-content;max-width:min(92%,620px);display:grid;justify-items:center;gap:12px;pointer-events:none}
+.recado .btn{pointer-events:auto;white-space:nowrap}
+.legenda{margin:0;padding:10px 20px 12px;border-radius:20px;background:var(--superficie);box-shadow:0 2px 0 var(--linha);font-size:clamp(1.1rem,2.6vw,1.45rem);line-height:1.35;text-align:center}
+.legenda .quem{display:block;font-size:.78rem;font-weight:600;letter-spacing:.06em;color:var(--teal)}
+
+.selo{position:absolute;z-index:1;left:0;right:0;bottom:calc(6px + env(safe-area-inset-bottom,0px));margin:0;text-align:center;font-size:.8rem;color:var(--tinta);pointer-events:none}
+.medida{position:absolute;z-index:3;left:14px;top:50%;margin:0;padding:8px 12px;border-radius:10px;background:rgba(255,255,255,.92);font:600 13px/1.45 ui-monospace,Menlo,monospace;pointer-events:none}
+
+.sem3d{position:absolute;inset:0;z-index:4;display:grid;place-content:center;justify-items:center;gap:14px;padding:24px;text-align:center;background:var(--ceu)}
+.sem3d h1{margin:0;font-size:1.6rem;font-weight:600}
+.sem3d p{margin:0;font-size:1.15rem}
+.semjs{position:fixed;inset:auto 0 0;margin:0;padding:20px;background:#fff;text-align:center}
+
+
+/* deitado: a fala fica entre as setas e o "parar" vai para baixo do "voltar", longe do farol */
+@media (min-width:700px) and (orientation:landscape){
+  .recado{bottom:calc(30px + env(safe-area-inset-bottom,0px));max-width:min(calc(100% - 220px),620px)}
+  #movimento{position:fixed;top:calc(var(--toque) + 22px + env(safe-area-inset-top,0px));left:calc(14px + env(safe-area-inset-left,0px))}
+}
+/* celular deitado: pouca altura */
+@media (max-height:480px) and (orientation:landscape){:root{--toque:60px}.btn{font-size:1rem;padding:0 14px}.recado{bottom:calc(24px + env(safe-area-inset-bottom,0px));gap:8px}.legenda{font-size:1rem;padding:6px 14px 8px}.baixo{bottom:calc(24px + env(safe-area-inset-bottom,0px))}.conchas img{width:38px}}
+/* celular em pé */
+@media (max-width:480px){:root{--toque:64px}.btn{font-size:1rem;padding:0 14px}.btn.voltar{padding:0 12px 0 6px;gap:4px}.btn.voltar span{width:min-content}.conchas{gap:6px}.conchas button{width:58px;height:64px}.conchas img{width:40px}}
+@media (prefers-reduced-motion:reduce){.conchas img{transition:none}}
