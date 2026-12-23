@@ -211,3 +211,154 @@ test('mapa: os 8 lugares do jogo, com folga entre eles e leves', () => {
 test('o jogo não espera o 3D: o motor carrega solto da página', () => {
   assert.match(pronto('index.html'), /<script type="module" async src="cena3d\/motor\.js"><\/script>/);
 });
+
+/* ---------- etapa 2: as criaturas ---------- */
+const area = (g, dentro = () => true) => { const p = g.attributes.position, ix = g.index, n = ix ? ix.count : p.count; let s = 0;
+  for (let i = 0; i < n; i += 3) { const [a, b, c] = [0, 1, 2].map(k => { const j = ix ? ix.getX(i + k) : i + k; return [p.getX(j), p.getY(j)]; });
+    if (dentro([(a[0] + b[0] + c[0]) / 3, (a[1] + b[1] + c[1]) / 3])) s += Math.abs((b[0] - a[0]) * (c[1] - a[1]) - (c[0] - a[0]) * (b[1] - a[1])) / 2; } return s; };
+
+test('rosto: serve aro branco ou sem aro, e a pálpebra em 0,5 cobre metade do olho', async () => {
+  const rosto = await import('../docs/jogo-3d/cena3d/rosto.js'), T = await import('../docs/jogo-3d/cena3d/lib/three-0.186.1.min.js');
+  const op = { onde: new T.Vector3(), olha: new T.Vector3(0, 0, 1), branco: 1, iris: 0.7, luz: { x: 0.2, y: 0.2, r: 0.2 }, luzinha: { x: -0.2, y: -0.3, r: 0.08 }, salta: 0.2 };
+  const comAro = rosto.olho(op), semAro = rosto.olho({ ...op, aro: false }), largo = g => { g.computeBoundingBox(); return g.boundingBox.max.x; };
+  assert.equal(comAro.length, 4); assert.equal(semAro.length, 3);
+  assert.ok(Math.abs(largo(comAro[0]) - 1) < 0.01, 'com aro, o branco tem o raio pedido');
+  assert.ok(Math.abs(largo(semAro[0]) - 0.7) < 0.01, 'sem aro, o olho é só a íris');
+  for (const inclina of [0, 0.4, -0.4]) { const [tampa] = rosto.palpebra({ ...op, cobre: 0.5, inclina, pele: '#C0D899' }); assert.ok(Math.abs(area(tampa) / Math.PI - 0.5) < 0.06, inclina + ': ' + area(tampa) / Math.PI); }
+  assert.ok(area(rosto.palpebra({ ...op, cobre: 0.2, inclina: 0, pele: '#C0D899' })[0]) / Math.PI < 0.2);
+});
+
+test('rosto: pisca fechando e abrindo em meio segundo, e volta aberto', async () => {
+  const { fazerPiscador } = await import('../docs/jogo-3d/cena3d/rosto.js'), p = fazerPiscador(1);
+  let menor = 1; for (let t = 0; t < 0.95; t += 0.05) assert.equal(p.passo(0.05), 1, 'aberto antes da hora');
+  let fechado = 0; for (let t = 0; t < 0.8; t += 0.05) { const a = p.passo(0.05); menor = Math.min(menor, a); if (p.piscando()) fechado += 0.05; }
+  assert.ok(menor < 0.1); assert.ok(fechado > 0.4 && fechado < 0.6, 'durou ' + fechado); assert.equal(p.passo(0.05), 1);
+  p.zerar(); assert.equal(p.piscando(), false);
+});
+
+// caixas medidas no jogo em 22/12/2026: palco, amigo, barraca e objetos da Vila, no tablet deitado e no celular em pé
+const VILA = [
+  { tela: [1280, 553], amigo: [619, 380, 210, 172], barraca: [622, 281, 300, 272], objetos: { peixe: [829, 428, 96, 77], bau: [829, 437, 96, 88], alga: [829, 418, 96, 125], 'concha-rosa': [829, 402, 96, 93], 'concha-azul': [829, 451, 32, 31] } },
+  { tela: [390, 517], amigo: [176, 418, 120, 99], barraca: [179, 363, 170, 154], objetos: { peixe: [296, 445, 56, 45], bau: [296, 450, 56, 51], alga: [296, 439, 56, 73], 'concha-rosa': [296, 430, 56, 54], 'concha-azul': [296, 459, 18, 18] } },
+];
+const naPraia = ([l, a]) => { const praia = mundo.fazerCantoDaPraia(), tela = { l, a, horizonte: contas.horizonteDoFundo(l, a) }; praia.enquadrar(tela); return { praia, tela }; };
+const caixa = ([x, y, l, a]) => ({ x, y, l, a });
+/** Projeta de volta o pé e o alto de um modelo de altura 2 posto em `p`. */
+const projeta = (praia, tela, p) => ({ pe: contas.naTela(praia.camera, { x: p.x, y: p.y, z: p.z }, tela), alto: contas.naTela(praia.camera, { x: p.x, y: p.y + 2 * p.escala, z: p.z }, tela) });
+const longe = (praia, p) => Math.hypot(p.x - praia.camera.position.x, p.z - praia.camera.position.z);
+
+test('encaixe: a barraca fica de pé na areia, atrás do amigo, com o alto no alto da figura', async () => {
+  const { frente } = (await import('../docs/jogo-3d/cena3d/vila.js')).fazerBarraca();
+  for (const { tela: t, amigo, barraca } of VILA) {
+    const { praia, tela } = naPraia(t), a = contas.noChao(praia.camera, caixa(amigo), tela, 2), b = contas.noChao(praia.camera, caixa(barraca), tela, 2, frente), q = projeta(praia, tela, b), sobe = (barraca[1] + barraca[3] - q.pe.y) / barraca[3];
+    assert.equal(b.y, 0); assert.ok(sobe > 0.02 && sobe < 0.17, 'o pé sobe só o que a distância pede: ' + sobe); assert.ok(Math.abs(q.alto.y - barraca[1]) < barraca[3] * 0.03, 'alto ' + q.alto.y);
+    assert.ok(Math.abs(q.pe.x - (barraca[0] + barraca[2] / 2)) < barraca[2] * 0.03);
+    assert.ok(longe(praia, b) > longe(praia, a) + 0.8 * a.escala, 'a barraca fica atrás do amigo');
+  }
+});
+
+test('encaixe com apoio: a base do objeto fica onde a figura está, e o caixote sobe do chão até ela', () => {
+  for (const { tela: t, amigo, objetos } of VILA) for (const [nome, o] of Object.entries(objetos)) {
+    const { praia, tela } = naPraia(t), chao = amigo[1] + amigo[3], p = contas.noChao(praia.camera, caixa(o), tela, 2, 0, chao), q = projeta(praia, tela, p);
+    assert.ok(Math.abs(q.pe.y - (o[1] + o[3])) < 3, `${nome}: base ${q.pe.y} em ${o[1] + o[3]}`); assert.ok(Math.abs(q.alto.y - o[1]) < 3, `${nome}: alto ${q.alto.y} em ${o[1]}`);
+    assert.ok(Math.abs(q.pe.x - (o[0] + o[2] / 2)) < 3); assert.ok(p.y > 0, 'acima da areia');
+    const pe = contas.naTela(praia.camera, { x: p.x, y: 0, z: p.z }, tela); assert.ok(Math.abs(pe.y - chao) < 3, `${nome}: o caixote pisa em ${pe.y}, o amigo em ${chao}`);
+  }
+});
+
+test('encaixe: o lugar da figura sem o movimento é o mesmo antes, no meio e no fim da entrega', async () => {
+  const { semMovimento } = contas, antes = { x: 829, y: 428, l: 96, a: 77 }, pai = { x: 829, y: 420, l: 96, a: 100 };
+  for (const [e, f, s] of [[0, 0, 1], [-60, -4, 0.93], [-153.6, -10, 0.8]]) { // translateX(-160%) translateY(-10%) scale(.8), no começo, no meio e no fim
+    const mexe = q => { const cx = pai.x + pai.l / 2, cy = pai.y + pai.a / 2; return { x: cx + e + (q.x - cx) * s, y: cy + f + (q.y - cy) * s, l: q.l * s, a: q.a * s }; };
+    const v = semMovimento(mexe(antes), mexe(pai), { e, f, a: s });
+    for (const k of ['x', 'y', 'l', 'a']) assert.ok(Math.abs(v[k] - antes[k]) < 1e-6, k + ' ' + v[k]);
+  }
+});
+
+const AS_12 = ['fifi', 'gigi', 'gigi-alto', 'gigi-feliz', 'gigi-triste', 'caco', 'caco-bravo', 'caco-medo', 'tuca', 'tuca-triste', 'bolota', 'bolota-inchado'];
+/** Largura por altura de cada figura do jogo, sem o vazio em volta (medida em 22/12/2026). */
+const PROPORCAO = { fifi: 1.16, gigi: 0.855, 'gigi-alto': 1.007, 'gigi-feliz': 0.842, 'gigi-triste': 0.836, caco: 1.23, 'caco-bravo': 1.206, 'caco-medo': 1.208, tuca: 1.496, 'tuca-triste': 1.498, bolota: 1.427, 'bolota-inchado': 1.087,
+  peixe: 1.325, bola: 1.002, estrela: 1.033, alga: 0.757, bau: 1.148, 'bau-aberto': 0.967, barraca: 1.11, 'lugar-oficina': 1.071 };
+const T3 = await import('../docs/jogo-3d/cena3d/lib/three-0.186.1.min.js');
+/** Caixa de tudo o que é opaco e visível, sem a sombra. */
+const caixaDoModelo = m => { const c = { x0: 1e9, x1: -1e9, y0: 1e9, y1: -1e9 }, v = new T3.Vector3(); m.objeto.updateMatrixWorld(true);
+  m.objeto.traverse(o => { if (!o.geometry || o.material.transparent || !o.visible) return; const p = o.geometry.attributes.position; for (let i = 0; i < p.count; i++) { v.fromBufferAttribute(p, i).applyMatrix4(o.matrixWorld); c.x0 = Math.min(c.x0, v.x); c.x1 = Math.max(c.x1, v.x); c.y0 = Math.min(c.y0, v.y); c.y1 = Math.max(c.y1, v.y); } });
+  return c; };
+const semNumeroQuebrado = m => m.objeto.traverse(o => { if (o.geometry) for (const a of Object.values(o.geometry.attributes)) for (const n of a.array) if (!Number.isFinite(n)) throw new Error('número quebrado'); });
+
+test('amigos: as 12 caras do jogo, leves, com a altura e a proporção da figura', async () => {
+  const { AMIGOS, fazerAmigo } = await import('../docs/jogo-3d/cena3d/amigos.js');
+  assert.deepEqual(Object.keys(AMIGOS).sort(), [...AS_12].sort());
+  const caras = new Set();
+  for (const peca of AS_12) {
+    const m = fazerAmigo(peca), n = triangulos(m.objeto), c = caixaDoModelo(m), r = (c.x1 - c.x0) / (c.y1 - c.y0) / PROPORCAO[peca]; semNumeroQuebrado(m);
+    assert.ok(n <= 9000, peca + ': ' + n + ' triângulos'); assert.ok(r > 0.92 && r < 1.08, peca + ': proporção ' + r.toFixed(3) + ' da figura');
+    assert.ok(Math.abs(c.y1 - m.altura) < 0.04 * m.altura && c.y0 > -0.02 * m.altura && c.y0 < 0.03 * m.altura, peca + ': vai de ' + c.y0.toFixed(2) + ' a ' + c.y1.toFixed(2));
+    assert.ok(Math.abs(c.x0 + c.x1) < 0.08 * (c.x1 - c.x0), peca + ': o meio do modelo é o meio da figura');
+    const h = createHash('sha1'); m.objeto.traverse(o => { if (o.geometry) h.update(new Uint8Array(o.geometry.attributes.position.array.buffer)); }); caras.add(h.digest('hex'));
+  }
+  assert.equal(caras.size, 12, 'nenhuma cara igual a outra');
+});
+
+test('amigos: cada cara mostra a pista que a voz ensina', async () => {
+  const { fazerAmigo } = await import('../docs/jogo-3d/cena3d/amigos.js'), rosto = p => fazerAmigo(p).rosto;
+  const sobe = p => { const { boca } = rosto(p); return boca[boca.length - 1].y - boca[boca.length >> 1].y; }; // canto da boca acima (+) ou abaixo (-) do meio
+  for (const p of ['tuca', 'gigi-feliz', 'gigi', 'caco', 'bolota']) assert.ok(sobe(p) > 0.02, p + ' sorri: ' + sobe(p));
+  for (const p of ['tuca-triste', 'gigi-triste', 'caco-bravo']) assert.ok(sobe(p) < -0.02, p + ' com a boca para baixo: ' + sobe(p));
+  assert.ok(sobe('gigi-feliz') > 1.6 * sobe('gigi'), 'feliz sorri mais que a cara de sempre');
+  for (const o of rosto('caco-bravo').olhos) assert.ok(o.palpebra.dentro < o.palpebra.fora - 0.03, 'brava: a pálpebra desce para o meio');
+  for (const p of ['tuca-triste', 'gigi-triste']) for (const o of rosto(p).olhos) assert.ok(o.palpebra.dentro > o.palpebra.fora + 0.03, p + ': a pálpebra cai para fora');
+  const aro = p => rosto(p).olhos.map(o => o.branco - o.iris);
+  aro('caco-medo').forEach((a, i) => assert.ok(a >= 2 * aro('caco')[i], 'com medo, o branco aparece em volta'));
+  for (const p of ['caco-medo', 'fifi', 'gigi', 'tuca', 'caco', 'bolota']) assert.ok(rosto(p).olhos.every(o => !o.palpebra), p + ' de olho bem aberto');
+});
+
+test('amigos: respiram, piscam e ficam imóveis com o movimento parado', async () => {
+  const { fazerAmigo } = await import('../docs/jogo-3d/cena3d/amigos.js');
+  for (const peca of AS_12) {
+    const m = fazerAmigo(peca), corpo = m.objeto.children[0]; let alto = 0, piscou = false;
+    for (let t = 0; t < 9; t += 0.05) { if (m.posar(0.05, {})) piscou = true; alto = Math.max(alto, corpo.scale.y); }
+    assert.ok(Math.abs(alto - 1.012) < 0.001, peca + ' respira 1,2%'); assert.ok(piscou, peca + ' pisca');
+    assert.equal(m.posar(0.3, { parado: true }), false); assert.deepEqual(corpo.scale.toArray(), [1, 1, 1]); m.zerar();
+  }
+});
+
+test('vila: coisas, barraca e bancada leves, de pé no chão e com a proporção da figura', async () => {
+  const v = await import('../docs/jogo-3d/cena3d/vila.js');
+  assert.deepEqual([...v.COISAS].sort(), ['alga', 'bau', 'bau-aberto', 'bola', 'estrela', 'peixe']);
+  const pecas = { ...Object.fromEntries(v.COISAS.map(n => [n, () => v.fazerCoisa(n)])), barraca: v.fazerBarraca, 'lugar-oficina': v.fazerBancada };
+  for (const [nome, fazer] of Object.entries(pecas)) {
+    const m = fazer(), deCima = nome.startsWith('bau'); if (deCima) m.objeto.rotation.x = 0.21; // o baú da figura mostra o tampo
+    const n = triangulos(m.objeto), c = caixaDoModelo(m), r = (c.x1 - c.x0) / (c.y1 - c.y0) / PROPORCAO[nome], teto = v.COISAS.includes(nome) && nome !== 'peixe' ? 2000 : 3000; semNumeroQuebrado(m);
+    assert.ok(n <= teto, `${nome}: ${n} triângulos`); assert.ok(r > 0.92 && r < 1.08, `${nome}: proporção ${r.toFixed(3)} da figura`);
+    assert.ok(Math.abs(c.y1 - m.altura) < (deCima ? 0.09 : 0.04) * m.altura && Math.abs(c.y0) < (deCima ? 0.09 : 0.03) * m.altura, `${nome}: vai de ${c.y0.toFixed(2)} a ${c.y1.toFixed(2)}, altura ${m.altura}`);
+    assert.ok(Math.abs(c.x0 + c.x1) < 0.08 * (c.x1 - c.x0), nome + ': o meio do modelo é o meio da figura'); assert.equal(typeof m.posar(0.1, {}), 'boolean');
+    if (v.COISAS.includes(nome)) assert.ok(m.porCima, nome + ' passa na frente do Lume quando é entregue');
+  }
+  assert.ok(v.fazerBarraca().frente > 1.5, 'a barraca fica um passo atrás do amigo');
+  const cx = v.fazerCaixote(), c = caixaDoModelo(cx); assert.ok(triangulos(cx.objeto) <= 300, 'caixote: ' + triangulos(cx.objeto)); assert.ok(cx.folga > 1);
+  assert.ok(Math.abs(c.y0) < 0.01 && Math.abs(c.y1 - 1) < 0.01 && Math.abs(c.x1 - c.x0 - 1) < 0.06, 'o caixote tem tamanho 1, para o encaixe esticar'); assert.ok(cx.objeto.children.length >= 1);
+});
+
+test('peças: toda figura de bicho e de coisa em cena tem 3D, e cartão, museu e história seguem em 2D', async () => {
+  const codigo = readFileSync(new URL('../docs/jogo-3d/cena3d/motor.js', import.meta.url), 'utf8');
+  const { PECAS, EM_2D } = await import('../docs/jogo-3d/cena3d/elenco.js');
+  for (const p of [...AS_12, 'peixe', 'bola', 'estrela', 'alga', 'bau', 'bau-aberto', 'concha-azul', 'concha-rosa', 'concha-amarela', 'barraca', 'lugar-oficina', 'caixote', 'farol', 'lume-feliz']) assert.ok(PECAS[p], p + ' tem peça em 3D');
+  for (const p of ['peixe', 'bola', 'estrela', 'alga', 'bau', 'bau-aberto', 'concha-azul', 'concha-rosa', 'concha-amarela']) { assert.match(PECAS[p].onde, /\.vila/, p + ' só vira 3D na cena, nunca no cartão'); assert.equal(PECAS[p].apoio, p === 'alga' ? undefined : '.lado-morador', p); }
+  assert.match(PECAS['lugar-oficina'].onde, /barraca-fundo/); assert.match(PECAS.barraca.onde, /barraca-fundo/);
+  assert.ok(Array.isArray(EM_2D)); assert.match(codigo, /if \(!EM_2D\.includes\(nome\)\) registrar\(/, 'peça em EM_2D não é registrada'); assert.match(codigo, /filter\(p => !EM_2D\.includes\(p\)/, 'nem preparada');
+  const fora = /const FORA = '([^']+)'/.exec(readFileSync(new URL('../docs/jogo-3d/cena3d/encaixe.js', import.meta.url), 'utf8'))[1].split(',');
+  for (const s of ['.carta', '.agenda', '.agenda-grande', '.agenda-mini', '.museu', '.museu-grande', '.lugar-botao']) assert.ok(fora.includes(s), s + ' segue em 2D');
+  for (const [p, { recorte: [cima, baixo] = [0, 0] }] of Object.entries(PECAS)) assert.ok(cima >= 0 && baixo >= 0 && cima + baixo < 0.08, p);
+});
+
+test('preparo: a fila dos amigos começa por um de cada lugar aberto, sem repetir', async () => {
+  const { PECAS, DO_LUGAR, aPreparar } = await import('../docs/jogo-3d/cena3d/elenco.js');
+  const lugares = readFileSync(new URL('../docs/jogo/lugares.js', import.meta.url), 'utf8'), rostos = [...lugares.matchAll(/\{ img: '([\w-]+)', m:/g)].map(m => m[1]);
+  assert.equal(rostos.length, 6);
+  for (const r of rostos) assert.ok(DO_LUGAR.praia.includes(r), r + ' é uma cara da praia');
+  for (const [l, lista] of Object.entries(DO_LUGAR)) { assert.match(lugares, new RegExp(`^  ${l}: \\{ nome:`, 'm'), l + ' é lugar do jogo'); for (const p of lista) assert.ok(PECAS[p], p); }
+  assert.deepEqual(aPreparar(['farol', 'vila', 'clareira']).slice(0, 4), ['fifi', 'caco', 'tuca', 'gigi-alto'], 'primeiro o que cada lugar mostra logo');
+  assert.deepEqual(aPreparar(['enseada']), ['bolota-inchado', 'bolota']);
+  const tudo = aPreparar(Object.keys(DO_LUGAR)); assert.equal(new Set(tudo).size, tudo.length, 'nada repetido'); assert.equal(aPreparar(['mirante', 'mercado']).length, 0);
+});

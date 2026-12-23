@@ -28,23 +28,30 @@ export const LONGE = 27;
 /**
  * Onde pôr um modelo para ele cobrir a caixa da figura: pé no pé, altura na altura, meio no meio.
  * @param caixa {x, y, l, a} em pixels da tela · @param tela {l, a} · @param altura do modelo em tamanho 1
- * @param frente quanto o pé do modelo avança para quem olha, em tamanho 1
+ * @param frente quanto o pé do modelo avança para quem olha, em tamanho 1; maior que isso, ele fica um passo atrás
+ * @param chao para o que está em cima de um caixote: a altura da tela em que o caixote pisa; o modelo sobe até a base da figura
  */
-export function noChao(camera, caixa, tela, altura, frente = 0) {
+export function noChao(camera, caixa, tela, altura, frente = 0, chao = null) {
   const olho = v.setFromMatrixPosition(camera.matrixWorld).clone();
-  d.set((caixa.x + caixa.l / 2) / tela.l * 2 - 1, 1 - (caixa.y + caixa.a) / tela.a * 2, 0.5).unproject(camera).sub(olho);
+  d.set((caixa.x + caixa.l / 2) / tela.l * 2 - 1, 1 - (chao === null ? caixa.y + caixa.a : chao) / tela.a * 2, 0.5).unproject(camera).sub(olho);
   const plano = Math.hypot(d.x, d.z) || 1e-6, desce = -d.y / plano;
   const longe = desce > 1e-4 ? Math.min(LONGE, olho.y / desce) : LONGE;
-  const ux = d.x / plano, uz = d.z / plano, alvo = 1 - caixa.y / tela.a * 2, m = vp.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse).elements;
-  let escala = 0, x = 0, z = 0;
+  const ux = d.x / plano, uz = d.z / plano, naLente = y => 1 - y / tela.a * 2, m = vp.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse).elements;
+  let escala = 0, x = 0, y = 0, z = 0;
   for (let i = 0; i < 4; i++) {
     const dist = longe + frente * escala;
     x = olho.x + ux * dist; z = olho.z + uz * dist;
-    // altura t com que um poste neste ponto encosta no alto da caixa
-    const ay = m[1] * x + m[9] * z + m[13], aw = m[3] * x + m[11] * z + m[15];
-    escala = Math.max(0.01, (alvo * aw - ay) / (m[5] - alvo * m[7])) / altura;
+    // altura com que um poste neste ponto encosta numa linha da tela
+    const ay = m[1] * x + m[9] * z + m[13], aw = m[3] * x + m[11] * z + m[15], poste = alvo => (alvo * aw - ay) / (m[5] - alvo * m[7]);
+    if (chao !== null) y = poste(naLente(caixa.y + caixa.a));
+    escala = Math.max(0.01, poste(naLente(caixa.y)) - y) / altura;
   }
-  return { x, z, escala };
+  return { x, y, z, escala };
+}
+/** Onde a figura estaria sem o movimento do pai (`transform` com translação e, f e tamanho a, em volta do meio): é ali que o caixote fica. */
+export function semMovimento(caixa, pai, { e, f, a }) {
+  const mx = pai.x + pai.l / 2, my = pai.y + pai.a / 2;
+  return { x: mx - e + (caixa.x - mx) / a, y: my - f + (caixa.y - my) / a, l: caixa.l / a, a: caixa.a / a };
 }
 
 const LENTO = 34, LENTO_DEMAIS = 120, AMOSTRA = 45, SEGUIDOS = 5; // milissegundos por desenho, e quantos desenhos contam

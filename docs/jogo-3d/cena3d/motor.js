@@ -3,10 +3,10 @@
 import * as T from './lib/three-0.186.1.min.js';
 import { horizonteDoFundo, ritmo, fazerJuiz } from './contas.js';
 import { suave } from './pintura.js';
-import { registrar, preparar, trocarElenco, posicionar, posar, porPlacas, soltarPlacas, emCena } from './encaixe.js';
+import { registrar, preparar, pronta, trocarElenco, posicionar, posar, porPlacas, soltarPlacas, emCena } from './encaixe.js';
 import { fazerCantoDaIlha, fazerCantoDaPraia, fazerCantoDoMapa } from './mundo.js';
-import { fazerLume, CARAS } from './lume.js';
-import { fazerFarol, fazerConcha, fazerOnda } from './coisas.js';
+import { PECAS, EM_2D, aPreparar } from './elenco.js';
+import { fazerOnda } from './coisas.js';
 import { LUGARES_3D } from './lugares3d.js';
 /* global E, falasPendentes */
 
@@ -14,9 +14,7 @@ const MEDIR = new URLSearchParams(location.search).has('medir'); // ?medir=1 mos
 const app = document.getElementById('app'), html = document.documentElement;
 const QUALIDADES = [1.5, 1.25, 1, 0.75].filter((q, i) => i > 1 || q <= (window.devicePixelRatio || 1));
 
-for (const cara of Object.keys(CARAS)) registrar('lume-' + cara, () => fazerLume(cara), { recorte: [0.028, 0.028] });
-registrar('farol', fazerFarol, { recorte: [0.024, 0.025] });
-registrar('concha-amarela', () => fazerConcha('amarela', true), { onde: '.aquecer' });
+for (const [nome, { criar, ...op }] of Object.entries(PECAS)) if (!EM_2D.includes(nome)) registrar(nome, criar, op);
 
 const camada = document.createElement('canvas');
 camada.id = 'cena3d'; camada.setAttribute('aria-hidden', 'true');
@@ -80,11 +78,11 @@ function acertar() {
     acertarOnda(agora);
     if (canto.farolzinho) canto.farolzinho(!palco.querySelector('.tesouro'));
     for (const { peca, modelo } of emCena()) if (peca === 'farol') { modelo.afinar(nome === 'ilha' ? 1 : 0.74); modelo.aneis(palco.querySelectorAll('.aneis path:not([stroke-dasharray])').length); }
-    if (nome === 'mapa') canto.abrir([...palco.querySelectorAll('.lugar-botao')].map(b => b.dataset.l));
+    if (nome === 'mapa') { const abertos = [...palco.querySelectorAll('.lugar-botao')].map(b => b.dataset.l); canto.abrir(abertos); if (outro) prepararAmigos(abertos); }
     const entrou = !ligado;
     ligado = true; html.classList.add('tem3d');
     if (outro || mudou || entrou) { desenhar(agora, 0); if (entrou || antes !== canto) esmaecer(); }
-    if (entrou) setTimeout(adiantar, 900);
+    if (entrou && !adiantando) adiantando = setTimeout(adiantar, 900);
     pedir();
   } catch (e) { console.error(e); cair(true); }
 }
@@ -170,7 +168,14 @@ window.addEventListener('resize', () => { if (ligado) pedir(); });
 document.addEventListener('visibilitychange', () => { if (!document.hidden && ligado) { desenhado = performance.now(); custoDe = 0; pedir(); } });
 // o que a sessão vai usar logo é preparado durante a abertura, um pedaço por vez, para o primeiro toque não engasgar
 const depois = [() => preparar('lume-calmo'), () => { const c = cantoDe('praia'); if (canto === c) return; c.enquadrar({ l: innerWidth, a: innerHeight, horizonte: innerHeight * 0.5 }); pintor.compile(c.cena, c.camera); }, () => preparar('lume-feliz')];
-function adiantar() { if (!ligado || !depois.length) return; try { depois.shift()(); } catch (e) { console.error(e); } setTimeout(adiantar, 250); }
+let adiantando = 0;
+function adiantar() { adiantando = 0; const fila = depois.length ? depois : canto && canto.nome === 'mapa' ? amigos : []; if (!ligado || !fila.length) return; try { fila.shift()(); } catch (e) { console.error(e); } adiantando = setTimeout(adiantar, 250); }
+/** Só com o mapa aberto: os amigos dos lugares, um por vez, para a criança não esperar quando escolher. O que faltar é feito na hora ou no próximo mapa. */
+let amigos = [];
+function prepararAmigos(abertos) {
+  amigos = aPreparar(abertos).filter(p => !EM_2D.includes(p) && !pronta(p)).map(p => () => preparar(p));
+  if (!adiantando) adiantando = setTimeout(adiantar, 600);
+}
 acertar();
 
 /* ---------- medida e conferência ---------- */

@@ -99,11 +99,11 @@ function formaDaConcha(nome) {
 /** A concha amarela do aquecer e da ilha: deitada na areia, virada para quem olha. `em_pe` = de frente, como na figura. */
 export function fazerConcha(nome, em_pe = false) {
   const m = new T.Mesh(formaDaConcha(nome), new T.MeshLambertMaterial({ vertexColors: true, side: T.DoubleSide }));
-  if (em_pe) m.scale.set(0.76, 1.12, 0.9);
+  if (em_pe) { m.scale.set(0.76, 1.12, 0.9); m.position.y = 0.1; } // em pé, o pé da concha encosta no chão ou no caixote
   m.rotation.x = em_pe ? -0.2 : -0.62;
-  const objeto = new T.Group(), sombra = fazerSombra(0.92, 0.34); sombra.position.set(0, 0.02, -0.1);
+  const objeto = new T.Group(), sombra = fazerSombra(em_pe ? 0.6 : 0.92, 0.34); sombra.position.set(0, 0.02, -0.1);
   objeto.add(m, sombra);
-  return { objeto, altura: em_pe ? 1.1 : 0.84, frente: 0.2, porCima: true, posar: () => false };
+  return { objeto, altura: em_pe ? 1.2 : 0.84, frente: 0.2, porCima: true, posar: () => false };
 }
 
 /* ---------- onda da calma ---------- */

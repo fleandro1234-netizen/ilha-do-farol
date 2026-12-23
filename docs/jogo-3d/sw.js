@@ -1,20 +1,25 @@
 /* Ilha do Farol: funciona sem internet depois da primeira abertura.
    Estratégia: rede primeiro (a homologação recebe a versão nova na hora); sem rede, usa a cópia guardada. */
-const CACHE = 'jogo3d-0.5.0-3d.2-bad65e44';
+const CACHE = 'jogo3d-0.5.0-3d.3-922cb690';
 const ARQUIVOS = [
   './', './index.html', './estilo.css', './arte.js', './app.js', './lugares.js', './manifest.webmanifest',
   '../jogo/icones/icone-192.png', '../jogo/icones/icone-512.png', '../jogo/icones/icone-180.png',
   '../jogo/audio/falas.json', '../jogo/img/arte.json',
+  './cena3d/amigos.js',
   './cena3d/cena3d.css',
   './cena3d/coisas.js',
   './cena3d/contas.js',
+  './cena3d/elenco.js',
   './cena3d/encaixe.js',
   './cena3d/lib/three-0.186.1.min.js',
   './cena3d/lugares3d.js',
   './cena3d/lume.js',
+  './cena3d/massa.js',
   './cena3d/motor.js',
   './cena3d/mundo.js',
   './cena3d/pintura.js',
+  './cena3d/rosto.js',
+  './cena3d/vila.js',
 ];
 
 // ao instalar, pede cada arquivo à rede: o áudio mudou sem mudar de nome, e a cópia de até 10 min do navegador traria a voz velha

@@ -2,7 +2,7 @@
 /* Ilha do Farol: protótipo de homologação, lugar Vila Conversa.
    Roda inteiro no aparelho: sem servidor, sem conta e, depois da primeira abertura, sem internet. */
 
-const VERSAO = '0.5.0-3d.2';
+const VERSAO = '0.5.0-3d.3';
 const CHAVE = 'ilhaFarol3d.v1';
 const TETO_DIARIO_MIN = 30;
 const ANEIS = 5;

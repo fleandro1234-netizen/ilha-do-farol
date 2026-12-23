@@ -6,23 +6,23 @@ import { fazerFarol, fazerConcha } from './coisas.js';
 
 const MADEIRA = '#CF9A62', MADEIRA_FUNDA = '#B27D49', VERDE = '#A3D27C', VERDE_FUNDO = '#7DB568';
 const clara = (nu, nv, f) => paraCima(grade(nu, nv, f));
-const redondo = (r, r2, a, n = 28) => new T.CylinderGeometry(r, r2, a, n);
-const peca = (g, c, x = 0, y = 0, z = 0) => pintar(mover(g, x, y, z), typeof c === 'string' ? cor(c) : c);
+export const redondo = (r, r2, a, n = 28) => new T.CylinderGeometry(r, r2, a, n);
+export const peca = (g, c, x = 0, y = 0, z = 0) => pintar(mover(g, x, y, z), typeof c === 'string' ? cor(c) : c);
 /** Disco de chão com a borda mais escura embaixo. */
 const disco = (r, a, topo, lado) => peca(redondo(r, r * 0.97, a, 36), (x, y, z, nx, ny) => cor(ny > 0.5 ? topo : lado), 0, a / 2);
 const bola = (r, achata = 1, n = 16) => { const g = new T.SphereGeometry(r, n, 10); g.scale(1, achata, 1); return g; };
 
-/** Toldo listrado com barra de ondinhas, virado para quem olha. */
-function toldo(larg, y, z0, z1, desce, cores, listras = 7) {
+/** Toldo listrado com barra de ondinhas, virado para quem olha. `aperta`: o alto em relação à barra; `aba`: quanto a barra desce. */
+export function toldo(larg, y, z0, z1, desce, cores, listras = 7, aperta = 0.86, aba = 0.23) {
   const partes = [];
   for (let i = 0; i < listras; i++) {
-    const a = -larg / 2 + larg * i / listras, b = a + larg / listras, c = cor(cores[i % 2]), aperta = 0.86;
+    const a = -larg / 2 + larg * i / listras, b = a + larg / listras, c = cor(cores[i % 2]);
     partes.push(pintar(clara(2, 5, (u, v) => { const x = mistura(a, b, u) * mistura(aperta, 1, v); return [x, y - desce * Math.pow(v, 1.4), mistura(z0, z1, v)]; }), c));
-    partes.push(pintar(clara(8, 2, (u, v) => { const x = mistura(a, b, u), f = Math.sqrt(Math.max(0, 1 - (u * 2 - 1) ** 2)); return [x, y - desce - v * (0.10 + 0.13 * f), z1 + 0.01]; }), c.clone().multiplyScalar(0.94)));
+    partes.push(pintar(clara(8, 2, (u, v) => { const x = mistura(a, b, u), f = Math.sqrt(Math.max(0, 1 - (u * 2 - 1) ** 2)); return [x, y - desce - v * aba * (0.435 + 0.565 * f), z1 + 0.01]; }), c.clone().multiplyScalar(0.94)));
   }
   return partes;
 }
-const daFrente = partes => { const m = parada(partes); m.material.side = T.DoubleSide; const g = new T.Group(); g.add(m); return g; };
+export const daFrente = partes => { const m = parada(partes); m.material.side = T.DoubleSide; const g = new T.Group(); g.add(m); return g; };
 
 function enseada() {
   const partes = [disco(1.25, 0.16, '#79CDBF', '#4FA99E')];
@@ -43,9 +43,10 @@ function praia() {
   const m = daFrente(partes), concha = fazerConcha('rosa'); concha.objeto.position.set(-0.42, 0.2, -0.05); concha.objeto.scale.setScalar(0.95); concha.objeto.rotation.y = 0.2; m.add(concha.objeto);
   return m;
 }
-function oficina() {
+/** Bancada de madeira com a caixa de ferramentas. `encosto`: quanto a parede de trás sobe a mais. */
+export function oficina(encosto = 0) {
   const partes = [];
-  partes.push(peca(caixa(2.0, 0.16, 0.86), MADEIRA, 0, 0.62, 0.1), peca(caixa(1.96, 0.78, 0.12), MADEIRA, 0, 0.76, -0.36), peca(caixa(1.98, 0.1, 0.16), '#DDAE79', 0, 1.5, -0.36));
+  partes.push(peca(caixa(2.0, 0.16, 0.86), MADEIRA, 0, 0.62, 0.1), peca(caixa(1.96, 0.78 + encosto, 0.12), MADEIRA, 0, 0.76, -0.36), peca(caixa(1.98, 0.1, 0.16), '#DDAE79', 0, 1.5 + encosto, -0.36));
   [-0.84, 0.84].forEach(x => partes.push(peca(caixa(0.2, 0.64, 0.7), MADEIRA_FUNDA, x, 0, 0.1)));
   partes.push(peca(caixa(1.6, 0.12, 0.12), MADEIRA_FUNDA, 0, 0.22, 0.2));
   [[-0.5, 1.2], [0.2, 1.05], [-0.1, 1.34]].forEach(([x, y]) => partes.push(peca(caixa(0.36, 0.035, 0.02), '#A9733F', x, y, -0.295)));
