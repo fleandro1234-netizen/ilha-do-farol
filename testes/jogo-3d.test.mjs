@@ -161,6 +161,22 @@ test('Lume: as 6 caras do jogo, cada uma com o seu rosto, da mesma altura e leve
   assert.ok(Math.abs(alturas[0] - lume.ALTURA_DO_LUME) < 0.03 * alturas[0], 'a altura declarada é a do corpo');
 });
 
+test('Lume: o brilho fica dentro da íris, a íris dentro do branco, e a borda do olho sai inteira da cabeça', () => {
+  const { branco, iris, luz, luzinha, nariz } = lume.OLHO;
+  assert.ok(nariz + iris < branco * 0.85, 'sobra aro branco em toda a volta');
+  for (const b of [luz, luzinha]) assert.ok(Math.hypot(b.x, b.y) + b.r < iris * 0.85, 'o brilho não encosta no aro branco');
+  // a borda do branco são os pontos mais longe do meio dele: tem de estar para fora da cabeça em toda a volta, senão a pele corta o aro
+  const m = lume.fazerLume('feliz'), olhos = m.objeto.children[0].children[0].children[0], p = olhos.geometry.attributes.position, cor = olhos.geometry.attributes.color;
+  const CY = 0.86 * 1.27, longe = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]), brancos = [];
+  for (let i = 0; i < p.count; i++) if (p.getX(i) > 0 && cor.getX(i) > 0.99 && cor.getZ(i) > 0.99) brancos.push([p.getX(i), p.getY(i) + olhos.position.y, p.getZ(i)]);
+  let a = brancos[0], b = a; for (const q of brancos) for (const r of brancos) if (longe(q, r) > longe(a, b)) { a = q; b = r; }
+  const meio = a.map((v, k) => (v + b[k]) / 2);
+  assert.ok(Math.abs(longe(a, b) / 2 - branco) < 0.002, 'achou o branco do olho: ' + longe(a, b) / 2);
+  const borda = brancos.filter(q => longe(q, meio) > branco * 0.998);
+  assert.ok(borda.length >= 64, 'achou a borda do olho: ' + borda.length);
+  for (const [x, y, z] of borda) assert.ok(Math.hypot(x, (y - CY) / (y < CY ? 0.96 : 1.02), z) > 0.86, 'a pele não corta a borda do olho');
+});
+
 test('Lume: respira, pisca, dança uma vez por pedido e fica imóvel com o movimento parado', () => {
   const m = lume.fazerLume('feliz'), corpo = m.objeto.children[0].children[0], vira = m.objeto.children[0], pedido = {};
   let alto = 0, piscou = false;

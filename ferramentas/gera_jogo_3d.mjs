@@ -8,7 +8,7 @@ import { createHash } from 'node:crypto';
 
 const JOGO = new URL('../docs/jogo/', import.meta.url);
 export const DESTINO = new URL('../docs/jogo-3d/', import.meta.url);
-export const VERSAO_3D = '0.5.0-3d.1';
+export const VERSAO_3D = '0.5.0-3d.2';
 const lf = s => s.replace(/\r\n/g, '\n');
 export const lerDoJogo = arq => lf(readFileSync(new URL(arq, JOGO), 'utf8'));
 

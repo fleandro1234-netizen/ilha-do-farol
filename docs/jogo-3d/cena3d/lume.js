@@ -64,20 +64,31 @@ function corpoDaCara(c) {
   return juntar(partes);
 }
 const YO = CY - 0.02;
-/** Olhos: branco saltado, íris castanha mais clara embaixo, pupila funda e dois pontos de luz. Peça à parte, para piscar. */
+/** Medidas do olho, na proporção da figura do jogo: raio do branco, da íris e dos dois brilhos, e quanto a íris chega para o lado do nariz. */
+export const OLHO = { branco: 0.196, iris: 0.145, luz: { x: 0.049, y: 0.052, r: 0.043 }, luzinha: { x: -0.054, y: -0.066, r: 0.016 }, nariz: 0.011 };
+/** Para onde o olho aponta (guina, sobe), quanto a borda dele sai da cabeça e quanto o meio salta. */
+const OLHA = { guina: 0.3, sobe: 0.1, sai: 0.036, salta: 0.04 };
+/** Olhos em botão: a borda do branco fica inteira para fora da cabeça, e íris e brilhos são pintados sobre a mesma curva. Em bolinhas
+    enfiadas na cabeça, o aro ficava torto e o brilho escapava da íris. */
 function olhosAbertos(tamanho) {
-  const partes = [], BAIXO = cor('#C27C45'), ALTO = cor('#6A3A20');
-  const bolinha = (guina, sobe, raio, larg, grosso, c) => {
-    const g = new T.SphereGeometry(larg, 16, 10), q = naCabeca(guina, sobe, raio);
-    g.scale(1, 1, grosso); g.lookAt(naCabeca(guina, sobe, 1).setY(Math.sin(sobe)));
-    partes.push(pintar(mover(g, q.x, q.y - YO, q.z), c, false));
+  const partes = [], BAIXO = cor('#A5683F'), ALTO = cor('#7F492A'), a = OLHO.branco * tamanho, V = 32;
+  const alto = (x, y) => OLHA.salta * Math.sqrt(Math.max(0, 1 - (x * x + y * y) / (a * a)));
+  const disco = (x0, y0, r, folga) => {
+    const ps = [], ix = [], ponto = (x, y) => ps.push(x, y, alto(x, y) + folga);
+    ponto(x0, y0);
+    [0.34, 0.67, 1].forEach(f => { for (let v = 0; v < V; v++) ponto(x0 + Math.cos(v / V * Math.PI * 2) * r * f, y0 + Math.sin(v / V * Math.PI * 2) * r * f); });
+    for (let v = 0; v < V; v++) { const n = (v + 1) % V; ix.push(0, 1 + v, 1 + n); for (let k = 0; k < 2; k++) { const de = 1 + k * V, ate = de + V; ix.push(de + v, ate + v, de + n, de + n, ate + v, ate + n); } }
+    const g = new T.BufferGeometry(); g.setAttribute('position', new T.BufferAttribute(new Float32Array(ps), 3)); g.setIndex(ix); g.computeVertexNormals(); return g;
   };
   [-1, 1].forEach(l => {
-    bolinha(l * 0.47, -0.02, R * 0.97, 0.198 * tamanho, 0.42, cor('#FFFFFF'));
-    bolinha(l * 0.455, -0.02, R * 1.028, 0.152, 0.36, (x, y) => BAIXO.clone().lerp(ALTO, suave(-0.12, 0.09, y)));
-    bolinha(l * 0.452, -0.012, R * 1.068, 0.098, 0.30, cor('#2B150C'));
-    bolinha(l * 0.452 + 0.062, 0.062, R * 1.092, 0.052, 0.4, cor('#FFFFFF'));
-    bolinha(l * 0.452 - 0.066, -0.088, R * 1.086, 0.025, 0.4, cor('#FFF3E2'));
+    const olha = new T.Vector3(Math.sin(l * OLHA.guina) * Math.cos(OLHA.sobe), Math.sin(OLHA.sobe), Math.cos(l * OLHA.guina) * Math.cos(OLHA.sobe)), q = naCabeca(l * 0.465, -0.02, R).addScaledVector(olha, OLHA.sai);
+    const branco = new T.SphereGeometry(a, 32, 14).rotateX(Math.PI / 2), p = branco.attributes.position, n = -l * OLHO.nariz;
+    for (let i = 0; i < p.count; i++) p.setZ(i, p.getZ(i) / a * (p.getZ(i) > 0 ? OLHA.salta : 0.11));
+    [pintar(branco, cor('#FFFFFF'), false),
+      pintar(disco(n, 0, OLHO.iris, 0.004), (x, y) => BAIXO.clone().lerp(ALTO, suave(-0.12, 0.06, y)), false),
+      pintar(disco(n + OLHO.luz.x, OLHO.luz.y, OLHO.luz.r, 0.008), cor('#FFFFFF'), false),
+      pintar(disco(n + OLHO.luzinha.x, OLHO.luzinha.y, OLHO.luzinha.r, 0.008), cor('#E9C3A0'), false),
+    ].forEach(g => { g.lookAt(olha); partes.push(mover(g, q.x, q.y - YO, q.z)); });
   });
   return juntar(partes);
 }

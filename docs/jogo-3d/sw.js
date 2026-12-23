@@ -1,6 +1,6 @@
 /* Ilha do Farol: funciona sem internet depois da primeira abertura.
    Estratégia: rede primeiro (a homologação recebe a versão nova na hora); sem rede, usa a cópia guardada. */
-const CACHE = 'jogo3d-0.5.0-3d.1-2141e1e5';
+const CACHE = 'jogo3d-0.5.0-3d.2-bad65e44';
 const ARQUIVOS = [
   './', './index.html', './estilo.css', './arte.js', './app.js', './lugares.js', './manifest.webmanifest',
   '../jogo/icones/icone-192.png', '../jogo/icones/icone-512.png', '../jogo/icones/icone-180.png',
