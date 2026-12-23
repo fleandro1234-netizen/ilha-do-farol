@@ -1,0 +1,22 @@
+/* A camada do 3D: fica atrás de tudo e só aparece com a classe tem3d no <html>. Sem a classe, a tela é a do jogo de sempre. */
+/* a margem de baixo não muda nada no desenho: é por ela que o motor lê a altura da barra de gestos do sistema */
+#cena3d{position:fixed;left:0;top:0;width:100vw;height:100vh;height:100dvh;margin-bottom:env(safe-area-inset-bottom,0px);z-index:0;display:none;pointer-events:none}
+.tem3d #cena3d{display:block}
+.tem3d #app{position:relative;z-index:1}
+.tem3d .tela{background:transparent}
+.tem3d .palco.com-fundo{background:none}
+/* a figura vira gabarito: ocupa o lugar e continua no leitor de tela, mas quem aparece é o personagem */
+.tem3d .em3d{opacity:0;animation:none!important}
+.tem3d .farol-foto:has(.em3d) .aneis{opacity:0}
+.tem3d.onda3d .onda-caixa svg{opacity:0}
+.tem3d .onda-caixa .dica{left:50%;right:auto;top:-14px;transform:translateX(-50%);width:max-content;max-width:92%;background:var(--superficie);border-radius:18px;padding:8px 20px;box-shadow:0 2px 0 var(--linha)}
+.tem3d .onda-caixa .dica:empty{display:none}
+
+/* o mapa: cada botão cobre o lugar e a placa com o nome */
+.tem3d .mapa-ilha.na-ilha{position:absolute;inset:0;width:100%;display:block;padding:0;overflow:visible}
+.tem3d .na-ilha .lugar-botao{position:absolute;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;min-height:0;padding:0;background:none;border:0;border-radius:22px}
+.tem3d .na-ilha .lugar-botao img,.tem3d .na-ilha .lugar-botao svg{position:absolute;inset:0;width:100%;height:100%;opacity:0}
+.tem3d .na-ilha .lugar-botao span{position:relative;display:grid;place-items:center;min-height:42px;max-width:100%;background:var(--superficie);border:2px solid #DCD4BF;border-radius:16px;padding:4px 12px;font-size:.92rem;line-height:1.15;box-shadow:0 2px 0 rgba(20,48,58,.12)}
+.tem3d .na-ilha .lugar-botao:active span{background:var(--ambar-claro)}
+
+#medida3d{position:fixed;right:8px;bottom:8px;z-index:9;margin:0;padding:8px 12px;border-radius:12px;background:#14303A;color:#fff;font:600 14px/1.4 ui-monospace,monospace;white-space:pre;pointer-events:none}
