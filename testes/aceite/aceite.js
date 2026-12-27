@@ -2345,6 +2345,29 @@ caso('som-de-toque', async v => {
   app.T.observarEfeitos(null);
 });
 
+// 2.7.1: rotina toda feita na vista "um item por vez". Antes, o último Feito escrevia a palavra "null" na tela.
+caso('rotina-toda-feita', async v => {
+  const app = await v.abrirApp();
+  await app.semear({ modo: 'familia', pins: { responsavel: '1357' }, perfis: [{ apelido: 'Teste A', ligadas: ['rotina'], mudar: r => {
+    r.cfg.rotina.vista = 'umPorVez'; r.cfg.rotina.quemMarca = ['crianca'];
+  } }] });
+  await app.recarregar(); // um perfil só: o aparelho da família abre direto no painel dele
+  await app.tocar('abrir-rotina');
+  await app.achar('rotina-agora');
+  let toques = 0;
+  while (app.visivel('rotina-feito') && toques < 13) {
+    const antes = app.q('rotina-agora').textContent;
+    await app.tocar('rotina-feito');
+    toques++;
+    await esperar(() => !app.visivel('rotina-agora') || app.q('rotina-agora').textContent !== antes, 2000, 'o item seguinte');
+  }
+  v.ok(toques >= 2 && toques <= 12, 'marcou os itens do modelo de fábrica (' + toques + ')');
+  await esperar(() => app.visivel('rotina-fim'), 2000, 'recado de fim');
+  v.igual(app.q('rotina-fim').textContent, 'Tudo feito por hoje.', 'o recado de fim aparece');
+  v.ok(!/null|undefined/.test(app.q('rotina').textContent), 'nada de "null" na tela: ' + app.q('rotina').textContent);
+  v.ok(!app.visivel('rotina-agora') && !app.visivel('rotina-feito'), 'sem cartão e sem botão Feito');
+});
+
 // Etapa 6, S3: as 14 falas que existiam gravadas e nunca tocavam agora tocam, todas pela gravação do catálogo.
 caso('falas-ferramentas', async v => {
   const app = await v.abrirApp();

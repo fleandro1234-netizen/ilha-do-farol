@@ -95,3 +95,43 @@ test('falasDoToque: item que mudou diz "Mudou." antes de "Primeiro: X."; sem mud
   assert.deepEqual(falasDoToque(MOLDES.depois, { texto: 'Brincar', mudou: true }).map(f => f.texto), ['Mudou.', 'Depois: brincar.']);
   assert.deepEqual(falasDoToque(MOLDES.depois, null), []);
 });
+
+// Tela sem navegador: o `el` de mentira ignora filho nulo, como o de verdade (ui.js); o `append` da raiz não ignora,
+// como o do navegador, que escreve "null" na tela.
+function telaDeMentira(vista, feitos) {
+  const c = cfgCom(); c.vista = vista; c.quemMarca = ['crianca'];
+  const no = (tag, props = {}, ...filhos) => ({ tag, props: props || {}, filhos: filhos.flat(Infinity).filter(f => f !== null && f !== undefined && f !== false), append(...novos) { this.filhos.push(...novos); } });
+  const estado = feitos.reduce((e, id) => ROTINA.acoes.marcarFeito(e, c, { id, agora }), ROTINA.estadoInicial());
+  const antes = globalThis.document;
+  globalThis.document = { addEventListener() {}, removeEventListener() {} };
+  try {
+    const ctx = { estado, cfg: c, agora: () => agora, pode: () => true, adultoPode: () => false, falar() {}, falarSequencia() {}, mudar() {},
+      ui: { el: no, figura: () => no('img'), botao: (rotulo, aoTocar, o = {}) => no('button', { 'data-teste': o.dataTeste }, rotulo), limpar: raiz => { raiz.filhos.length = 0; }, segurarParaValer: b => b } };
+    const { raiz, desmontar } = ROTINA.tela(ctx);
+    desmontar();
+    return raiz.filhos;
+  } finally { globalThis.document = antes; }
+}
+const testes = filhos => filhos.map(f => f && f.props && f.props['data-teste']);
+
+for (const vista of ['umPorVez', 'agoraDepois', 'completa']) {
+  test(`rotina toda feita na vista ${vista}: nada de "null" na tela e aparece o recado de fim`, () => {
+    const filhos = telaDeMentira(vista, ['r0', 'r1', 'r2']);
+    assert.ok(filhos.every(f => f !== null && f !== undefined), 'a raiz não recebe filho nulo: o navegador escreveria "null"');
+    assert.ok(testes(filhos).includes('rotina-fim'), 'o recado de fim aparece');
+    assert.ok(!testes(filhos).includes('rotina-feito'), 'sem item, não há botão Feito');
+  });
+}
+
+test('rotina no meio do dia: o cartão Agora aparece e não há recado de fim', () => {
+  const filhos = telaDeMentira('umPorVez', ['r0']);
+  assert.ok(testes(filhos).includes('rotina-agora'));
+  assert.ok(!testes(filhos).includes('rotina-fim'));
+});
+
+test('rotina toda feita: o adulto ainda tem Trocar modelo, que é o jeito de recomeçar', () => {
+  const c = cfgCom();
+  const estado = ['r0', 'r1', 'r2'].reduce((e, id) => ROTINA.acoes.marcarFeito(e, c, { id, agora }), ROTINA.estadoInicial());
+  const ids = ROTINA.controlesAdulto({ estado, cfgAdulto: c, agora: () => agora, mudar() {} }).map(x => x.id);
+  assert.deepEqual(ids, ['trocar-modelo']);
+});

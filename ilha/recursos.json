@@ -1,5 +1,5 @@
 {
- "versao": "fe4c4d015fec",
+ "versao": "c019c5d69edc",
  "arquivos": [
   {
    "caminho": "audio/falas.json",
@@ -1323,7 +1323,7 @@
   },
   {
    "caminho": "js/ferramentas/rotina.js",
-   "hash": "5765ac1c45fff47e"
+   "hash": "17402cc01b2e4f61"
   },
   {
    "caminho": "js/ferramentas/tempo.js",
@@ -1467,7 +1467,7 @@
   },
   {
    "caminho": "js/versao.js",
-   "hash": "13425c23ba136050"
+   "hash": "679cc7ef269c1392"
   },
   {
    "caminho": "manifest.webmanifest",
